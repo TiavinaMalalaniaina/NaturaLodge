@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { hotel, policy, rooms, whatsappLink, pricePerPerson, gallery, reviews, access } from '../data/hotel';
+import { hotel, rooms, whatsappLink, pricePerPerson, gallery, reviews, access } from '../data/hotel';
 import { dateLocale } from '../i18n';
 import { formatPrice, localePath, alternatePath, type Lang } from '../i18n';
 import { ui } from '../i18n/ui';
@@ -147,7 +147,7 @@ const shareImage = Astro.site && new URL(hotel.shareImage.path, Astro.site).toSt
               </article>
             ))}
           </div>
-          <div class="booking-note"><span class="note-mark" aria-hidden="true">i</span><p>{t.deposit} <strong>{t.cancellation(policy.refundDaysBeforeArrival)}</strong> <a href={localePath(lang, '/conditions/')}>{t.conditionsLink}</a> <a href={whatsapp} target="_blank" rel="noopener noreferrer" data-umami-event="whatsapp" data-umami-event-source="booking-note">{t.contactUs} <span aria-hidden="true">↗</span></a></p></div>
+          <div class="booking-note"><span class="note-mark" aria-hidden="true">i</span><p>{t.deposit} <a href={localePath(lang, '/conditions/')}>{t.conditionsLink}</a> <a href={whatsapp} target="_blank" rel="noopener noreferrer" data-umami-event="whatsapp" data-umami-event-source="booking-note">{t.contactUs} <span aria-hidden="true">↗</span></a></p></div>
         </div>
       </section>
 
