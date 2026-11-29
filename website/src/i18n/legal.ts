@@ -17,7 +17,6 @@ export const missingLegalFields = () => Object.entries(legal)
   .filter(([, value]) => !String(value).trim() || value === 'pending')
   .map(([key, value]) => (value === 'pending' ? `${key} (en cours)` : key));
 
-const days = policy.refundDaysBeforeArrival;
 const date = (lang: Lang) => new Date(`${legal.updatedAt}T00:00:00Z`).toLocaleDateString(lang === 'en' ? 'en-GB' : 'fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' });
 
 export function legalPage(kind: LegalKind, lang: Lang): LegalPage {
@@ -99,7 +98,6 @@ function fr(kind: LegalKind, company: string, contact: string): LegalPage {
       ] },
       { title: 'Annulation par le client', paragraphs: [
         'Avant tout paiement : vous pouvez annuler librement votre demande depuis votre espace client.',
-        `Après paiement de l’acompte : l’acompte est remboursé si l’annulation intervient au moins ${days} jours avant la date d’arrivée. En deçà, ou en cas de non-présentation, l’acompte reste acquis à l’hôtel.`,
         'Pour annuler après paiement, contactez l’hôtel par téléphone, WhatsApp ou email en indiquant la référence de votre demande.',
       ] },
       { title: 'Annulation par l’hôtel', paragraphs: ['Si l’hôtel doit annuler un séjour confirmé, l’acompte versé est intégralement remboursé.'] },
@@ -181,7 +179,6 @@ function en(kind: LegalKind, company: string, contact: string): LegalPage {
       ] },
       { title: 'Cancellation by the guest', paragraphs: [
         'Before any payment: you can cancel your request freely from your guest account.',
-        `After paying the deposit: the deposit is refunded if you cancel at least ${days} days before the arrival date. Later than that, or in case of no-show, the deposit is kept by the hotel.`,
         'To cancel after payment, contact the hotel by phone, WhatsApp or email, quoting your request reference.',
       ] },
       { title: 'Cancellation by the hotel', paragraphs: ['If the hotel has to cancel a confirmed stay, the deposit paid is refunded in full.'] },
