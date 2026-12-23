@@ -9,6 +9,7 @@ import { usePayments } from '../hooks/usePayments';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { PaymentMethod, PaymentStatus } from '../api/invoices';
 import { formatDate, formatCurrency } from '../lib/format';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type StatusFilter = 'all' | PaymentStatus;
 type MethodFilter = 'all' | PaymentMethod;
@@ -28,6 +29,7 @@ export const Payments: React.FC = () => {
   const [methodFilter, setMethodFilter] = useState<MethodFilter>('all');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
+  const [view, setView] = useStoredView('payments.view');
 
   const debouncedSearch = useDebounce(search);
 
@@ -109,7 +111,8 @@ export const Payments: React.FC = () => {
           ))}
         </div>
 
-        <div className="relative max-w-sm">
+        <div className="flex flex-wrap items-center gap-3 justify-between">
+        <div className="relative max-w-sm flex-1 min-w-[200px]">
           <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-outline" />
           <input
             type="text"
@@ -124,6 +127,8 @@ export const Payments: React.FC = () => {
             </button>
           )}
         </div>
+        <ViewToggle value={view} onChange={setView} />
+        </div>
       </div>
 
       {/* ── List ── */}
@@ -131,6 +136,39 @@ export const Payments: React.FC = () => {
         <div className="bg-white rounded-3xl border border-stone-200 p-16 text-center">
           <CreditCard className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
           <p className="text-sm font-medium text-on-surface-variant/50">{t('payments.empty')}</p>
+        </div>
+      ) : view === 'table' ? (
+        <div className={TABLE_WRAPPER}>
+          <table className="w-full text-left min-w-[900px]">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <th className={TH}>{t('common.columns.date')}</th>
+                <th className={TH}>{t('common.columns.guest')}</th>
+                <th className={TH}>{t('invoice.number')}</th>
+                <th className={TH}>{t('invoice.method')}</th>
+                <th className={TH}>{t('invoice.reference')}</th>
+                <th className={TH}>{t('invoice.processedBy')}</th>
+                <th className={cn(TH, 'text-right')}>{t('invoice.amount')}</th>
+                <th className={TH}>{t('common.columns.status')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {payments.map(p => (
+                <tr key={p.id} onClick={() => navigate(`/invoices/${p.invoice.bookingId}`)} className="hover:bg-teal-50/60 transition-colors cursor-pointer">
+                  <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap tabular-nums')}>{formatDate(p.paidAt)}</td>
+                  <td className={cn(TD, 'text-sm font-bold text-on-surface')}>{p.invoice.guest.name}</td>
+                  <td className={cn(TD, 'text-xs font-mono text-on-surface-variant whitespace-nowrap')}>{p.invoice.number ?? '—'}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap')}>{t(`invoice.method_${p.method}`)}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{p.reference || '—'}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{p.processedBy.name}</td>
+                  <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>{formatCurrency(p.amount)}</td>
+                  <td className={TD}>
+                    <span className={cn('px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap', STATUS_CLASS[p.status])}>{t(`payments.status_${p.status}`)}</span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="space-y-3">

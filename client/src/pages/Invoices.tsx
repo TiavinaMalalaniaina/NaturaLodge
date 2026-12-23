@@ -9,6 +9,7 @@ import { PageLoader, PageError } from '../components/QueryLoader';
 import { InvoiceStatus } from '../api/invoices';
 import { EFFECTIVE_STATUS_CLASS, EFFECTIVE_STATUS_I18N_KEY } from '../lib/bookingStatus';
 import { invoiceStatusI18nKey } from '../lib/statusColors';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type StatusFilter = 'all' | InvoiceStatus;
 
@@ -35,6 +36,7 @@ export const Invoices: React.FC = () => {
   const [draftOnly,    setDraftOnly]    = useState(false);
   const [search,       setSearch]       = useState('');
   const [page,         setPage]         = useState(1);
+  const [view,         setView]         = useStoredView('invoices.view');
 
   const { data, isLoading, isError } = useInvoices({
     status: statusFilter !== 'all' ? statusFilter : undefined,
@@ -66,6 +68,9 @@ export const Invoices: React.FC = () => {
   const handleOpen = (inv: { kind: string; id: string; bookingId: string }) => {
     navigate(inv.kind === 'standard' ? `/invoices/${inv.bookingId}` : `/invoices/document/${inv.id}`);
   };
+
+  const remainingOf = (inv: (typeof invoices)[number]) =>
+    Math.max(0, inv.totalAmount - inv.payments.filter(p => p.status === 'completed').reduce((s, p) => s + p.amount, 0));
 
   if (isLoading) return <PageLoader />;
   if (isError)   return <PageError />;
@@ -135,6 +140,7 @@ export const Invoices: React.FC = () => {
           >
             <PenLine className="w-3 h-3" /> {t('invoices.draftsOnly')}
           </button>
+          <ViewToggle value={view} onChange={setView} />
         </div>
       </div>
 
@@ -144,13 +150,52 @@ export const Invoices: React.FC = () => {
           <FileText className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
           <p className="text-sm font-medium text-on-surface-variant/50">{t('invoices.noInvoices')}</p>
         </div>
+      ) : view === 'table' ? (
+        <div className={TABLE_WRAPPER}>
+          <table className="w-full text-left min-w-[900px]">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <th className={TH}>{t('invoice.number')}</th>
+                <th className={TH}>{t('common.columns.type')}</th>
+                <th className={TH}>{t('common.columns.guest')}</th>
+                <th className={TH}>{t('common.columns.date')}</th>
+                <th className={TH}>{t('common.columns.status')}</th>
+                <th className={TH}>{t('common.columns.stay')}</th>
+                <th className={cn(TH, 'text-right')}>{t('invoice.total')}</th>
+                <th className={cn(TH, 'text-right')}>{t('invoice.remaining')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {filtered.map(inv => {
+                const remaining = remainingOf(inv);
+                return (
+                  <tr key={inv.id} onClick={() => handleOpen(inv)} className="hover:bg-teal-50/60 transition-colors cursor-pointer">
+                    <td className={cn(TD, 'text-sm font-bold font-mono text-on-surface whitespace-nowrap')}>{inv.number ?? t('invoice.draft')}</td>
+                    <td className={cn(TD, 'text-xs text-on-surface-variant')}>{t(`invoice.kind_${inv.kind}`)}</td>
+                    <td className={cn(TD, 'text-sm text-on-surface')}>{inv.booking.guest.name}</td>
+                    <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap tabular-nums')}>{fmtDate(inv.issuedAt)}</td>
+                    <td className={TD}>
+                      <span className={cn('px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap', STATUS_CLASS[inv.status])}>{t(invoiceStatusI18nKey(inv.kind, inv.status))}</span>
+                    </td>
+                    <td className={TD}>
+                      {inv.booking.effectiveStatus ? (
+                        <span className={cn('px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap', EFFECTIVE_STATUS_CLASS[inv.booking.effectiveStatus])}>{t(EFFECTIVE_STATUS_I18N_KEY[inv.booking.effectiveStatus])}</span>
+                      ) : '—'}
+                    </td>
+                    <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>{fmtAmount(inv.totalAmount)}</td>
+                    <td className={cn(TD, 'text-right text-xs tabular-nums whitespace-nowrap', remaining > 0 && inv.status !== 'cancelled' ? 'text-red-500 font-bold' : 'text-on-surface-variant/40')}>
+                      {remaining > 0 && inv.status !== 'cancelled' ? fmtAmount(remaining) : '—'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="space-y-3">
           {filtered.map((inv, i) => {
-            const totalPaid = inv.payments
-              .filter(p => p.status === 'completed')
-              .reduce((s, p) => s + p.amount, 0);
-            const remaining = Math.max(0, inv.totalAmount - totalPaid);
+            const remaining = remainingOf(inv);
 
             return (
               <motion.div

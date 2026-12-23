@@ -84,6 +84,13 @@
       "label": "Fijery",
       "list": "Lisitra",
       "table": "Tabilao"
+    },
+    "columns": {
+      "guest": "Vahiny",
+      "date": "Daty",
+      "status": "Sata",
+      "stay": "Fivahiniana",
+      "type": "Karazany"
     }
   },
   "status": {

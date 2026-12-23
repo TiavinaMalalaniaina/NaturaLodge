@@ -84,6 +84,13 @@
       "label": "Affichage",
       "list": "Liste",
       "table": "Tableau"
+    },
+    "columns": {
+      "guest": "Client",
+      "date": "Date",
+      "status": "Statut",
+      "stay": "Séjour",
+      "type": "Type"
     }
   },
   "status": {

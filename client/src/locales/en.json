@@ -84,6 +84,13 @@
       "label": "View",
       "list": "List",
       "table": "Table"
+    },
+    "columns": {
+      "guest": "Guest",
+      "date": "Date",
+      "status": "Status",
+      "stay": "Stay",
+      "type": "Type"
     }
   },
   "status": {
