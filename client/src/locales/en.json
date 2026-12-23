@@ -79,7 +79,23 @@
     "ariary": " Ar",
     "nights_one": "{{count}} night",
     "nights_other": "{{count}} nights",
-    "summary": "Summary"
+    "summary": "Summary",
+    "viewMode": {
+      "label": "View",
+      "list": "List",
+      "table": "Table"
+    },
+    "columns": {
+      "guest": "Guest",
+      "date": "Date",
+      "status": "Status",
+      "stay": "Stay",
+      "type": "Type",
+      "number": "No.",
+      "rate": "Rate / night",
+      "rooms": "Rooms",
+      "actions": "Actions"
+    }
   },
   "status": {
     "available": "Available",
@@ -576,7 +592,9 @@
     "from": "From",
     "to": "To",
     "empty": "No expenses recorded",
-    "manageCategories": "Categories"
+    "manageCategories": "Categories",
+    "paidFrom": "Paid from",
+    "approvedBy": "Approved by"
   },
   "expenseCategories": {
     "title": "Expense categories",
@@ -614,7 +632,11 @@
     "transferFee": "Transfer fee",
     "transferFeeHint": "Added on top and charged to the source account — the destination account receives the full amount, the fee is booked as an expense.",
     "contribution": "Contribution",
-    "contributionHint": "Money injected from outside the hotel (owner contribution...) — credited to the capital account, not operating revenue."
+    "contributionHint": "Money injected from outside the hotel (owner contribution...) — credited to the capital account, not operating revenue.",
+    "entryNumber": "Entry no.",
+    "label": "Description",
+    "inflow": "In",
+    "outflow": "Out"
   },
   "reports": {
     "title": "Reports",
@@ -689,7 +711,12 @@
     "title": "Audit Log",
     "count": "{{count}} action(s)",
     "resourceType": "Resource",
-    "empty": "No actions recorded in this period"
+    "empty": "No actions recorded in this period",
+    "method": "Action",
+    "path": "Path",
+    "user": "User",
+    "role": "Role",
+    "statusCode": "Code"
   },
   "permissions": {
     "title": "Permissions",
@@ -865,7 +892,9 @@
     "sheetAccountPlaceholder": "e.g. 034 12 345 67",
     "sheetHolderPlaceholder": "e.g. Natura Lodge",
     "sheetWhatsappPlaceholder": "e.g. +261 32 37 634 99",
-    "proofMeta": "· {{size}} KB · {{date}}"
+    "proofMeta": "· {{size}} KB · {{date}}",
+    "receivedColumn": "Received",
+    "deadlineColumn": "Deadline"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "New website request",
@@ -1034,11 +1063,6 @@
       "unitCost": "Unit cost",
       "value": "Value",
       "actions": "Actions"
-    },
-    "view": {
-      "label": "View",
-      "list": "List",
-      "table": "Table"
     },
     "movementColumns": {
       "date": "Date",
@@ -1256,6 +1280,7 @@
       "RECEIPT": "Receipt",
       "EXPENSE": "Expense",
       "HANDOVER": "Handed over to another account"
-    }
+    },
+    "drawer": "Cash drawer"
   }
 }

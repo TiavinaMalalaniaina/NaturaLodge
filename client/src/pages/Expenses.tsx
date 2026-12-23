@@ -9,6 +9,7 @@ import { CreateExpenseModal } from '../components/CreateExpenseModal';
 import { ExpenseCategoryManagerModal } from '../components/ExpenseCategoryManagerModal';
 import { formatDate, formatCurrency, startOfDayIso, endOfDayIso } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type CategoryFilter = 'all' | string;
 
@@ -20,6 +21,7 @@ export const Expenses: React.FC = () => {
   const [dateFrom, setDateFrom] = useState('');
   const [dateTo, setDateTo] = useState('');
   const [page, setPage] = useState(1);
+  const [view, setView] = useStoredView('expenses.view');
   const [isCreateOpen, setCreateOpen] = useState(false);
   const [isCategoriesOpen, setCategoriesOpen] = useState(false);
 
@@ -112,6 +114,7 @@ export const Expenses: React.FC = () => {
               {t('common.clear')}
             </button>
           )}
+          <ViewToggle value={view} onChange={setView} />
         </div>
       </div>
 
@@ -120,6 +123,35 @@ export const Expenses: React.FC = () => {
         <div className="bg-white rounded-3xl border border-stone-200 p-16 text-center">
           <Receipt className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
           <p className="text-sm font-medium text-on-surface-variant/50">{t('expenses.empty')}</p>
+        </div>
+      ) : view === 'table' ? (
+        <div className={TABLE_WRAPPER}>
+          <table className="w-full text-left min-w-[760px]">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <th className={TH}>{t('expenses.date')}</th>
+                <th className={TH}>{t('expenses.description')}</th>
+                <th className={TH}>{t('expenses.category')}</th>
+                <th className={TH}>{t('expenses.paidFrom')}</th>
+                <th className={TH}>{t('expenses.approvedBy')}</th>
+                <th className={cn(TH, 'text-right')}>{t('invoice.amount')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {expenses.map(e => (
+                <tr key={e.id} className="hover:bg-stone-50/60 transition-colors">
+                  <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap tabular-nums')}>{formatDate(e.incurredAt)}</td>
+                  <td className={cn(TD, 'text-sm font-bold text-on-surface')}>{e.description}</td>
+                  <td className={TD}>
+                    <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold text-on-surface-variant/60 uppercase tracking-widest whitespace-nowrap">{e.category.name}</span>
+                  </td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{e.paidFrom.name}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{e.approvedBy?.name ?? '—'}</td>
+                  <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>−{formatCurrency(e.amount)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       ) : (
         <div className="space-y-3">

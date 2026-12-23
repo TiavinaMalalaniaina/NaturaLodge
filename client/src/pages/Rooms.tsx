@@ -20,6 +20,7 @@ import { getApiErrorMessage } from '../lib/apiError';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { Modal } from '../components/Modal';
 import { useAuth } from '../context/AuthContext';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type StatusTab = 'all' | 'available' | 'occupied' | 'maintenance';
 
@@ -44,6 +45,7 @@ export const Rooms: React.FC = () => {
   const [roomTypeFilter,  setRoomTypeFilter]  = useState('ALL');
   const [search,          setSearch]          = useState('');
   const [showFilters,     setShowFilters]     = useState(false);
+  const [view,            setView]            = useStoredView('rooms.view');
 
   // Fermer le dropdown sur clic extérieur
   React.useEffect(() => {
@@ -199,6 +201,7 @@ export const Rooms: React.FC = () => {
                 {t('reservations.clearAllFilters')}
               </button>
             )}
+            <ViewToggle value={view} onChange={setView} />
           </div>
         </div>
 
@@ -223,8 +226,66 @@ export const Rooms: React.FC = () => {
         </AnimatePresence>
       </div>
 
+      {/* ── Tableau ── */}
+      {view === 'table' && filteredRooms.length > 0 && (
+        <div className={TABLE_WRAPPER}>
+          <table className="w-full text-left min-w-[760px]">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <th className={TH}>{t('common.columns.number')}</th>
+                <th className={TH}>{t('rooms.typeName')}</th>
+                <th className={TH}>{t('common.columns.status')}</th>
+                <th className={cn(TH, 'text-right')}>{t('rooms.capacity')}</th>
+                <th className={cn(TH, 'text-right')}>{t('rooms.surface')}</th>
+                <th className={cn(TH, 'text-right')}>{t('common.columns.rate')}</th>
+                <th className={TH}><span className="sr-only">{t('common.columns.actions')}</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {filteredRooms.map(room => (
+                <tr key={room.id} onClick={() => navigate(`/rooms/${room.id}`)} className="hover:bg-teal-50/60 transition-colors cursor-pointer">
+                  <td className={cn(TD, 'font-display italic text-xl text-primary whitespace-nowrap')}>{room.number}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{room.type}</td>
+                  <td className={TD}>
+                    <span className={cn('px-2.5 py-1 rounded-lg text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap',
+                      ROOM_STATUS_BADGE_CLASS[room.status] ?? 'bg-stone-50 text-status-maintenance border-stone-200')}>
+                      {t(`status.${room.status}`, room.status)}
+                    </span>
+                  </td>
+                  <td className={cn(TD, 'text-right text-sm tabular-nums')}>{room.capacity}</td>
+                  <td className={cn(TD, 'text-right text-xs tabular-nums text-on-surface-variant whitespace-nowrap')}>{room.area} {t('rooms.surfaceUnit')}</td>
+                  <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>
+                    {formatCurrency(room.rate)}
+                    {room.rateOverride && <span className="block text-[9px] font-normal text-on-surface-variant/40">{t('rooms.rateOverrideSpecific')}</span>}
+                  </td>
+                  <td className="px-2 py-1" onClick={e => e.stopPropagation()}>
+                    <div className="flex items-center justify-end">
+                      {room.status === 'available' && can('bookings.create') && (
+                        <button onClick={() => navigate(`/reservations/new?roomId=${room.id}&arrival=${todayLocalStr()}`)}
+                          aria-label={t('rooms.instantBook')} title={t('rooms.instantBook')} className={cn('p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors disabled:opacity-40', 'text-status-available')}>
+                          <Zap className="w-4 h-4 fill-current" />
+                        </button>
+                      )}
+                      {can('rooms.update') && (
+                        <button disabled={updateStatus.isPending}
+                          onClick={() => room.status === 'maintenance' ? handleMaintenanceToggle(room) : setMaintenanceTarget(room)}
+                          aria-label={room.status === 'maintenance' ? t('rooms.readyForService') : t('rooms.flagForMaintenance')}
+                          title={room.status === 'maintenance' ? t('rooms.readyForService') : t('rooms.flagForMaintenance')}
+                          className='p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors disabled:opacity-40'>
+                          {room.status === 'maintenance' ? <CheckCircle className="w-4 h-4 text-teal-500" /> : <Construction className="w-4 h-4 text-amber-500" />}
+                        </button>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* ── Room grid ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8">
+      <div className={cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-8', view === 'table' && filteredRooms.length > 0 && 'hidden')}>
         {filteredRooms.map((room, i) => (
           <motion.div
             key={room.id}

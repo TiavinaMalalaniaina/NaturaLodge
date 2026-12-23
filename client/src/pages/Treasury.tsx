@@ -10,6 +10,7 @@ import { CreateTransferModal } from '../components/CreateTransferModal';
 import { CreateContributionModal } from '../components/CreateContributionModal';
 import { formatDate, formatCurrency, dateToLocalStr, todayLocalStr, startOfDayIso, endOfDayIso } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
+import { TABLE_HEAD_ROW, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 const firstOfMonth = () => {
   const now = new Date();
@@ -25,6 +26,7 @@ export const Treasury: React.FC = () => {
   const [dateFrom, setDateFrom] = useState(firstOfMonth());
   const [dateTo,   setDateTo]   = useState(todayLocalStr());
   const [page, setPage] = useState(1);
+  const [view, setView] = useStoredView('treasury.statementView');
   const [isTransferOpen, setTransferOpen] = useState(false);
   const [isContributionOpen, setContributionOpen] = useState(false);
 
@@ -176,11 +178,37 @@ export const Treasury: React.FC = () => {
 
       {/* ── Statement ── */}
       <div className="bg-white rounded-3xl border border-stone-200 overflow-hidden">
-        <div className="p-6 border-b border-stone-100">
+        <div className="p-4 pl-6 border-b border-stone-100 flex items-center justify-between gap-3">
           <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/50">{t('treasury.statement')}</h4>
+          <ViewToggle value={view} onChange={setView} />
         </div>
         {!entries || entries.data.length === 0 ? (
           <div className="p-10 text-center text-xs text-on-surface-variant/40">{t('treasury.noEntries')}</div>
+        ) : view === 'table' ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left min-w-[680px]">
+              <thead>
+                <tr className={TABLE_HEAD_ROW}>
+                  <th className={TH}>{t('common.columns.date')}</th>
+                  <th className={TH}>{t('treasury.entryNumber')}</th>
+                  <th className={TH}>{t('treasury.label')}</th>
+                  <th className={cn(TH, 'text-right')}>{t('treasury.inflow')}</th>
+                  <th className={cn(TH, 'text-right')}>{t('treasury.outflow')}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {entries.data.map(l => (
+                  <tr key={l.id} className="hover:bg-stone-50/60 transition-colors">
+                    <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap tabular-nums')}>{formatDate(l.entry.date)}</td>
+                    <td className={cn(TD, 'text-xs font-mono text-on-surface-variant whitespace-nowrap')}>{l.entry.number}</td>
+                    <td className={cn(TD, 'text-sm text-on-surface')}>{l.entry.memo ?? l.entry.source}</td>
+                    <td className={cn(TD, 'text-right font-mono text-sm font-bold tabular-nums whitespace-nowrap text-teal-600')}>{l.debit > 0 ? formatCurrency(l.debit) : ''}</td>
+                    <td className={cn(TD, 'text-right font-mono text-sm font-bold tabular-nums whitespace-nowrap text-red-500')}>{l.credit > 0 ? formatCurrency(l.credit) : ''}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         ) : (
           <div className="divide-y divide-stone-100">
             {entries.data.map(l => (

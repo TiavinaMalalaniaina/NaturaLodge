@@ -79,7 +79,23 @@
     "ariary": "Ar",
     "nights_one": "{{count}} alina",
     "nights_other": "{{count}} alina",
-    "summary": "Fehin-kevitra"
+    "summary": "Fehin-kevitra",
+    "viewMode": {
+      "label": "Fijery",
+      "list": "Lisitra",
+      "table": "Tabilao"
+    },
+    "columns": {
+      "guest": "Vahiny",
+      "date": "Daty",
+      "status": "Sata",
+      "stay": "Fivahiniana",
+      "type": "Karazany",
+      "number": "Laharana",
+      "rate": "Saran’ny alina",
+      "rooms": "Efitrano",
+      "actions": "Asa"
+    }
   },
   "status": {
     "available": "Afaka",
@@ -576,7 +592,9 @@
     "from": "Manomboka",
     "to": "Hatramin'ny",
     "empty": "Tsy misy fandaniana voasoratra",
-    "manageCategories": "Sokajy"
+    "manageCategories": "Sokajy",
+    "paidFrom": "Nalaina tamin’ny",
+    "approvedBy": "Nankatoavin’i"
   },
   "expenseCategories": {
     "title": "Sokajin'ny fandaniana",
@@ -614,7 +632,11 @@
     "transferFee": "Sarany famindrana",
     "transferFeeHint": "Ampiana ary alaina amin'ny kaonty niaviana — mandray ny totaliny feno ny kaonty nalefana, ny sarany dia lasa fandaniana.",
     "contribution": "Fandraisana anjara",
-    "contributionHint": "Vola avy any ivelan'ny hotely (fandraisan'anjaran'ny tompony...) — mankany amin'ny kaontim-panjaka, tsy vola azo tamin'ny asa."
+    "contributionHint": "Vola avy any ivelan'ny hotely (fandraisan'anjaran'ny tompony...) — mankany amin'ny kaontim-panjaka, tsy vola azo tamin'ny asa.",
+    "entryNumber": "Laharan’ny soratra",
+    "label": "Fanazavana",
+    "inflow": "Miditra",
+    "outflow": "Mivoaka"
   },
   "reports": {
     "title": "Tatitra",
@@ -689,7 +711,12 @@
     "title": "Diarin'ny asa",
     "count": "Asa {{count}}",
     "resourceType": "Loharano",
-    "empty": "Tsy misy asa voarakitra amin'ity vanim-potoana ity"
+    "empty": "Tsy misy asa voarakitra amin'ity vanim-potoana ity",
+    "method": "Hetsika",
+    "path": "Lalana",
+    "user": "Mpampiasa",
+    "role": "Andraikitra",
+    "statusCode": "Kaody"
   },
   "permissions": {
     "title": "Fahazoan-dalana",
@@ -865,7 +892,9 @@
     "sheetAccountPlaceholder": "oh. 034 12 345 67",
     "sheetHolderPlaceholder": "oh. Natura Lodge",
     "sheetWhatsappPlaceholder": "oh. +261 32 37 634 99",
-    "proofMeta": "· {{size}} Ko · {{date}}"
+    "proofMeta": "· {{size}} Ko · {{date}}",
+    "receivedColumn": "Voaray tamin’ny",
+    "deadlineColumn": "Fe-potoana"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "Nouvelle demande du site",
@@ -1034,11 +1063,6 @@
       "unitCost": "Vidiny isan-tokony",
       "value": "Sanda",
       "actions": "Asa"
-    },
-    "view": {
-      "label": "Fijery",
-      "list": "Lisitra",
-      "table": "Tabilao"
     },
     "movementColumns": {
       "date": "Daty",
@@ -1256,6 +1280,7 @@
       "RECEIPT": "Vola niditra",
       "EXPENSE": "Fandaniana",
       "HANDOVER": "Nafindra tany amin'ny kaonty hafa"
-    }
+    },
+    "drawer": "Vata vola"
   }
 }

@@ -12,6 +12,7 @@ import { ConfirmModal } from '../components/ConfirmModal';
 import { getApiErrorMessage } from '../lib/apiError';
 import { formatCurrency } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 const BED_TYPES = ['King Size', 'Super King', 'Twin Signature', 'Double'];
 const VIEWS     = ['Garden View', 'Ocean View', 'Valley View', 'Pool View', 'Mountain View', 'Courtyard'];
@@ -41,6 +42,7 @@ export const RoomTypes: React.FC = () => {
   const [apiError,      setApiError]      = useState('');
   const [deleteTarget,  setDeleteTarget]  = useState<RoomType | null>(null);
   const [deleteError,   setDeleteError]   = useState('');
+  const [view,          setView]          = useStoredView('roomTypes.view');
 
   const isFormOpen = isCreatingNew || !!editingId;
 
@@ -115,6 +117,7 @@ export const RoomTypes: React.FC = () => {
     <div className="space-y-8">
       {/* ── Header ── */}
       <div className="flex items-center gap-4">
+        <ViewToggle value={view} onChange={setView} className="order-last ml-auto" />
         <button onClick={() => navigate('/rooms')}
           className="w-10 h-10 shrink-0 flex items-center justify-center rounded-full border border-stone-200 bg-white hover:bg-stone-50 transition-colors">
           <ArrowLeft className="w-5 h-5 text-on-surface-variant" />
@@ -148,6 +151,50 @@ export const RoomTypes: React.FC = () => {
             <div className="py-24 flex flex-col items-center text-on-surface-variant/30">
               <Home className="w-10 h-10 mb-3 opacity-30" />
               <p className="font-display italic text-xl">{t('roomTypes.empty')}</p>
+            </div>
+          ) : view === 'table' ? (
+            <div className={TABLE_WRAPPER}>
+              <table className="w-full text-left min-w-[720px]">
+                <thead>
+                  <tr className={TABLE_HEAD_ROW}>
+                    <th className={TH}>{t('rooms.typeName')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('rooms.capacity')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('rooms.surface')}</th>
+                    <th className={TH}>{t('rooms.bedding')}</th>
+                    <th className={TH}>{t('rooms.view')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('common.columns.rooms')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('common.columns.rate')}</th>
+                    {can('roomTypes.manage') && <th className={TH}><span className="sr-only">{t('common.columns.actions')}</span></th>}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {roomTypes.map(rt => (
+                    <tr key={rt.id} className={cn('transition-colors', editingId === rt.id ? 'bg-primary/5' : 'hover:bg-stone-50/60')}>
+                      <td className={cn(TD, 'text-sm font-bold text-on-surface')}>{rt.name}</td>
+                      <td className={cn(TD, 'text-right text-sm tabular-nums')}>{rt.capacity}</td>
+                      <td className={cn(TD, 'text-right text-xs tabular-nums text-on-surface-variant whitespace-nowrap')}>{rt.area} {t('rooms.surfaceUnit')}</td>
+                      <td className={cn(TD, 'text-xs text-on-surface-variant')}>{rt.bedType}</td>
+                      <td className={cn(TD, 'text-xs text-on-surface-variant')}>{rt.view}</td>
+                      <td className={cn(TD, 'text-right text-sm tabular-nums')}>{rt.rooms.length}</td>
+                      <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>{formatCurrency(rt.rate)}</td>
+                      {can('roomTypes.manage') && (
+                        <td className="px-2 py-1">
+                          <div className="flex items-center justify-end">
+                            <button onClick={() => openEdit(rt)} aria-label={t('common.edit')} title={t('common.edit')}
+                              className="p-2 text-on-surface-variant/40 hover:text-primary transition-colors">
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button onClick={() => { setDeleteTarget(rt); setDeleteError(''); }} aria-label={t('common.delete')} title={t('common.delete')}
+                              className="p-2 text-on-surface-variant/40 hover:text-red-500 transition-colors">
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                      )}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           ) : roomTypes.map(rt => (
             <div key={rt.id}
