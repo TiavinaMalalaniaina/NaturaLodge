@@ -588,7 +588,9 @@
     "from": "From",
     "to": "To",
     "empty": "No expenses recorded",
-    "manageCategories": "Categories"
+    "manageCategories": "Categories",
+    "paidFrom": "Paid from",
+    "approvedBy": "Approved by"
   },
   "expenseCategories": {
     "title": "Expense categories",
@@ -701,7 +703,12 @@
     "title": "Audit Log",
     "count": "{{count}} action(s)",
     "resourceType": "Resource",
-    "empty": "No actions recorded in this period"
+    "empty": "No actions recorded in this period",
+    "method": "Action",
+    "path": "Path",
+    "user": "User",
+    "role": "Role",
+    "statusCode": "Code"
   },
   "permissions": {
     "title": "Permissions",

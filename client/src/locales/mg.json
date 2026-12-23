@@ -588,7 +588,9 @@
     "from": "Manomboka",
     "to": "Hatramin'ny",
     "empty": "Tsy misy fandaniana voasoratra",
-    "manageCategories": "Sokajy"
+    "manageCategories": "Sokajy",
+    "paidFrom": "Nalaina tamin’ny",
+    "approvedBy": "Nankatoavin’i"
   },
   "expenseCategories": {
     "title": "Sokajin'ny fandaniana",
@@ -701,7 +703,12 @@
     "title": "Diarin'ny asa",
     "count": "Asa {{count}}",
     "resourceType": "Loharano",
-    "empty": "Tsy misy asa voarakitra amin'ity vanim-potoana ity"
+    "empty": "Tsy misy asa voarakitra amin'ity vanim-potoana ity",
+    "method": "Hetsika",
+    "path": "Lalana",
+    "user": "Mpampiasa",
+    "role": "Andraikitra",
+    "statusCode": "Kaody"
   },
   "permissions": {
     "title": "Fahazoan-dalana",

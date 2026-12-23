@@ -588,7 +588,9 @@
     "from": "Du",
     "to": "Au",
     "empty": "Aucune dépense enregistrée",
-    "manageCategories": "Catégories"
+    "manageCategories": "Catégories",
+    "paidFrom": "Payé depuis",
+    "approvedBy": "Validé par"
   },
   "expenseCategories": {
     "title": "Catégories de dépense",
@@ -701,7 +703,12 @@
     "title": "Journal d'audit",
     "count": "{{count}} action(s)",
     "resourceType": "Ressource",
-    "empty": "Aucune action enregistrée sur cette période"
+    "empty": "Aucune action enregistrée sur cette période",
+    "method": "Action",
+    "path": "Chemin",
+    "user": "Utilisateur",
+    "role": "Rôle",
+    "statusCode": "Code"
   },
   "permissions": {
     "title": "Permissions",
