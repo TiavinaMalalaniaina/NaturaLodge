@@ -6,6 +6,7 @@ import { config } from 'dotenv'
 import { seedChartOfAccounts } from './seedChartOfAccounts'
 import { seedExpenseCategories } from './seedExpenseCategories'
 import { seedInventoryCategories } from './seedInventoryCategories'
+import { seedInventoryDemo, seedInventoryCountsDemo } from './seedInventoryDemo'
 import { seedRoles } from './seedRoles'
 import { seedPermissions } from './seedPermissions'
 
@@ -177,6 +178,7 @@ async function main() {
   await seedChartOfAccounts(prisma)
   await seedExpenseCategories(prisma)
   await seedInventoryCategories(prisma)
+  await seedInventoryDemo(prisma)
   await seedRoles(prisma)
   await seedPermissions(prisma)
 
@@ -414,6 +416,8 @@ async function main() {
   console.log(`   CONFIRMED:          ${counts.CONFIRMED          ?? 0}`)
   console.log(`   AWAITING:           ${counts.AWAITING           ?? 0}`)
   console.log(`   CANCELLED:          ${counts.CANCELLED          ?? 0}`)
+
+  await seedInventoryCountsDemo(prisma)
 
   console.log('\n🏨 Seed complete (full)!')
   console.log('─────────────────────────────────────────────────────')

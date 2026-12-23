@@ -88,6 +88,26 @@ export const fetchInventoryItems = async (params: InventoryItemsParams = {}): Pr
   return data;
 };
 
+export interface InventoryItemsPage {
+  data: InventoryItem[];
+  meta: {
+    total: number; page: number; limit: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean;
+    /** Valeur de toute la sélection filtrée ; null sans la permission inventory.view_value */
+    totalValue: number | null;
+  };
+}
+
+export const fetchInventoryItemsPage = async (params: InventoryItemsParams & { page: number; limit?: number }): Promise<InventoryItemsPage> => {
+  const { data } = await api.get<InventoryItemsPage>('/inventory/items', {
+    params: {
+      ...params,
+      belowMin:        params.belowMin ? 'true' : undefined,
+      includeInactive: params.includeInactive ? 'true' : undefined,
+    },
+  });
+  return data;
+};
+
 export interface CreateInventoryItemPayload {
   name:             string;
   categoryId:       string;
