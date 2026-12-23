@@ -632,7 +632,11 @@
     "transferFee": "Frais de transfert",
     "transferFeeHint": "Ajoutés au montant prélevé sur le compte source — le compte destination reçoit le montant plein, les frais partent en charge.",
     "contribution": "Apport",
-    "contributionHint": "Argent injecté depuis l'extérieur de l'hôtel (apport du propriétaire...) — crédité au compte de capital, pas un revenu d'exploitation."
+    "contributionHint": "Argent injecté depuis l'extérieur de l'hôtel (apport du propriétaire...) — crédité au compte de capital, pas un revenu d'exploitation.",
+    "entryNumber": "N° d’écriture",
+    "label": "Libellé",
+    "inflow": "Entrée",
+    "outflow": "Sortie"
   },
   "reports": {
     "title": "Rapports",
@@ -888,7 +892,9 @@
     "sheetAccountPlaceholder": "ex. 034 12 345 67",
     "sheetHolderPlaceholder": "ex. Natura Lodge",
     "sheetWhatsappPlaceholder": "ex. +261 32 37 634 99",
-    "proofMeta": "· {{size}} Ko · {{date}}"
+    "proofMeta": "· {{size}} Ko · {{date}}",
+    "receivedColumn": "Reçue le",
+    "deadlineColumn": "Échéance"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "Nouvelle demande du site",
@@ -1274,6 +1280,7 @@
       "RECEIPT": "Recette",
       "EXPENSE": "Dépense",
       "HANDOVER": "Remise vers un autre compte"
-    }
+    },
+    "drawer": "Caisse"
   }
 }

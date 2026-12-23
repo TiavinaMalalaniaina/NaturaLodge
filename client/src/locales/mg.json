@@ -632,7 +632,11 @@
     "transferFee": "Sarany famindrana",
     "transferFeeHint": "Ampiana ary alaina amin'ny kaonty niaviana — mandray ny totaliny feno ny kaonty nalefana, ny sarany dia lasa fandaniana.",
     "contribution": "Fandraisana anjara",
-    "contributionHint": "Vola avy any ivelan'ny hotely (fandraisan'anjaran'ny tompony...) — mankany amin'ny kaontim-panjaka, tsy vola azo tamin'ny asa."
+    "contributionHint": "Vola avy any ivelan'ny hotely (fandraisan'anjaran'ny tompony...) — mankany amin'ny kaontim-panjaka, tsy vola azo tamin'ny asa.",
+    "entryNumber": "Laharan’ny soratra",
+    "label": "Fanazavana",
+    "inflow": "Miditra",
+    "outflow": "Mivoaka"
   },
   "reports": {
     "title": "Tatitra",
@@ -888,7 +892,9 @@
     "sheetAccountPlaceholder": "oh. 034 12 345 67",
     "sheetHolderPlaceholder": "oh. Natura Lodge",
     "sheetWhatsappPlaceholder": "oh. +261 32 37 634 99",
-    "proofMeta": "· {{size}} Ko · {{date}}"
+    "proofMeta": "· {{size}} Ko · {{date}}",
+    "receivedColumn": "Voaray tamin’ny",
+    "deadlineColumn": "Fe-potoana"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "Nouvelle demande du site",
@@ -1274,6 +1280,7 @@
       "RECEIPT": "Vola niditra",
       "EXPENSE": "Fandaniana",
       "HANDOVER": "Nafindra tany amin'ny kaonty hafa"
-    }
+    },
+    "drawer": "Vata vola"
   }
 }
