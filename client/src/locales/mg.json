@@ -1040,6 +1040,14 @@
       "list": "Lisitra",
       "table": "Tabilao"
     },
+    "movementColumns": {
+      "date": "Daty",
+      "type": "Karazany",
+      "delta": "Fiovana",
+      "after": "Sisa",
+      "by": "Nataon’i",
+      "details": "Antsipiriany"
+    },
     "actions": {
       "categories": "Sokajy",
       "newItem": "Entana vaovao",

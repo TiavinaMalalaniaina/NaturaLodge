@@ -26,10 +26,29 @@ const PAGER_BUTTON = 'px-4 py-2 border border-stone-200 rounded-xl text-[10px] f
 const ITEMS_PER_PAGE = 20;
 const TH = 'px-4 py-3 text-[10px] font-bold tracking-widest uppercase text-on-surface-variant/60';
 
-type ItemsView = 'list' | 'table';
-const VIEW_STORAGE_KEY = 'inventory.itemsView';
+type ViewMode = 'list' | 'table';
 const VIEW_OPTIONS = [{ view: 'list', Icon: List }, { view: 'table', Icon: Table2 }] as const;
-const readStoredView = (): ItemsView => (localStorage.getItem(VIEW_STORAGE_KEY) === 'table' ? 'table' : 'list');
+
+function useStoredView(storageKey: string) {
+  const [view, setView] = useState<ViewMode>(() => (localStorage.getItem(storageKey) === 'table' ? 'table' : 'list'));
+  const change = (next: ViewMode) => { setView(next); localStorage.setItem(storageKey, next); };
+  return [view, change] as const;
+}
+
+const ViewToggle: React.FC<{ value: ViewMode; onChange: (view: ViewMode) => void }> = ({ value, onChange }) => {
+  const { t } = useTranslation();
+  return (
+    <div role="group" aria-label={t('inventory.view.label')} className="flex p-1 bg-white border border-stone-200 rounded-xl ml-auto">
+      {VIEW_OPTIONS.map(({ view, Icon }) => (
+        <button key={view} onClick={() => onChange(view)} aria-pressed={value === view}
+          className={cn('flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors',
+            value === view ? 'bg-primary text-white' : 'text-on-surface-variant/60 hover:text-on-surface')}>
+          <Icon className="w-4 h-4" /> <span className="hidden sm:inline">{t(`inventory.view.${view}`)}</span>
+        </button>
+      ))}
+    </div>
+  );
+};
 
 interface PageMeta { page: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean }
 
@@ -66,8 +85,7 @@ export const Inventory: React.FC = () => {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [expanded, setExpanded]             = useState<Set<string>>(new Set());
   const [itemsPage, setItemsPage]           = useState(1);
-  const [itemsView, setItemsView]           = useState<ItemsView>(readStoredView);
-  const changeView = (view: ItemsView) => { setItemsView(view); localStorage.setItem(VIEW_STORAGE_KEY, view); };
+  const [itemsView, setItemsView]           = useStoredView('inventory.itemsView');
   const debouncedSearch = useDebounce(search);
   useEffect(() => { setItemsPage(1); }, [categoryId, debouncedSearch, toBuy, includeInactive]);
 
@@ -75,6 +93,7 @@ export const Inventory: React.FC = () => {
   const [movementItem, setMovementItem] = useState<{ id: string; name: string } | null>(null);
   const [movementType, setMovementType] = useState<InventoryMovementType | ''>('');
   const [page, setPage]                 = useState(1);
+  const [movementsView, setMovementsView] = useStoredView('inventory.movementsView');
 
   // Fenêtres
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -256,15 +275,7 @@ export const Inventory: React.FC = () => {
                   {t('inventory.showInactive')}
                 </label>
               )}
-              <div role="group" aria-label={t('inventory.view.label')} className="flex p-1 bg-white border border-stone-200 rounded-xl ml-auto">
-                {VIEW_OPTIONS.map(({ view, Icon }) => (
-                  <button key={view} onClick={() => changeView(view)} aria-pressed={itemsView === view}
-                    className={cn('flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors',
-                      itemsView === view ? 'bg-primary text-white' : 'text-on-surface-variant/60 hover:text-on-surface')}>
-                    <Icon className="w-4 h-4" /> <span className="hidden sm:inline">{t(`inventory.view.${view}`)}</span>
-                  </button>
-                ))}
-              </div>
+              <ViewToggle value={itemsView} onChange={setItemsView} />
             </div>
           </div>
 
@@ -396,6 +407,7 @@ export const Inventory: React.FC = () => {
                 <X className="w-3.5 h-3.5" aria-label={t('common.clear')} />
               </button>
             )}
+            <ViewToggle value={movementsView} onChange={setMovementsView} />
           </div>
 
           {movementsQuery.isLoading ? <PageLoader /> : movementsQuery.isError ? <PageError /> : (movementsQuery.data?.data.length ?? 0) === 0 ? (
@@ -403,7 +415,7 @@ export const Inventory: React.FC = () => {
               <History className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
               <p className="text-sm font-medium text-on-surface-variant/50">{t('inventory.movement.empty')}</p>
             </div>
-          ) : (
+          ) : movementsView === 'list' ? (
             <ul className="space-y-2">
               {movementsQuery.data!.data.map(m => (
                 <li key={m.id} className="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between gap-4">
@@ -430,6 +442,48 @@ export const Inventory: React.FC = () => {
                 </li>
               ))}
             </ul>
+          ) : (
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+              <table className="w-full text-left min-w-[760px]">
+                <thead>
+                  <tr className="bg-stone-50/50 border-b border-stone-100">
+                    <th className={TH}>{t('inventory.movementColumns.date')}</th>
+                    <th className={TH}>{t('inventory.columns.item')}</th>
+                    <th className={TH}>{t('inventory.movementColumns.type')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.movementColumns.delta')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.movementColumns.after')}</th>
+                    {canSeeValue && <th className={cn(TH, 'text-right')}>{t('inventory.columns.unitCost')}</th>}
+                    <th className={TH}>{t('inventory.movementColumns.by')}</th>
+                    <th className={TH}>{t('inventory.movementColumns.details')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {movementsQuery.data!.data.map(m => {
+                    const details = [
+                      m.booking && t('inventory.movement.booking', { name: m.booking.guestName }),
+                      m.count && t('inventory.movement.countRef', { number: m.count.number }),
+                      m.reason,
+                    ].filter(Boolean).join(' · ');
+                    return (
+                      <tr key={m.id} className="hover:bg-stone-50/60 transition-colors">
+                        <td className="px-4 py-3 text-xs text-on-surface-variant whitespace-nowrap tabular-nums">{formatDateTime(m.createdAt)}</td>
+                        <td className="px-4 py-3 text-sm font-bold text-on-surface">{m.item.name}</td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold text-on-surface-variant/60 uppercase tracking-widest whitespace-nowrap">{t(`inventory.movementTypes.${m.type}`)}</span>
+                        </td>
+                        <td className={cn('px-4 py-3 text-right text-sm font-bold tabular-nums whitespace-nowrap', m.delta > 0 ? 'text-emerald-700' : 'text-red-600')}>
+                          {m.delta > 0 ? `+${m.delta}` : m.delta} <span className="text-xs font-medium text-on-surface-variant/60">{m.item.unit}</span>
+                        </td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-on-surface-variant">{m.quantityAfter}</td>
+                        {canSeeValue && <td className="px-4 py-3 text-right text-xs tabular-nums">{m.unitCost != null ? formatCurrency(m.unitCost) : '—'}</td>}
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{m.createdBy?.name ?? '—'}</td>
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{details || '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
 
           {movementsQuery.data && <Pager meta={movementsQuery.data.meta} onChange={setPage} />}

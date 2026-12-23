@@ -1040,6 +1040,14 @@
       "list": "Liste",
       "table": "Tableau"
     },
+    "movementColumns": {
+      "date": "Date",
+      "type": "Type",
+      "delta": "Variation",
+      "after": "Reste",
+      "by": "Par",
+      "details": "Détail"
+    },
     "actions": {
       "categories": "Catégories",
       "newItem": "Nouvel article",
