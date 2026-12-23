@@ -96,6 +96,9 @@ const DEMO_ITEMS: DemoItem[] = [
   { name: 'Kayak gonflable', category: 'Loisirs et extérieur', quantity: 0, inactive: true },
 ]
 
+const DAY = 24 * 60 * 60 * 1000
+const INITIAL_AT = () => new Date(Date.now() - 30 * DAY)
+
 // Rejouable : un article racine déjà présent (même nom, casse ignorée) est laissé tel quel.
 // Chaque quantité de départ passe par un mouvement INITIAL, pour garder quantité = somme des deltas.
 export async function seedInventoryDemo(prisma: PrismaClient) {
@@ -122,7 +125,7 @@ export async function seedInventoryDemo(prisma: PrismaClient) {
         minStock: item.minStock ?? null, unitCost: item.unitCost ?? null, isActive: !item.inactive,
       } })
       if (quantity > 0) {
-        await tx.inventoryMovement.create({ data: { type: 'INITIAL', itemId: root.id, delta: quantity, quantityAfter: quantity, unitCost: root.unitCost } })
+        await tx.inventoryMovement.create({ data: { type: 'INITIAL', itemId: root.id, delta: quantity, quantityAfter: quantity, unitCost: root.unitCost, createdAt: INITIAL_AT() } })
       }
       for (const v of item.variants ?? []) {
         const variant = await tx.inventoryItem.create({ data: {
@@ -130,13 +133,95 @@ export async function seedInventoryDemo(prisma: PrismaClient) {
           minStock: v.minStock ?? null, unitCost: v.unitCost ?? null,
         } })
         if (v.quantity > 0) {
-          await tx.inventoryMovement.create({ data: { type: 'INITIAL', itemId: variant.id, delta: v.quantity, quantityAfter: v.quantity, unitCost: v.unitCost ?? root.unitCost } })
+          await tx.inventoryMovement.create({ data: { type: 'INITIAL', itemId: variant.id, delta: v.quantity, quantityAfter: v.quantity, unitCost: v.unitCost ?? root.unitCost, createdAt: INITIAL_AT() } })
         }
       }
     })
     created += 1
   }
   console.log(`✅ Articles d'inventaire de démo : ${created} créé(s), ${DEMO_ITEMS.length - created} déjà présent(s).`)
+}
+
+const countNumber = (date: Date, seq: number) => {
+  const year = new Intl.DateTimeFormat('en', { timeZone: 'Indian/Antananarivo', year: 'numeric' }).format(date)
+  return `INV-${year}-${String(seq).padStart(4, '0')}`
+}
+
+const COUNT_NOTES = ['Taché, mis de côté', 'Introuvable en réserve', 'Cassé pendant le service', 'Retrouvé en chambre']
+
+// Deux inventaires, seulement si la base n'en a aucun : un validé il y a une semaine (écarts passés en
+// ADJUSTMENT comme le ferait inventoryCount.service.ts: validate), puis un en cours à moitié compté,
+// à terminer et valider depuis l'application. Écarts déterministes, pour un rendu reproductible.
+export async function seedInventoryCountsDemo(prisma: PrismaClient) {
+  if (process.env.APP_ENV === 'production') {
+    throw new Error('seedInventoryCountsDemo est interdit en production')
+  }
+  if (await prisma.inventoryCount.count()) {
+    console.log('✅ Inventaires de démo : déjà présents, ignorés.')
+    return
+  }
+  const manager = await prisma.user.findFirst({ where: { role: { name: 'MANAGER' } }, select: { id: true } })
+  const counter = await prisma.user.findFirst({ where: { role: { name: { in: ['GERANT', 'HOUSEKEEPING'] } } }, select: { id: true } })
+  const latest = await prisma.inventoryMovement.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } })
+  // Jamais avant le dernier mouvement existant : le journal doit rester dans l'ordre des quantités.
+  const validatedAt = new Date(Math.max(Date.now() - 7 * DAY, (latest?.createdAt.getTime() ?? 0) + 60_000))
+  const openedAt = new Date(validatedAt.getTime() - 3 * 60 * 60 * 1000)
+
+  const movable = () => prisma.inventoryItem.findMany({
+    where: { isActive: true, OR: [{ parentId: { not: null } }, { variants: { none: { isActive: true } } }] },
+    select: { id: true, quantity: true }, orderBy: [{ categoryId: 'asc' }, { name: 'asc' }],
+  })
+
+  const items = await movable()
+  if (!items.length) return
+
+  await prisma.$transaction(async (tx) => {
+    const count = await tx.inventoryCount.create({ data: {
+      number: countNumber(validatedAt, 1), status: 'VALIDATED', createdById: manager?.id, validatedById: manager?.id,
+      createdAt: openedAt, validatedAt,
+    } })
+    for (const [i, item] of items.entries()) {
+      const gap = i % 5 === 0 ? -((i % 3) + 1) : i % 11 === 0 ? 1 : 0
+      const countedQty = Math.max(0, item.quantity + gap)
+      const adjustment = countedQty - item.quantity
+      await tx.inventoryCountLine.create({ data: {
+        countId: count.id, itemId: item.id, expectedQty: item.quantity, countedQty,
+        countedById: counter?.id ?? manager?.id, countedAt: openedAt,
+        note: adjustment ? COUNT_NOTES[i % COUNT_NOTES.length] : '',
+        quantityAtValidation: item.quantity, adjustment,
+      } })
+      if (adjustment) {
+        await tx.inventoryItem.update({ where: { id: item.id }, data: { quantity: countedQty } })
+        await tx.inventoryMovement.create({ data: {
+          type: 'ADJUSTMENT', itemId: item.id, delta: adjustment, quantityAfter: countedQty,
+          createdById: manager?.id, countId: count.id, createdAt: validatedAt,
+        } })
+      }
+    }
+  }, { timeout: 60_000 })
+
+  const now = new Date()
+  const current = await movable()
+  await prisma.$transaction(async (tx) => {
+    const count = await tx.inventoryCount.create({ data: {
+      number: countNumber(now, countNumber(now, 0) === countNumber(validatedAt, 0) ? 2 : 1),
+      createdById: manager?.id, createdAt: now,
+    } })
+    const countedUpTo = Math.ceil(current.length * 0.6)
+    for (const [i, item] of current.entries()) {
+      const counted = i < countedUpTo
+      const gap = i % 4 === 0 ? -((i % 2) + 1) : 0
+      await tx.inventoryCountLine.create({ data: {
+        countId: count.id, itemId: item.id, expectedQty: item.quantity,
+        ...(counted ? {
+          countedQty: Math.max(0, item.quantity + gap), countedById: counter?.id ?? manager?.id, countedAt: now,
+          note: gap ? COUNT_NOTES[(i + 1) % COUNT_NOTES.length] : '',
+        } : {}),
+      } })
+    }
+  }, { timeout: 60_000 })
+
+  console.log(`✅ Inventaires de démo : 1 validé (${items.length} lignes), 1 en cours (${current.length} lignes, 60 % comptées).`)
 }
 
 // Lancement seul, sur une base de démo déjà en service : npm run db:seed:inventory-demo
@@ -151,6 +236,7 @@ async function main() {
   try {
     await seedInventoryCategories(prisma)
     await seedInventoryDemo(prisma)
+    await seedInventoryCountsDemo(prisma)
   } finally {
     await prisma.$disconnect()
     await pool.end()
