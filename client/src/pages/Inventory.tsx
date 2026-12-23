@@ -1,11 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Package, Plus, Settings2, ChevronRight, Pencil, Layers, History, ClipboardList, PackagePlus, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
-import { useInventoryItems, useInventoryCategories, useInventoryMovements } from '../hooks/useInventory';
+import { useInventoryItemsPage, useInventoryCategories, useInventoryMovements } from '../hooks/useInventory';
 import { InventoryItem, InventoryMovementType, InventoryVariant } from '../api/inventory';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { formatCurrency, formatDateTime } from '../lib/format';
@@ -22,6 +22,24 @@ const MOVEMENT_TYPES: InventoryMovementType[] = ['initial', 'purchase', 'consump
 const CHIP = 'px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border transition-all';
 const CHIP_OFF = 'bg-white text-on-surface-variant border-stone-200 hover:border-primary/30';
 const ICON_BUTTON = 'p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors';
+const PAGER_BUTTON = 'px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors';
+const ITEMS_PER_PAGE = 20;
+
+interface PageMeta { page: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean }
+
+const Pager: React.FC<{ meta: PageMeta; onChange: (page: number) => void }> = ({ meta, onChange }) => {
+  const { t } = useTranslation();
+  if (meta.totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-center gap-3">
+      <button disabled={!meta.hasPrevPage} onClick={() => onChange(meta.page - 1)} className={PAGER_BUTTON}>{t('common.prev')}</button>
+      <span className="text-[10px] font-bold text-on-surface-variant/50">
+        {t('common.page')} {meta.page} {t('common.of')} {meta.totalPages}
+      </span>
+      <button disabled={!meta.hasNextPage} onClick={() => onChange(meta.page + 1)} className={PAGER_BUTTON}>{t('common.next')}</button>
+    </div>
+  );
+};
 
 export const Inventory: React.FC = () => {
   const { t } = useTranslation();
@@ -41,7 +59,9 @@ export const Inventory: React.FC = () => {
   const [toBuy, setToBuy]                   = useState(false);
   const [includeInactive, setIncludeInactive] = useState(false);
   const [expanded, setExpanded]             = useState<Set<string>>(new Set());
+  const [itemsPage, setItemsPage]           = useState(1);
   const debouncedSearch = useDebounce(search);
+  useEffect(() => { setItemsPage(1); }, [categoryId, debouncedSearch, toBuy, includeInactive]);
 
   // Filtres du journal
   const [movementItem, setMovementItem] = useState<{ id: string; name: string } | null>(null);
@@ -55,11 +75,13 @@ export const Inventory: React.FC = () => {
   const [movementModal, setMovementModal]   = useState<{ open: boolean; mode: 'report' | 'receive'; itemId: string | null }>({ open: false, mode: 'report', itemId: null });
 
   const { data: categories = [] } = useInventoryCategories();
-  const itemsQuery = useInventoryItems({
+  const itemsQuery = useInventoryItemsPage({
     categoryId: categoryId || undefined,
     search:     debouncedSearch.trim() || undefined,
     belowMin:   toBuy,
     includeInactive,
+    page:       itemsPage,
+    limit:      ITEMS_PER_PAGE,
   });
   const movementsQuery = useInventoryMovements(
     { page, limit: 30, itemId: movementItem?.id, type: movementType || undefined },
@@ -69,8 +91,8 @@ export const Inventory: React.FC = () => {
   if (itemsQuery.isLoading) return <PageLoader />;
   if (itemsQuery.isError)   return <PageError />;
 
-  const items = itemsQuery.data ?? [];
-  const totalValue = items.reduce((sum, i) => sum + (i.value ?? 0), 0);
+  const items = itemsQuery.data?.data ?? [];
+  const itemsMeta = itemsQuery.data?.meta;
   const isExpanded = (id: string) => toBuy || expanded.has(id);
   const toggle = (id: string) => setExpanded(s => { const next = new Set(s); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
@@ -107,8 +129,8 @@ export const Inventory: React.FC = () => {
         <div>
           <h2 className="font-display italic text-3xl md:text-4xl text-primary leading-none">{t('inventory.title')}</h2>
           <p className="text-[10px] text-on-surface-variant/50 font-bold uppercase tracking-[0.2em] mt-2">
-            {t('inventory.count', { count: items.length })}
-            {canSeeValue && <> · {t('inventory.totalValue', { value: formatCurrency(totalValue) })}</>}
+            {t('inventory.count', { count: itemsMeta?.total ?? 0 })}
+            {canSeeValue && itemsMeta?.totalValue != null && <> · {t('inventory.totalValue', { value: formatCurrency(itemsMeta.totalValue) })}</>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -269,6 +291,8 @@ export const Inventory: React.FC = () => {
               ))}
             </ul>
           )}
+
+          {itemsMeta && <Pager meta={itemsMeta} onChange={p => { setItemsPage(p); window.scrollTo(0, 0); }} />}
         </>
       )}
       {tab === 'movements' && (
@@ -324,21 +348,7 @@ export const Inventory: React.FC = () => {
             </ul>
           )}
 
-          {movementsQuery.data && movementsQuery.data.meta.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3">
-              <button disabled={!movementsQuery.data.meta.hasPrevPage} onClick={() => setPage(p => p - 1)}
-                className="px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors">
-                {t('common.prev')}
-              </button>
-              <span className="text-[10px] font-bold text-on-surface-variant/50">
-                {t('common.page')} {movementsQuery.data.meta.page} {t('common.of')} {movementsQuery.data.meta.totalPages}
-              </span>
-              <button disabled={!movementsQuery.data.meta.hasNextPage} onClick={() => setPage(p => p + 1)}
-                className="px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors">
-                {t('common.next')}
-              </button>
-            </div>
-          )}
+          {movementsQuery.data && <Pager meta={movementsQuery.data.meta} onChange={setPage} />}
         </>
       )}
 

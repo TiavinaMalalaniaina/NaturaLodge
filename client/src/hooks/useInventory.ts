@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchInventoryCategories, createInventoryCategory, updateInventoryCategory, InventoryCategoryPayload,
-  fetchInventoryItems, createInventoryItem, updateInventoryItem, addInventoryVariants,
+  fetchInventoryItems, fetchInventoryItemsPage, createInventoryItem, updateInventoryItem, addInventoryVariants,
   InventoryItemsParams, UpdateInventoryItemPayload, NewVariantPayload,
   fetchInventoryMovements, recordInventoryMovement, InventoryMovementsParams,
   fetchInventoryCounts, fetchInventoryCount, openInventoryCount, recordInventoryCountLines,
@@ -41,6 +41,14 @@ export function useInventoryItems(params: InventoryItemsParams = {}) {
   return useQuery({
     queryKey: [...ITEMS_KEY, params],
     queryFn:  () => fetchInventoryItems(params),
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useInventoryItemsPage(params: InventoryItemsParams & { page: number; limit?: number }) {
+  return useQuery({
+    queryKey: [...ITEMS_KEY, 'page', params],
+    queryFn:  () => fetchInventoryItemsPage(params),
     placeholderData: (prev) => prev,
   });
 }

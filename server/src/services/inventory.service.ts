@@ -119,6 +119,26 @@ export async function listItems(params: InventoryItemListParams, canSeeValue: bo
   return params.belowMin ? items.filter(i => i.isBelowMin || i.hasVariantBelowMin) : items;
 }
 
+// Le filtre « à acheter » dépend des quantités des variantes, calculées à la lecture : la page est
+// découpée après filtrage, et les totaux portent sur toute la sélection, pas sur la page.
+export async function listItemsPage(params: InventoryItemListParams & { page: number }, canSeeValue: boolean) {
+  const items = await listItems(params, canSeeValue);
+  const limit = params.limit ?? 20;
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(params.page, totalPages);
+
+  return {
+    data: items.slice((page - 1) * limit, page * limit),
+    meta: {
+      total, page, limit, totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+      totalValue:  canSeeValue ? items.reduce((sum, i) => sum + (i.value ?? 0), 0) : null,
+    },
+  };
+}
+
 // Fiche d'un article : pour une variante, renvoie son parent (la fiche est toujours celle du parent).
 export async function getItem(id: string, canSeeValue: boolean) {
   const found = await prisma.inventoryItem.findUnique({ where: { id }, select: { parentId: true } });
