@@ -1029,7 +1029,16 @@
       "category": "Category",
       "unit": "Unit",
       "quantity": "Quantity",
-      "minStock": "Minimum"
+      "minStock": "Minimum",
+      "item": "Item",
+      "unitCost": "Unit cost",
+      "value": "Value",
+      "actions": "Actions"
+    },
+    "view": {
+      "label": "View",
+      "list": "List",
+      "table": "Table"
     },
     "actions": {
       "categories": "Categories",

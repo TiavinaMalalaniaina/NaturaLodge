@@ -1029,7 +1029,16 @@
       "category": "Catégorie",
       "unit": "Unité",
       "quantity": "Quantité",
-      "minStock": "Seuil"
+      "minStock": "Seuil",
+      "item": "Article",
+      "unitCost": "Coût unitaire",
+      "value": "Valeur",
+      "actions": "Actions"
+    },
+    "view": {
+      "label": "Affichage",
+      "list": "Liste",
+      "table": "Tableau"
     },
     "actions": {
       "categories": "Catégories",

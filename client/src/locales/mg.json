@@ -1029,7 +1029,16 @@
       "category": "Sokajy",
       "unit": "Refy",
       "quantity": "Isa",
-      "minStock": "Fetra"
+      "minStock": "Fetra",
+      "item": "Entana",
+      "unitCost": "Vidiny isan-tokony",
+      "value": "Sanda",
+      "actions": "Asa"
+    },
+    "view": {
+      "label": "Fijery",
+      "list": "Lisitra",
+      "table": "Tabilao"
     },
     "actions": {
       "categories": "Sokajy",

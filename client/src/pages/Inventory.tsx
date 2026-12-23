@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Plus, Settings2, ChevronRight, Pencil, Layers, History, ClipboardList, PackagePlus, Search, X } from 'lucide-react';
+import { Package, Plus, Settings2, ChevronRight, Pencil, Layers, History, ClipboardList, PackagePlus, Search, X, List, Table2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -24,6 +24,12 @@ const CHIP_OFF = 'bg-white text-on-surface-variant border-stone-200 hover:border
 const ICON_BUTTON = 'p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors';
 const PAGER_BUTTON = 'px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors';
 const ITEMS_PER_PAGE = 20;
+const TH = 'px-4 py-3 text-[10px] font-bold tracking-widest uppercase text-on-surface-variant/60';
+
+type ItemsView = 'list' | 'table';
+const VIEW_STORAGE_KEY = 'inventory.itemsView';
+const VIEW_OPTIONS = [{ view: 'list', Icon: List }, { view: 'table', Icon: Table2 }] as const;
+const readStoredView = (): ItemsView => (localStorage.getItem(VIEW_STORAGE_KEY) === 'table' ? 'table' : 'list');
 
 interface PageMeta { page: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean }
 
@@ -60,6 +66,8 @@ export const Inventory: React.FC = () => {
   const [includeInactive, setIncludeInactive] = useState(false);
   const [expanded, setExpanded]             = useState<Set<string>>(new Set());
   const [itemsPage, setItemsPage]           = useState(1);
+  const [itemsView, setItemsView]           = useState<ItemsView>(readStoredView);
+  const changeView = (view: ItemsView) => { setItemsView(view); localStorage.setItem(VIEW_STORAGE_KEY, view); };
   const debouncedSearch = useDebounce(search);
   useEffect(() => { setItemsPage(1); }, [categoryId, debouncedSearch, toBuy, includeInactive]);
 
@@ -118,6 +126,54 @@ export const Inventory: React.FC = () => {
     <div className="text-right shrink-0">
       <p className="text-lg font-bold text-on-surface leading-none tabular-nums">{quantity}<span className="text-xs font-medium text-on-surface-variant/60 ml-1">{unit}</span></p>
       {minStock != null && <p className="text-[10px] text-on-surface-variant/50 mt-1">{t('inventory.minStockShort', { count: minStock })}</p>}
+    </div>
+  );
+
+  const toggleButton = (item: InventoryItem) => item.hasVariants ? (
+    <button onClick={() => toggle(item.id)} aria-expanded={isExpanded(item.id)}
+      aria-label={t('inventory.actions.toggleVariants', { name: item.name })} className={ICON_BUTTON}>
+      <ChevronRight className={cn('w-4 h-4 transition-transform', isExpanded(item.id) && 'rotate-90')} />
+    </button>
+  ) : <span className="w-8 shrink-0 inline-block" />;
+
+  const itemActions = (item: InventoryItem) => (
+    <div className="flex items-center justify-end shrink-0">
+      {canReport && !item.hasVariants && item.isActive && (
+        <button onClick={() => openReport(item.id)} aria-label={t('inventory.actions.reportFor', { name: item.name })} className={ICON_BUTTON}>
+          <ClipboardList className="w-4 h-4" />
+        </button>
+      )}
+      {canManage && item.isActive && (
+        <button onClick={() => setVariantsFor(item)} aria-label={t('inventory.actions.addVariantsFor', { name: item.name })} className={ICON_BUTTON}>
+          <Layers className="w-4 h-4" />
+        </button>
+      )}
+      {canManage && (
+        <button onClick={() => editItem(item)} aria-label={t('inventory.actions.editFor', { name: item.name })} className={ICON_BUTTON}>
+          <Pencil className="w-4 h-4" />
+        </button>
+      )}
+      <button onClick={() => openHistory(item.id, item.name)} aria-label={t('inventory.actions.historyFor', { name: item.name })} className={ICON_BUTTON}>
+        <History className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  const variantActions = (item: InventoryItem, v: InventoryVariant) => (
+    <div className="flex items-center justify-end shrink-0">
+      {canReport && v.isActive && (
+        <button onClick={() => openReport(v.id)} aria-label={t('inventory.actions.reportFor', { name: v.displayName })} className={ICON_BUTTON}>
+          <ClipboardList className="w-4 h-4" />
+        </button>
+      )}
+      {canManage && (
+        <button onClick={() => editVariant(item, v)} aria-label={t('inventory.actions.editFor', { name: v.displayName })} className={ICON_BUTTON}>
+          <Pencil className="w-4 h-4" />
+        </button>
+      )}
+      <button onClick={() => openHistory(v.id, v.displayName)} aria-label={t('inventory.actions.historyFor', { name: v.displayName })} className={ICON_BUTTON}>
+        <History className="w-4 h-4" />
+      </button>
     </div>
   );
 
@@ -200,6 +256,15 @@ export const Inventory: React.FC = () => {
                   {t('inventory.showInactive')}
                 </label>
               )}
+              <div role="group" aria-label={t('inventory.view.label')} className="flex p-1 bg-white border border-stone-200 rounded-xl ml-auto">
+                {VIEW_OPTIONS.map(({ view, Icon }) => (
+                  <button key={view} onClick={() => changeView(view)} aria-pressed={itemsView === view}
+                    className={cn('flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors',
+                      itemsView === view ? 'bg-primary text-white' : 'text-on-surface-variant/60 hover:text-on-surface')}>
+                    <Icon className="w-4 h-4" /> <span className="hidden sm:inline">{t(`inventory.view.${view}`)}</span>
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
@@ -211,17 +276,12 @@ export const Inventory: React.FC = () => {
                 {search || toBuy || categoryId ? t('inventory.emptyFiltered') : t('inventory.empty')}
               </p>
             </div>
-          ) : (
+          ) : itemsView === 'list' ? (
             <ul className="space-y-3">
               {items.map(item => (
                 <li key={item.id} className={cn('bg-white rounded-2xl border border-stone-200 overflow-hidden', !item.isActive && 'opacity-60')}>
                   <div className="p-4 sm:p-5 flex items-center gap-3">
-                    {item.hasVariants ? (
-                      <button onClick={() => toggle(item.id)} aria-expanded={isExpanded(item.id)}
-                        aria-label={t('inventory.actions.toggleVariants', { name: item.name })} className={ICON_BUTTON}>
-                        <ChevronRight className={cn('w-4 h-4 transition-transform', isExpanded(item.id) && 'rotate-90')} />
-                      </button>
-                    ) : <span className="w-8 shrink-0" />}
+                    {toggleButton(item)}
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -237,26 +297,7 @@ export const Inventory: React.FC = () => {
 
                     {quantityCell(item.quantity, item.unit, item.minStock)}
 
-                    <div className="flex items-center shrink-0">
-                      {canReport && !item.hasVariants && item.isActive && (
-                        <button onClick={() => openReport(item.id)} aria-label={t('inventory.actions.reportFor', { name: item.name })} className={ICON_BUTTON}>
-                          <ClipboardList className="w-4 h-4" />
-                        </button>
-                      )}
-                      {canManage && item.isActive && (
-                        <button onClick={() => setVariantsFor(item)} aria-label={t('inventory.actions.addVariantsFor', { name: item.name })} className={ICON_BUTTON}>
-                          <Layers className="w-4 h-4" />
-                        </button>
-                      )}
-                      {canManage && (
-                        <button onClick={() => editItem(item)} aria-label={t('inventory.actions.editFor', { name: item.name })} className={ICON_BUTTON}>
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                      )}
-                      <button onClick={() => openHistory(item.id, item.name)} aria-label={t('inventory.actions.historyFor', { name: item.name })} className={ICON_BUTTON}>
-                        <History className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {itemActions(item)}
                   </div>
 
                   {item.hasVariants && isExpanded(item.id) && (
@@ -268,21 +309,7 @@ export const Inventory: React.FC = () => {
                             {badges(v.isBelowMin, v.isActive)}
                           </div>
                           {quantityCell(v.quantity, item.unit, v.minStock)}
-                          <div className="flex items-center shrink-0">
-                            {canReport && v.isActive && (
-                              <button onClick={() => openReport(v.id)} aria-label={t('inventory.actions.reportFor', { name: v.displayName })} className={ICON_BUTTON}>
-                                <ClipboardList className="w-4 h-4" />
-                              </button>
-                            )}
-                            {canManage && (
-                              <button onClick={() => editVariant(item, v)} aria-label={t('inventory.actions.editFor', { name: v.displayName })} className={ICON_BUTTON}>
-                                <Pencil className="w-4 h-4" />
-                              </button>
-                            )}
-                            <button onClick={() => openHistory(v.id, v.displayName)} aria-label={t('inventory.actions.historyFor', { name: v.displayName })} className={ICON_BUTTON}>
-                              <History className="w-4 h-4" />
-                            </button>
-                          </div>
+                          {variantActions(item, v)}
                         </li>
                       ))}
                     </ul>
@@ -290,6 +317,63 @@ export const Inventory: React.FC = () => {
                 </li>
               ))}
             </ul>
+          ) : (
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+              <table className="w-full text-left min-w-[720px]">
+                <thead>
+                  <tr className="bg-stone-50/50 border-b border-stone-100">
+                    <th className={TH}>{t('inventory.columns.item')}</th>
+                    <th className={TH}>{t('inventory.columns.category')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.columns.quantity')}</th>
+                    <th className={TH}>{t('inventory.columns.unit')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.columns.minStock')}</th>
+                    {canSeeValue && <th className={cn(TH, 'text-right')}>{t('inventory.columns.unitCost')}</th>}
+                    {canSeeValue && <th className={cn(TH, 'text-right')}>{t('inventory.columns.value')}</th>}
+                    <th className={cn(TH, 'text-right')}><span className="sr-only">{t('inventory.columns.actions')}</span></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {items.map(item => (
+                    <React.Fragment key={item.id}>
+                      <tr className={cn('hover:bg-stone-50/60 transition-colors', !item.isActive && 'opacity-60')}>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            {toggleButton(item)}
+                            <span className="text-sm font-bold text-on-surface">{item.name}</span>
+                            {item.hasVariants && <span className="text-[10px] text-on-surface-variant/50">{t('inventory.badges.variants', { count: item.variants.filter(v => v.isActive).length })}</span>}
+                            {badges(item.isBelowMin, item.isActive)}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{item.category.name}</td>
+                        <td className="px-4 py-3 text-right text-sm font-bold tabular-nums">{item.quantity}</td>
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{item.unit}</td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-on-surface-variant">{item.minStock ?? '—'}</td>
+                        {canSeeValue && <td className="px-4 py-3 text-right text-xs tabular-nums">{item.unitCost != null ? formatCurrency(item.unitCost) : '—'}</td>}
+                        {canSeeValue && <td className="px-4 py-3 text-right text-xs font-bold tabular-nums">{item.value ? formatCurrency(item.value) : '—'}</td>}
+                        <td className="px-2 py-1">{itemActions(item)}</td>
+                      </tr>
+                      {item.hasVariants && isExpanded(item.id) && item.variants.map(v => (
+                        <tr key={v.id} className={cn('bg-stone-50/50', !v.isActive && 'opacity-60')}>
+                          <td className="pl-14 pr-4 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-on-surface">{v.name}</span>
+                              {badges(v.isBelowMin, v.isActive)}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5" />
+                          <td className="px-4 py-2.5 text-right text-sm tabular-nums">{v.quantity}</td>
+                          <td className="px-4 py-2.5 text-xs text-on-surface-variant">{item.unit}</td>
+                          <td className="px-4 py-2.5 text-right text-xs tabular-nums text-on-surface-variant">{v.minStock ?? '—'}</td>
+                          {canSeeValue && <td className="px-4 py-2.5 text-right text-xs tabular-nums">{v.unitCost != null ? formatCurrency(v.unitCost) : '—'}</td>}
+                          {canSeeValue && <td className="px-4 py-2.5 text-right text-xs tabular-nums">{v.unitCost != null && v.quantity > 0 ? formatCurrency(v.quantity * v.unitCost) : '—'}</td>}
+                          <td className="px-2 py-1">{variantActions(item, v)}</td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
 
           {itemsMeta && <Pager meta={itemsMeta} onChange={p => { setItemsPage(p); window.scrollTo(0, 0); }} />}
