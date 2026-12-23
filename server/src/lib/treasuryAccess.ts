@@ -80,6 +80,13 @@ export async function cashAccountVisibilityFilter(roleName: string): Promise<(ac
   return (accountId: string) => ra.visible.has(accountId);
 }
 
+// Comptes de trésorerie visibles du rôle, pour un filtre en base ; null = tous.
+export async function visibleCashAccountIds(roleName: string): Promise<string[] | null> {
+  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return null;
+  const ra = (await getCache()).get(roleName);
+  return ra ? [...ra.visible] : null;
+}
+
 export async function assertCanTransfer(roleName: string, fromAccountId: string, toAccountId: string): Promise<void> {
   await assertCanViewCashAccount(roleName, fromAccountId);
   await assertCanViewCashAccount(roleName, toAccountId);
