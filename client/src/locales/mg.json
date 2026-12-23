@@ -90,7 +90,11 @@
       "date": "Daty",
       "status": "Sata",
       "stay": "Fivahiniana",
-      "type": "Karazany"
+      "type": "Karazany",
+      "number": "Laharana",
+      "rate": "Saran’ny alina",
+      "rooms": "Efitrano",
+      "actions": "Asa"
     }
   },
   "status": {

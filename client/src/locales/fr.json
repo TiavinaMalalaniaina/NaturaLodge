@@ -90,7 +90,11 @@
       "date": "Date",
       "status": "Statut",
       "stay": "Séjour",
-      "type": "Type"
+      "type": "Type",
+      "number": "N°",
+      "rate": "Tarif / nuit",
+      "rooms": "Chambres",
+      "actions": "Actions"
     }
   },
   "status": {

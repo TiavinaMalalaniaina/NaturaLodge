@@ -90,7 +90,11 @@
       "date": "Date",
       "status": "Status",
       "stay": "Stay",
-      "type": "Type"
+      "type": "Type",
+      "number": "No.",
+      "rate": "Rate / night",
+      "rooms": "Rooms",
+      "actions": "Actions"
     }
   },
   "status": {
