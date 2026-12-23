@@ -79,7 +79,12 @@
     "ariary": "Ar",
     "nights_one": "{{count}} alina",
     "nights_other": "{{count}} alina",
-    "summary": "Fehin-kevitra"
+    "summary": "Fehin-kevitra",
+    "viewMode": {
+      "label": "Fijery",
+      "list": "Lisitra",
+      "table": "Tabilao"
+    }
   },
   "status": {
     "available": "Afaka",
@@ -1034,11 +1039,6 @@
       "unitCost": "Vidiny isan-tokony",
       "value": "Sanda",
       "actions": "Asa"
-    },
-    "view": {
-      "label": "Fijery",
-      "list": "Lisitra",
-      "table": "Tabilao"
     },
     "movementColumns": {
       "date": "Daty",

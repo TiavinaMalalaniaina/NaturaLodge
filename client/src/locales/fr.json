@@ -79,7 +79,12 @@
     "ariary": " Ar",
     "nights_one": "{{count}} nuit",
     "nights_other": "{{count}} nuits",
-    "summary": "Résumé"
+    "summary": "Résumé",
+    "viewMode": {
+      "label": "Affichage",
+      "list": "Liste",
+      "table": "Tableau"
+    }
   },
   "status": {
     "available": "Disponible",
@@ -1034,11 +1039,6 @@
       "unitCost": "Coût unitaire",
       "value": "Valeur",
       "actions": "Actions"
-    },
-    "view": {
-      "label": "Affichage",
-      "list": "Liste",
-      "table": "Tableau"
     },
     "movementColumns": {
       "date": "Date",

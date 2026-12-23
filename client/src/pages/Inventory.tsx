@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Package, Plus, Settings2, ChevronRight, Pencil, Layers, History, ClipboardList, PackagePlus, Search, X, List, Table2 } from 'lucide-react';
+import { Package, Plus, Settings2, ChevronRight, Pencil, Layers, History, ClipboardList, PackagePlus, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { cn } from '../lib/utils';
@@ -14,6 +14,7 @@ import { InventoryItemModal, InventoryItemEditTarget } from '../components/inven
 import { InventoryVariantsModal } from '../components/inventory/InventoryVariantsModal';
 import { InventoryMovementModal } from '../components/inventory/InventoryMovementModal';
 import { InventoryCountsTab } from '../components/inventory/InventoryCountsTab';
+import { TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type Tab = 'items' | 'movements' | 'counts';
 const TABS: Tab[] = ['items', 'movements', 'counts'];
@@ -24,31 +25,6 @@ const CHIP_OFF = 'bg-white text-on-surface-variant border-stone-200 hover:border
 const ICON_BUTTON = 'p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors';
 const PAGER_BUTTON = 'px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors';
 const ITEMS_PER_PAGE = 20;
-const TH = 'px-4 py-3 text-[10px] font-bold tracking-widest uppercase text-on-surface-variant/60';
-
-type ViewMode = 'list' | 'table';
-const VIEW_OPTIONS = [{ view: 'list', Icon: List }, { view: 'table', Icon: Table2 }] as const;
-
-function useStoredView(storageKey: string) {
-  const [view, setView] = useState<ViewMode>(() => (localStorage.getItem(storageKey) === 'table' ? 'table' : 'list'));
-  const change = (next: ViewMode) => { setView(next); localStorage.setItem(storageKey, next); };
-  return [view, change] as const;
-}
-
-const ViewToggle: React.FC<{ value: ViewMode; onChange: (view: ViewMode) => void }> = ({ value, onChange }) => {
-  const { t } = useTranslation();
-  return (
-    <div role="group" aria-label={t('inventory.view.label')} className="flex p-1 bg-white border border-stone-200 rounded-xl ml-auto">
-      {VIEW_OPTIONS.map(({ view, Icon }) => (
-        <button key={view} onClick={() => onChange(view)} aria-pressed={value === view}
-          className={cn('flex items-center gap-2 px-3 py-1.5 rounded-lg text-[10px] font-bold uppercase tracking-widest transition-colors',
-            value === view ? 'bg-primary text-white' : 'text-on-surface-variant/60 hover:text-on-surface')}>
-          <Icon className="w-4 h-4" /> <span className="hidden sm:inline">{t(`inventory.view.${view}`)}</span>
-        </button>
-      ))}
-    </div>
-  );
-};
 
 interface PageMeta { page: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean }
 
@@ -275,7 +251,7 @@ export const Inventory: React.FC = () => {
                   {t('inventory.showInactive')}
                 </label>
               )}
-              <ViewToggle value={itemsView} onChange={setItemsView} />
+              <ViewToggle value={itemsView} onChange={setItemsView} className="ml-auto" />
             </div>
           </div>
 
@@ -407,7 +383,7 @@ export const Inventory: React.FC = () => {
                 <X className="w-3.5 h-3.5" aria-label={t('common.clear')} />
               </button>
             )}
-            <ViewToggle value={movementsView} onChange={setMovementsView} />
+            <ViewToggle value={movementsView} onChange={setMovementsView} className="ml-auto" />
           </div>
 
           {movementsQuery.isLoading ? <PageLoader /> : movementsQuery.isError ? <PageError /> : (movementsQuery.data?.data.length ?? 0) === 0 ? (
