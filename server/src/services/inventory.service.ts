@@ -37,7 +37,7 @@ export async function updateCategory(id: string, data: UpdateInventoryCategoryIn
 // ─── Articles ────────────────────────────────────────────────────
 
 const itemInclude = {
-  category: { select: { id: true, name: true, family: true } },
+  category: { select: { id: true, name: true } },
   variants: { orderBy: { name: 'asc' } },
 } satisfies Prisma.InventoryItemInclude;
 
@@ -104,7 +104,6 @@ export async function listItems(params: InventoryItemListParams, canSeeValue: bo
       parentId: null,
       ...(includeInactive ? {} : { isActive: true }),
       ...(params.categoryId ? { categoryId: params.categoryId } : {}),
-      ...(params.family ? { category: { family: params.family } } : {}),
       ...(search ? {
         OR: [
           { name: { contains: search, mode: 'insensitive' } },

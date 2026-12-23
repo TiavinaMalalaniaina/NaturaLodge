@@ -21,7 +21,7 @@ Savoir à tout moment **ce que l'hôtel possède et en quelle quantité**, pour 
 
 ### Ce que couvre l'inventaire
 
-| Famille | Exemples |
+| Type d'objets | Exemples |
 |---|---|
 | **Équipements** | Lits, matelas, mobilier, électroménager, TV, ventilateurs, groupe électrogène, outillage, kayaks |
 | **Linge et vaisselle** | Draps, serviettes, nappes, assiettes, verres, couverts |
@@ -66,7 +66,7 @@ peut avoir des **sous-articles** (variantes) : « Drap 2 places » → « Drap 2
 | **Sous-article** | Variante d'un article, dans la même table : « rouge » sous « Drap 2 places », affiché « Drap 2 places — rouge ». Un seul niveau. |
 | **Article parent** | Article qui a des sous-articles. Il ne porte pas de quantité propre : la sienne est la somme de ses sous-articles. |
 | **Article simple** | Article sans sous-article. Avec les sous-articles, ce sont les seuls à porter une quantité et des mouvements. |
-| **Catégorie** | Regroupement d'articles (Literie, Vaisselle, Produits d'accueil…), rattaché à une famille. |
+| **Catégorie** | Regroupement d'articles (Literie, Vaisselle, Produits d'accueil…). |
 | **Quantité** | Nombre d'unités de l'article que possède l'hôtel. |
 | **Mouvement** | Une ligne du journal : entrée, consommation, casse, perte, mise au rebut, ajustement. |
 | **Inventaire** | Une campagne de comptage physique, validée par un responsable. |
@@ -127,8 +127,6 @@ erDiagram
 ```
 
 ```prisma
-enum InventoryFamily { EQUIPMENT  LINEN_TABLEWARE  CONSUMABLE }
-
 enum InventoryMovementType {
   INITIAL      // quantité de départ
   PURCHASE     // entrée d'achat
@@ -145,7 +143,6 @@ enum InventoryCountStatus { IN_PROGRESS  VALIDATED  CANCELLED }
 model InventoryCategory {
   id       String          @id @default(cuid())
   name     String          @unique
-  family   InventoryFamily
   isActive Boolean         @default(true)
   items    InventoryItem[]
 }
@@ -275,7 +272,7 @@ Routes sous `/api/inventory`, avec `authenticate` + `can(...)`, schémas Zod dan
 | Méthode et route | Rôle | Permission |
 |---|---|---|
 | `GET /categories` · `POST` · `PATCH /:id` | Catégories | `inventory.view` / `inventory.manage_catalog` |
-| `GET /items` | Articles en arbre : chaque parent avec ses variantes et son total (filtres : catégorie, famille, actif, `belowMin`, recherche sur le parent et les variantes) | `inventory.view` |
+| `GET /items` | Articles en arbre : chaque parent avec ses variantes et son total (filtres : catégorie, actif, `belowMin`, recherche sur le parent et les variantes) | `inventory.view` |
 | `POST /items` · `PATCH /:id` | Créer un article (avec quantité de départ), modifier nom, seuil, unité | `inventory.manage_catalog` |
 | `POST /items/:id/variants` | Ajouter une ou plusieurs variantes ; corps avec la répartition de la quantité existante si l'article en avait | `inventory.manage_catalog` |
 | `GET /items/:id/movements` | Historique d'un article | `inventory.view` |
@@ -317,7 +314,7 @@ Toutes les écritures sont déjà tracées par le journal d'audit (`middleware/a
 
 | Écran | Contenu |
 |---|---|
-| **Inventaire** (`/inventory`), entrée de menu | Onglets **Articles** (liste dépliable : le parent affiche son total, ses variantes en dessous ; seuil, badge « à racheter », filtres catégorie et famille), **Mouvements** (journal), **Inventaires** (campagnes) |
+| **Inventaire** (`/inventory`), entrée de menu | Onglets **Articles** (liste dépliable : le parent affiche son total, ses variantes en dessous ; seuil, badge « à racheter », filtre par catégorie), **Mouvements** (journal), **Inventaires** (campagnes) |
 | **Fiche article** | Quantité (ou total et détail par variante), seuil, coût, historique des mouvements (de toutes les variantes pour un parent), valeur (si permission), bouton « Ajouter des variantes » |
 | **Signaler** (bouton flottant sur mobile) | Deux gros boutons : Utilisé, Cassé / perdu. Recherche d'article : choisir un parent ouvre directement le choix de la variante. Quantité en + / − |
 | **Recevoir un achat** | Article, quantité, coût, dépense liée |
@@ -373,3 +370,4 @@ emplacement par défaut « Hôtel », ajouter `fromLocationId` / `toLocationId` 
 | **D5** | Qui voit « À racheter » ? | Carte sur le tableau de bord des responsables ; notification push en option plus tard. |
 | **D6** | Combien de niveaux de sous-articles ? | **Un seul** (article → variante) : il couvre « drap → drap rouge » et garde des écrans simples. Plusieurs niveaux (« Linge → Drap → Drap rouge ») font doublon avec les catégories. |
 | **D7** | Nom d'une variante : complet (« Drap 2 places rouge ») ou seulement la différence (« rouge ») ? | **Seulement la différence en saisie, affichée en complet** (« Drap 2 places — rouge ») : pas de répétition à la saisie, et toujours lisible seule dans le journal. C'est ce que suppose le schéma (`name = "rouge"`). |
+| **D8** | Garder une « famille » (équipements / linge et vaisselle / consommables) au-dessus des catégories ? | **Non, supprimée le 23/11/2026.** Elle ne servait qu'à un filtre et faisait doublon avec les catégories. À réintroduire seulement si l'on veut des inventaires partiels par type d'objets (comptage mensuel des consommables, D4). |

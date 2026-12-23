@@ -10,6 +10,7 @@ const REFERENCE_TABLES = new Set([
   'LedgerAccount',
   'RoleLedgerAccount',
   'ExpenseCategory',
+  'HotelSettings',
 ]);
 
 let businessTables: string[] | null = null;

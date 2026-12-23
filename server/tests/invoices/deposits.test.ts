@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../../src/app';
 import { prisma, resetDb } from '../helpers/db';
-import { bookingBody, createGuest, createRoom, createStaff, day } from '../helpers/factories';
+import { bookingBody, createGuest, createRoom, createStaff, day, checkOutBookingOf } from '../helpers/factories';
 import { accountId, balance, totals } from '../helpers/ledger';
 
 type Auth = { Authorization: string };
@@ -29,10 +29,15 @@ async function receiveDeposit(auth: Auth, bookingId: string, amount = DEPOSIT) {
 }
 
 async function draftInvoice(auth: Auth, bookingId: string) {
-  return (await request(app).post('/api/invoices/generate').set(auth).send({ bookingId, taxRate: 20 }).expect(201)).body.id as string;
+  return (await request(app).get(`/api/invoices/booking/${bookingId}`).set(auth).expect(200)).body.id as string;
 }
 
-const validate = (auth: Auth, id: string) => request(app).post(`/api/invoices/${id}/validate`).set(auth);
+async function validate(auth: Auth, id: string, status?: number) {
+  await checkOutBookingOf(id);
+  const res = await request(app).post(`/api/invoices/${id}/validate`).set(auth);
+  if (status !== undefined) expect(res.status).toBe(status);
+  return res;
+}
 
 async function pay(auth: Auth, invoiceId: string, amount: number) {
   return request(app).post(`/api/invoices/${invoiceId}/payments`).set(auth).send({ amount, method: 'CASH', accountId: await accountId('530000') });
@@ -71,7 +76,7 @@ describe('Encaissement d’un acompte', () => {
   it('est refusé une fois la facture visée (l’argent se paie sur la facture)', async () => {
     const { gerant, manager } = await staff();
     const bookingId = await bookedStay(gerant);
-    await validate(manager, await draftInvoice(gerant, bookingId)).expect(200);
+    await validate(manager, await draftInvoice(gerant, bookingId), 200);
 
     expect((await receiveDeposit(gerant, bookingId)).status).toBe(409);
     expect(await prisma.invoice.count({ where: { kind: 'DEPOSIT' } })).toBe(0);
@@ -95,7 +100,7 @@ describe('Imputation au visa de la facture', () => {
     const depositId = (await receiveDeposit(gerant, bookingId)).body.id as string;
     const invoiceId = await draftInvoice(gerant, bookingId);
 
-    const res = await validate(manager, invoiceId).expect(200);
+    const res = await validate(manager, invoiceId, 200);
 
     expect(res.body.totalAmount).toBe(TOTAL - DEPOSIT);
     expect(res.body.items.find((i: { total: number }) => i.total === -DEPOSIT)).toBeDefined();
@@ -117,7 +122,7 @@ describe('Imputation au visa de la facture', () => {
     await receiveDeposit(gerant, bookingId);
     const invoiceId = await draftInvoice(gerant, bookingId);
 
-    const res = await validate(manager, invoiceId).expect(200);
+    const res = await validate(manager, invoiceId, 200);
     const deduction = res.body.items.find((i: { total: number }) => i.total === -DEPOSIT);
 
     expect(deduction.source).toBe('BOOKING');
@@ -132,10 +137,10 @@ describe('Imputation au visa de la facture', () => {
     const bookingId = await bookedStay(gerant);
     const depositId = (await receiveDeposit(gerant, bookingId)).body.id as string;
     const credit = (await request(app).post(`/api/invoices/${depositId}/cancel`).set(manager).send({ refundRatePercent: 100 }).expect(200)).body.creditNote;
-    await validate(manager, credit.id).expect(200);
+    await validate(manager, credit.id, 200);
     expect((await pay(gerant, credit.id, DEPOSIT)).status).toBe(201);
 
-    const res = await validate(manager, await draftInvoice(gerant, bookingId)).expect(200);
+    const res = await validate(manager, await draftInvoice(gerant, bookingId), 200);
 
     expect(res.body.totalAmount).toBe(TOTAL);
     expect((await invoice(depositId)).appliedToInvoiceId).toBeNull();
@@ -161,7 +166,7 @@ describe('Imputation au visa de la facture', () => {
     const { gerant, manager } = await staff();
     const bookingId = await bookedStay(gerant);
     const deposit = (await receiveDeposit(gerant, bookingId)).body;
-    await validate(manager, await draftInvoice(gerant, bookingId)).expect(200);
+    await validate(manager, await draftInvoice(gerant, bookingId), 200);
 
     await request(app).delete(`/api/invoices/${deposit.id}/payments/${deposit.payments[0].id}`).set(manager).expect(409);
     await request(app).post(`/api/invoices/${deposit.id}/cancel`).set(manager).send({}).expect(409);
@@ -196,7 +201,7 @@ describe('Annulation d’une réservation dont l’acompte est imputé', () => {
     const bookingId = await bookedStay(gerant);
     const depositId = (await receiveDeposit(gerant, bookingId)).body.id as string;
     const invoiceId = await draftInvoice(gerant, bookingId);
-    await validate(manager, invoiceId).expect(200);
+    await validate(manager, invoiceId, 200);
 
     await request(app).patch(`/api/bookings/${bookingId}/status`).set(manager).send({ status: 'CANCELLED' }).expect(200);
 
@@ -205,7 +210,7 @@ describe('Annulation d’une réservation dont l’acompte est imputé', () => {
     expect(credits[0]).toMatchObject({ relatesToInvoiceId: invoiceId, totalAmount: TOTAL * 0.7 });
     expect((await invoice(depositId)).status).toBe('PAID');
 
-    await validate(manager, credits[0].id).expect(200);
+    await validate(manager, credits[0].id, 200);
     expect(await balance('419100')).toBe(0);
     // Part retenue (72 000 TTC) : 60 000 HT reclassés en frais d'annulation, TVA de 12 000 gardée.
     expect(await balance('708500')).toBe(-60_000);
@@ -267,7 +272,7 @@ describe('Annulation d’un acompte', () => {
     const depositId = (await receiveDeposit(gerant, bookingId)).body.id as string;
 
     const credit = await cancel(manager, depositId, 100);
-    await validate(manager, credit.id).expect(200);
+    await validate(manager, credit.id, 200);
     expect((await pay(gerant, credit.id, DEPOSIT)).status).toBe(201);
 
     expect((await invoice(depositId)).status).toBe('CANCELLED');
@@ -285,7 +290,7 @@ describe('Annulation d’un acompte', () => {
 
     const credit = await cancel(manager, depositId, 70);
     expect(credit.totalAmount).toBe(70_000);
-    await validate(manager, credit.id).expect(200);
+    await validate(manager, credit.id, 200);
     expect((await pay(gerant, credit.id, 70_001)).status).toBe(409);
     expect((await pay(gerant, credit.id, 70_000)).status).toBe(201);
 
@@ -302,14 +307,14 @@ describe('Annulation d’un acompte', () => {
 
     const credit = await cancel(manager, deposit.id, 70);
     expect(credit.totalAmount).toBe(DEPOSIT);
-    await validate(manager, credit.id).expect(200);
+    await validate(manager, credit.id, 200);
 
     expect((await invoice(credit.id)).status).toBe('PAID');
     expect(await balance('708500')).toBe(0);
     expect(await balance('411000')).toBe(0);
     expect(await balance('419100')).toBe(0);
     // Plus d'acompte en suspens : la facture peut être visée.
-    await validate(manager, await draftInvoice(gerant, bookingId)).expect(200);
+    await validate(manager, await draftInvoice(gerant, bookingId), 200);
   });
 });
 

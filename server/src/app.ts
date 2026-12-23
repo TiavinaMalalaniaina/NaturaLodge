@@ -15,9 +15,11 @@ import { ledgerRouter } from './routes/ledger';
 import { kpiRouter } from './routes/kpi';
 import { expensesRouter } from './routes/expenses';
 import { inventoryRouter } from './routes/inventory';
+import { cashClosingsRouter } from './routes/cashClosings';
 import { auditLogsRouter } from './routes/auditLogs';
 import { permissionsRouter } from './routes/permissions';
 import { rolesRouter } from './routes/roles';
+import { settingsRouter } from './routes/settings';
 import { publicRequestsRouter, websiteRequestsRouter } from './routes/websiteRequests';
 import { errorHandler } from './middleware/errorHandler';
 import { auditLogger } from './middleware/auditLog';
@@ -68,7 +70,9 @@ app.use('/api/expenses', expensesRouter);
 app.use('/api/audit-logs', auditLogsRouter);
 app.use('/api/permissions', permissionsRouter);
 app.use('/api/roles', rolesRouter);
+app.use('/api/settings', settingsRouter);
 app.use('/api/inventory', inventoryRouter);
+app.use('/api/cash-closings', cashClosingsRouter);
 
 app.use((_req, res) => res.status(404).json({ error: 'Route introuvable' }));
 

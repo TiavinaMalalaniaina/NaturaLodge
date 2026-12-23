@@ -42,6 +42,8 @@ model User {
   inventoryCountsOpened    InventoryCount[]     @relation("InventoryCountCreatedBy")
   inventoryCountsValidated InventoryCount[]     @relation("InventoryCountValidatedBy")
   inventoryCountLines      InventoryCountLine[]
+  cashClosingsCounted      CashClosing[]        @relation("CashClosingCountedBy")
+  cashClosingsValidated    CashClosing[]        @relation("CashClosingValidatedBy")
 }
 
 // Rôles configurables par l'ADMIN (écran Permissions) — les 4 rôles historiques (isSystem: true)
@@ -566,6 +568,7 @@ model LedgerAccount {
   expenses      Expense[]
   expenseCategories ExpenseCategory[]
   roleAccess    RoleLedgerAccount[]
+  cashClosings  CashClosing[]
   createdAt     DateTime          @default(now())
   updatedAt     DateTime          @updatedAt
 }
@@ -628,6 +631,7 @@ enum JournalSource {
   TRANSFER
   CONTRIBUTION
   MANUAL
+  CASH_ADJUSTMENT // écart de clôture de caisse validé (658000 manquant / 758000 excédent)
 }
 
 model JournalLine {
@@ -735,6 +739,15 @@ model RolePermission {
 // Objectif d'occupation saisi manuellement pour un mois donné (ex: 0.90 pour une prévision haute
 // saison à 90 %) — comparé au taux d'occupation réel dans kpi.service.ts. Absence de ligne pour un
 // mois ⇒ pas de comparaison affichée (pas de valeur par défaut arbitraire).
+// Réglages de l'hôtel, ligne unique `id = "default"` (absente = valeurs par défaut, voir
+// settings.service.ts). `defaultTaxRate` : taux de TVA (%) de la facture de séjour créée avec la
+// réservation ; ajustable ensuite facture par facture.
+model HotelSettings {
+  id             String   @id @default("default")
+  defaultTaxRate Float    @default(0)
+  updatedAt      DateTime @updatedAt
+}
+
 model KpiOccupancyTarget {
   id         String   @id @default(cuid())
   month      String   @unique
@@ -823,12 +836,6 @@ view KpiRoomInventory {
 // ─── Inventaire ──────────────────────────────────────────────────
 // Inventaire global des biens de l'hôtel, sans emplacements (docs/conception/INVENTAIRE.md).
 
-enum InventoryFamily {
-  EQUIPMENT
-  LINEN_TABLEWARE
-  CONSUMABLE
-}
-
 enum InventoryMovementType {
   INITIAL
   PURCHASE
@@ -843,7 +850,6 @@ enum InventoryMovementType {
 model InventoryCategory {
   id        String          @id @default(cuid())
   name      String          @unique
-  family    InventoryFamily
   isActive  Boolean         @default(true)
   items     InventoryItem[]
   createdAt DateTime        @default(now())
@@ -948,4 +954,68 @@ model InventoryCountLine {
   adjustment           Int?
 
   @@unique([countId, itemId])
+}
+
+// ─── Clôtures de caisse ──────────────────────────────────────────
+// Voir docs/conception/CAISSES.md. Une clôture arrête un compte de trésorerie à l'instant du
+// comptage (cutoffAt) : période = ]cutoffAt de la clôture APP validée précédente, cutoffAt].
+
+enum CashClosingStatus {
+  DRAFT     // ouverte, montant pas encore compté
+  SUBMITTED // montant compté enregistré, en attente de validation
+  VALIDATED // figée ; écart passé en comptabilité (CASH_ADJUSTMENT)
+}
+
+enum CashClosingSource {
+  APP    // clôture faite dans l'application
+  IMPORT // rapport historique importé : indicatif, lecture seule, jamais comptabilisé
+}
+
+model CashClosing {
+  id                String            @id @default(cuid())
+  number            String            @unique
+  account           LedgerAccount     @relation(fields: [accountId], references: [id])
+  accountId         String
+  businessDate      DateTime          @db.Date
+  status            CashClosingStatus @default(DRAFT)
+  source            CashClosingSource @default(APP)
+  periodStart       DateTime?
+  cutoffAt          DateTime?
+  countedBalance    Int?
+  // Figés à la validation (APP) ou repris du rapport (IMPORT) :
+  openingBalance    Int?
+  totalIn           Int?
+  totalOut          Int?
+  expectedBalance   Int?
+  difference        Int?
+  comment           String?
+  countedBy         User?             @relation("CashClosingCountedBy", fields: [countedById], references: [id], onDelete: SetNull)
+  countedById       String?
+  validatedBy       User?             @relation("CashClosingValidatedBy", fields: [validatedById], references: [id], onDelete: SetNull)
+  validatedById     String?
+  validatedAt       DateTime?
+  adjustmentEntryId String?           @unique
+  // IMPORT : remarques de contrôle de la lecture du rapport et remarque de la gérance.
+  importWarnings    String[]          @default([])
+  declaredLines     CashClosingDeclaredLine[]
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  @@unique([accountId, businessDate])
+  @@index([businessDate])
+  @@index([status])
+}
+
+// Lignes déclarées d'un rapport importé. Les clôtures APP lisent leurs mouvements dans le grand livre.
+model CashClosingDeclaredLine {
+  id        String      @id @default(cuid())
+  closing   CashClosing @relation(fields: [closingId], references: [id], onDelete: Cascade)
+  closingId String
+  direction String      // RECEIPT | EXPENSE | HANDOVER
+  kind      String      // ROOM | SALE | CANCELLATION_FEE | LOAN | SALARY | OTHER
+  label     String
+  amount    Int?
+  rooms     String[]    @default([])
+
+  @@index([closingId])
 }

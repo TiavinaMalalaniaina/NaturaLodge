@@ -9,7 +9,7 @@ type Auth = { Authorization: string };
 async function setup() {
   const manager = await createStaff('MANAGER');
   const category = (await request(app).post('/api/inventory/categories').set(manager.auth)
-    .send({ name: 'Linge', family: 'LINEN_TABLEWARE' }).expect(201)).body as { id: string };
+    .send({ name: 'Linge' }).expect(201)).body as { id: string };
   const item = async (name: string, initialQuantity: number, unitCost?: number) =>
     (await request(app).post('/api/inventory/items').set(manager.auth)
       .send({ name, categoryId: category.id, initialQuantity, unitCost }).expect(201)).body as { id: string };

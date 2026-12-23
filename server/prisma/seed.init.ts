@@ -6,6 +6,7 @@ import crypto from 'node:crypto'
 import { config } from 'dotenv'
 import { seedChartOfAccounts } from './seedChartOfAccounts'
 import { seedExpenseCategories } from './seedExpenseCategories'
+import { seedInventoryCategories } from './seedInventoryCategories'
 import { seedRoles } from './seedRoles'
 import { seedPermissions } from './seedPermissions'
 
@@ -32,6 +33,7 @@ function generatePassword(length = 16): string {
 async function main() {
   await seedChartOfAccounts(prisma)
   await seedExpenseCategories(prisma)
+  await seedInventoryCategories(prisma)
   await seedRoles(prisma)
   await seedPermissions(prisma)
 

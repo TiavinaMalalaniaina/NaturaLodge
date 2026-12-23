@@ -1,7 +1,5 @@
 import { z } from 'zod';
 
-const FAMILIES = ['EQUIPMENT', 'LINEN_TABLEWARE', 'CONSUMABLE'] as const;
-
 const name     = z.string().trim().min(1).max(120);
 const quantity = z.number().int().positive().max(1_000_000);
 const amount   = z.number().int().min(0).max(1_000_000_000);
@@ -11,13 +9,11 @@ const boolFlag = z.enum(['true', 'false']).transform(v => v === 'true');
 // ─── Catégories ──────────────────────────────────────────────────
 
 export const createInventoryCategorySchema = z.object({
-  name:   z.string().trim().min(1).max(80),
-  family: z.enum(FAMILIES),
+  name: z.string().trim().min(1).max(80),
 });
 
 export const updateInventoryCategorySchema = z.object({
   name:     z.string().trim().min(1).max(80).optional(),
-  family:   z.enum(FAMILIES).optional(),
   isActive: z.boolean().optional(),
 });
 
@@ -25,7 +21,6 @@ export const updateInventoryCategorySchema = z.object({
 
 export const inventoryItemListQuerySchema = z.object({
   categoryId:      z.string().min(1).optional(),
-  family:          z.enum(FAMILIES).optional(),
   search:          z.string().trim().max(120).optional(),
   belowMin:        boolFlag.optional(),
   includeInactive: boolFlag.optional(),

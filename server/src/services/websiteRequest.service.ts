@@ -6,7 +6,7 @@ import { TERMINAL_STATUSES } from '../lib/bookingStatus';
 import { WebsiteRequestInput } from '../validation/websiteRequest.schema';
 import { applyRoomStatuses } from '../lib/roomStatus';
 import { enqueueRequestEmail, kickOutbox } from './websiteEmail.service';
-import { cancelInvoiceForBooking } from './invoice.service';
+import { cancelInvoiceForBooking, ensureStayInvoice, receivedForBooking } from './invoice.service';
 import { proofMeta } from './websiteProof.service';
 import { recordEvent } from './websiteEvent.service';
 import { kickPush } from './staffPush.service';
@@ -229,6 +229,7 @@ export async function approve(id: string, instructions: string, hours: number, r
     const expiresAt = new Date(Math.min(Date.now() + hours * 3600000, arrivalEnd.getTime()));
     const result = await tx.websiteRequest.update({ where: { id }, data: { status: 'AWAITING_PAYMENT', bookingId: booking.id, paymentInstructions: instructions, expiresAt }, include });
     await applyRoomStatuses(allocated.map(room => room.roomId), tx);
+    await ensureStayInvoice(tx, booking.id, actorId);
     await enqueueRequestEmail(tx, id, 'AWAITING_PAYMENT');
     return privateFields(result);
   }, { timeout: 15000 });
@@ -246,8 +247,7 @@ export async function reject(id: string, reason: string) {
 }
 
 async function depositPaid(tx: Prisma.TransactionClient, bookingId: string) {
-  const paid = await tx.payment.aggregate({ where: { status: 'COMPLETED', invoice: { bookingId, kind: 'DEPOSIT', validatedAt: { not: null } } }, _sum: { amount: true } });
-  return paid._sum.amount ?? 0;
+  return receivedForBooking(tx, bookingId);
 }
 
 export async function confirm(id: string) {
@@ -256,7 +256,7 @@ export async function confirm(id: string) {
     await tx.$queryRaw`SELECT "id" FROM "WebsiteRequest" WHERE "id" = ${id} FOR UPDATE`;
     const row = await tx.websiteRequest.findUnique({ where: { id } });
     if (!row?.bookingId || row.status !== 'AWAITING_PAYMENT') throw new ConflictError('Cette demande ne peut pas être confirmée.');
-    if (await depositPaid(tx, row.bookingId) < row.depositAmount) throw new ConflictError('Enregistrez d’abord l’acompte complet sur une facture d’acompte visée.');
+    if (await depositPaid(tx, row.bookingId) < row.depositAmount) throw new ConflictError('Encaissez d’abord l’acompte complet sur la facture du séjour.');
     const booking = await tx.booking.updateMany({ where: { id: row.bookingId, status: 'AWAITING' }, data: { status: 'CONFIRMED' } });
     if (!booking.count) throw new ConflictError('Le séjour associé a été modifié. Vérifiez son statut.');
     await enqueueRequestEmail(tx, id, 'CONFIRMED');

@@ -10,7 +10,9 @@ import { assertCanViewCashAccount } from '../lib/treasuryAccess';
 import { LOCK_KEYS } from '../lib/advisoryLock';
 import { nextDocumentNumber } from '../lib/documentNumber';
 import { roleHasPermission } from '../lib/permissions';
+import { CHECKED_OUT_STATUSES } from '../lib/bookingStatus';
 import { resyncCheckoutPaymentStatus, computeEffectiveStatus } from './booking.service';
+import { getSettings } from './settings.service';
 
 type PrismaOrTx = Prisma.TransactionClient | typeof prisma;
 
@@ -88,7 +90,8 @@ const invoiceInclude = {
   appliedToInvoice:  { select: { id: true, number: true } },
   booking: {
     select: {
-      id: true, arrival: true, departure: true,
+      // `status` : le visa n'est proposé qu'une fois le client parti (voir validateInvoice).
+      id: true, arrival: true, departure: true, status: true,
       // Dates réelles du séjour, affichées sur la facture à la place d'arrival/departure (prévues)
       // dès qu'elles sont connues — voir InvoiceView.tsx/InvoiceDocument.tsx.
       checkedInAt: true, checkedOutAt: true,
@@ -182,10 +185,26 @@ async function refundableOn(
   return balance ? Math.min(own, balance.overpaid) : 0;
 }
 
+// Argent des acomptes pas encore imputés : tant que la facture du séjour est un brouillon (le folio),
+// il compte comme reçu pour le séjour, au même titre que les paiements faits sur le brouillon.
+function pendingDepositsCollected(client: PrismaOrTx, bookingId: string): Promise<number> {
+  return sumPayments(client, {
+    invoice: { bookingId, kind: 'DEPOSIT', validatedAt: { not: null }, appliedToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
+  });
+}
+
+// Facture de séjour en cours (brouillon ou visée), hors facture annulée.
+function openStayInvoice(client: PrismaOrTx, bookingId: string) {
+  return client.invoice.findFirst({
+    where:   { bookingId, kind: 'STANDARD', status: { notIn: ['CANCELLED', 'REFUNDED'] } },
+    orderBy: { issuedAt: 'desc' },
+  });
+}
+
 async function syncInvoiceStatus(invoiceId: string, client: PrismaOrTx = prisma): Promise<void> {
   const invoice = await client.invoice.findUnique({
     where:  { id: invoiceId },
-    select: { id: true, kind: true, totalAmount: true, status: true, relatesToInvoiceId: true },
+    select: { id: true, kind: true, totalAmount: true, status: true, relatesToInvoiceId: true, validatedAt: true, bookingId: true },
   });
   if (!invoice) return;
   // CANCELLED/REFUNDED sont des états terminaux posés explicitement par cancelInvoice() : ne jamais
@@ -193,7 +212,8 @@ async function syncInvoiceStatus(invoiceId: string, client: PrismaOrTx = prisma)
   // facture annulée la ferait repasser en PENDING (« non payée » alors qu'elle est annulée).
   if (invoice.status === 'CANCELLED' || invoice.status === 'REFUNDED') return;
 
-  const paid = await sumPayments(client, { invoiceId });
+  let paid = await sumPayments(client, { invoiceId });
+  if (invoice.kind === 'STANDARD' && !invoice.validatedAt) paid += await pendingDepositsCollected(client, invoice.bookingId);
   let settled: boolean;
   if (invoice.kind === 'CREDIT_NOTE') {
     // Un avoir est soldé quand plus rien n'est à rendre, pas quand son montant entier a été rendu.
@@ -213,8 +233,13 @@ async function syncInvoiceStatus(invoiceId: string, client: PrismaOrTx = prisma)
 // Un mouvement sur un document change aussi la situation des documents liés : le statut d'un avoir
 // dépend de ce qui a été encaissé sur la facture qu'il crédite, et inversement.
 async function syncDocumentAndRelated(client: PrismaOrTx, invoiceId: string): Promise<void> {
-  const invoice = await client.invoice.findUnique({ where: { id: invoiceId }, select: { kind: true, relatesToInvoiceId: true } });
+  const invoice = await client.invoice.findUnique({ where: { id: invoiceId }, select: { kind: true, relatesToInvoiceId: true, bookingId: true } });
   if (!invoice) return;
+  // L'argent d'un acompte non imputé compte pour le brouillon de facture du séjour.
+  if (invoice.kind === 'DEPOSIT') {
+    const stay = await openStayInvoice(client, invoice.bookingId);
+    if (stay && !stay.validatedAt) await syncInvoiceStatus(stay.id, client);
+  }
   const rootId = invoice.kind === 'CREDIT_NOTE' && invoice.relatesToInvoiceId ? invoice.relatesToInvoiceId : invoiceId;
   await syncInvoiceStatus(rootId, client);
   const credits = await client.invoice.findMany({
@@ -290,26 +315,50 @@ export async function getById(id: string) {
   return invoice;
 }
 
-// « Acomptes en cours » : détail, réservation par réservation, du solde du compte 419100 au bilan.
-// Un acompte y figure tant qu'il n'est ni imputé sur une facture (voir validateInTx) ni éteint par
-// un avoir visé.
+// « Avances en cours » : détail, réservation par réservation, du solde du compte 419100 au bilan.
+// Deux sources : les acomptes ni imputés sur une facture (voir validateInTx) ni éteints par un avoir
+// visé, et l'argent encaissé sur un brouillon de facture de séjour (rapproché au visa).
 export async function getOutstandingDeposits() {
-  return prisma.invoice.findMany({
+  const deposits = await prisma.invoice.findMany({
     where: {
       kind: 'DEPOSIT', validatedAt: { not: null }, appliedToInvoiceId: null,
       creditedBy: { none: { validatedAt: { not: null } } },
     },
     select: {
-      id: true, number: true, totalAmount: true, validatedAt: true, bookingId: true,
+      id: true, kind: true, number: true, totalAmount: true, validatedAt: true, bookingId: true,
       guest: { select: { id: true, name: true } },
     },
     orderBy: { validatedAt: 'asc' },
+  });
+  const drafts = await prisma.invoice.findMany({
+    where:  { kind: 'STANDARD', validatedAt: null, payments: { some: { status: 'COMPLETED' } } },
+    select: {
+      id: true, kind: true, number: true, bookingId: true,
+      guest:    { select: { id: true, name: true } },
+      payments: { where: { status: 'COMPLETED' }, select: { amount: true, paidAt: true }, orderBy: { paidAt: 'asc' } },
+    },
+  });
+  const advances = drafts
+    .map(({ payments, ...d }) => ({
+      ...d,
+      totalAmount: payments.reduce((s, p) => s + p.amount, 0),
+      validatedAt: payments[0].paidAt,
+    }))
+    .filter(d => d.totalAmount > 0);
+  return [...deposits, ...advances].sort((a, b) => a.validatedAt!.getTime() - b.validatedAt!.getTime());
+}
+
+// Argent reçu pour une réservation et encore détenu : acomptes non annulés + paiements sur la
+// facture de séjour (brouillon compris).
+export async function receivedForBooking(client: PrismaOrTx, bookingId: string): Promise<number> {
+  return sumPayments(client, {
+    invoice: { bookingId, kind: { in: ['DEPOSIT', 'STANDARD'] }, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
   });
 }
 
 // Acompte attendu pour une réservation : une nuit pour l'ensemble des chambres (règle affichée sur
 // le site). Une demande du site a figé ce montant à sa création — c'est lui qui fait foi. `received`
-// ne compte que l'argent encore détenu (paiements non annulés, acomptes non annulés).
+// ne compte que l'argent encore détenu (paiements non annulés, documents non annulés).
 export async function getDepositStatus(bookingId: string) {
   const booking = await prisma.booking.findUnique({
     where:  { id: bookingId },
@@ -321,11 +370,7 @@ export async function getDepositStatus(bookingId: string) {
   if (!booking) throw new NotFoundError('Réservation');
 
   const expected = booking.websiteRequest?.depositAmount ?? booking.rooms.reduce((s, r) => s + r.roomRate, 0);
-  const paid = await prisma.payment.aggregate({
-    where: { status: 'COMPLETED', invoice: { bookingId, kind: 'DEPOSIT', status: { notIn: ['CANCELLED', 'REFUNDED'] } } },
-    _sum:  { amount: true },
-  });
-  const received = paid._sum.amount ?? 0;
+  const received = await receivedForBooking(prisma, bookingId);
   const request  = booking.websiteRequest;
   return {
     expected, received, remaining: Math.max(0, expected - received),
@@ -334,68 +379,87 @@ export async function getDepositStatus(bookingId: string) {
   };
 }
 
-// Sérialise, par réservation, l'encaissement d'un acompte et le visa de la facture : sans ce verrou,
-// un acompte reçu pendant le visa échapperait à l'imputation et serait payé deux fois.
+// Sérialise, par réservation, les encaissements et le visa de la facture : sans ce verrou, de
+// l'argent reçu pendant le visa échapperait à l'imputation et serait payé deux fois.
 async function lockBooking(tx: Prisma.TransactionClient, bookingId: string): Promise<void> {
   await tx.$queryRaw`SELECT "id" FROM "Booking" WHERE "id" = ${bookingId} FOR UPDATE`;
 }
 
-// Crée (ou resynchronise) le brouillon de facture STANDARD d'une réservation. Ne poste plus rien
-// au grand livre : tant qu'elle n'est pas visée (voir validateInvoice), c'est un brouillon
-// librement modifiable, absent de la comptabilité.
+async function createStayDraft(
+  tx: Prisma.TransactionClient,
+  bookingId: string,
+  taxRate: number,
+  issuedById?: string,
+  extra: { notes?: string; dueAt?: string } = {},
+) {
+  const booking = await tx.booking.findUnique({
+    where: { id: bookingId },
+    include: {
+      rooms: {
+        include: {
+          room:   { include: { roomType: true } },
+          extras: { include: { extra: true } },
+        },
+      },
+    },
+  });
+  if (!booking) throw new NotFoundError('Réservation');
+
+  const items = buildInvoiceItemsFromBooking(booking);
+  const subtotal    = items.reduce((s, i) => s + i.total, 0);
+  const taxAmount   = Math.round(subtotal * taxRate / 100);
+
+  const invoice = await tx.invoice.create({
+    data: {
+      kind:        'STANDARD',
+      number:      null,
+      bookingId,
+      guestId:     booking.guestId,
+      issuedById:  issuedById ?? null,
+      totalAmount: subtotal + taxAmount,
+      taxAmount,
+      notes:       extra.notes ?? null,
+      dueAt:       extra.dueAt ? new Date(extra.dueAt) : null,
+      items:       { create: items },
+    },
+  });
+  await syncInvoiceStatus(invoice.id, tx);
+  return invoice;
+}
+
+// La facture du séjour (le folio) existe dès que la réservation existe : créée en brouillon avec
+// elle, au taux de TVA par défaut des réglages, puis tenue à jour par syncInvoiceWithBooking.
+// Rattrape aussi les réservations créées avant cette règle. Rien pour une réservation annulée.
+export async function ensureStayInvoice(tx: Prisma.TransactionClient, bookingId: string, issuedById?: string) {
+  const existing = await openStayInvoice(tx, bookingId);
+  if (existing) return existing;
+  const booking = await tx.booking.findUnique({ where: { id: bookingId }, select: { status: true } });
+  if (!booking || booking.status === 'CANCELLED') return null;
+  const { defaultTaxRate } = await getSettings(tx);
+  return createStayDraft(tx, bookingId, defaultTaxRate, issuedById);
+}
+
+// Renvoie (ou crée, pour une réservation antérieure à la création automatique) le brouillon de
+// facture du séjour, resynchronisé sur la réservation. Ne poste rien au grand livre.
 export async function generate(data: GenerateInvoiceInput, issuedById: string) {
   const { bookingId, taxRate, notes, dueAt } = data;
 
   return prisma.$transaction(async (tx) => {
-    const existing = await tx.invoice.findFirst({ where: { bookingId, kind: 'STANDARD' } });
+    await lockBooking(tx, bookingId);
+    const existing = await openStayInvoice(tx, bookingId);
     if (existing) {
       if (existing.validatedAt) {
         throw new ConflictError('La facture de cette réservation est déjà visée : elle suit le séjour et se modifie directement.');
       }
-      // Brouillon existant : on le resynchronise sur l'état actuel de la réservation
-      // (chambres/suppléments ont pu changer depuis) plutôt que de renvoyer une copie périmée.
       await syncInvoiceWithBooking(tx, bookingId);
       const refreshed = await tx.invoice.findUnique({ where: { id: existing.id }, include: invoiceInclude });
       return { invoice: refreshed!, created: false as const };
     }
 
-    const booking = await tx.booking.findUnique({
-      where: { id: bookingId },
-      include: {
-        guest: true,
-        rooms: {
-          include: {
-            room:   { include: { roomType: true } },
-            extras: { include: { extra: true } },
-          },
-        },
-      },
-    });
-    if (!booking) throw new NotFoundError('Réservation');
-
-    const items = buildInvoiceItemsFromBooking(booking);
-
-    const subtotal    = items.reduce((s, i) => s + i.total, 0);
-    const taxAmount   = Math.round(subtotal * taxRate / 100);
-    const totalAmount = subtotal + taxAmount;
-
-    const invoice = await tx.invoice.create({
-      data: {
-        kind:       'STANDARD',
-        number:     null,
-        bookingId,
-        guestId:    booking.guestId,
-        issuedById,
-        totalAmount,
-        taxAmount,
-        notes:      notes ?? null,
-        dueAt:      dueAt ? new Date(dueAt) : null,
-        items:      { create: items },
-      },
-      include: invoiceInclude,
-    });
-
-    return { invoice, created: true as const };
+    const rate = taxRate ?? (await getSettings(tx)).defaultTaxRate;
+    const invoice = await createStayDraft(tx, bookingId, rate, issuedById, { notes, dueAt });
+    const created = await tx.invoice.findUnique({ where: { id: invoice.id }, include: invoiceInclude });
+    return { invoice: created!, created: true as const };
   });
 }
 
@@ -514,7 +578,10 @@ export async function syncInvoiceWithBooking(tx: PrismaOrTx, bookingId: string):
     data:  { totalAmount: newSubtotal + newTax, taxAmount: newTax, items: { create: bookingItems } },
   });
 
-  if (!invoice.validatedAt) return;
+  if (!invoice.validatedAt) {
+    await syncInvoiceStatus(invoice.id, tx);
+    return;
+  }
   const changes: [string, number][] = [
     ['706000', bookingSubtotal - oldBookingSubtotal],
     ['709000', pctDiscountNew - oldPctTotal],
@@ -543,11 +610,21 @@ export async function syncInvoiceWithBooking(tx: PrismaOrTx, bookingId: string):
 // figé : `syncInvoiceWithBooking` l'ignorera désormais.
 export async function validateInvoice(id: string, actingUserId?: string) {
   return prisma.$transaction(async (tx) => {
-    const invoice = await tx.invoice.findUnique({ where: { id }, select: { kind: true } });
+    const invoice = await tx.invoice.findUnique({ where: { id }, select: { kind: true, bookingId: true } });
     if (!invoice) throw new NotFoundError('Facture');
     // Anciens brouillons d'acompte (avant l'encaissement en un geste) : à supprimer puis ré-encaisser.
     if (invoice.kind === 'DEPOSIT') {
       throw new ConflictError('Un acompte s’émet au moment de l’encaissement : supprimez ce brouillon et encaissez l’acompte.');
+    }
+    // La facture d'un séjour constate la prestation rendue : elle n'est visée qu'une fois le client
+    // parti (visa automatique au check-out, ou manuel après si le brouillon n'existait pas encore).
+    // L'argent reçu avant passe par des acomptes.
+    if (invoice.kind === 'STANDARD') {
+      await lockBooking(tx, invoice.bookingId);
+      const booking = await tx.booking.findUnique({ where: { id: invoice.bookingId }, select: { status: true } });
+      if (!booking || !CHECKED_OUT_STATUSES.includes(booking.status)) {
+        throw new ConflictError('La facture d’un séjour n’est visée qu’au check-out : faites le check-out de la réservation, ou encaissez l’argent reçu d’ici là comme acompte.');
+      }
     }
     await validateInTx(tx, id, actingUserId);
     return tx.invoice.findUnique({ where: { id }, include: invoiceInclude });
@@ -606,6 +683,22 @@ export async function validateInTx(tx: Prisma.TransactionClient, id: string, act
         ...(invoice.taxAmount > 0 ? [{ accountCode: '4457000', credit: invoice.taxAmount }] : []),
       ],
     }, tx);
+
+    // L'argent encaissé sur le brouillon attendait en avance reçue (419100) : il règle maintenant
+    // la créance. Après le visa, ces paiements sont des encaissements ordinaires de la facture.
+    const advances = await sumPayments(tx, { invoiceId: id });
+    if (advances > 0) {
+      await ledgerService.postEntry({
+        source:           'INVOICE',
+        relatedInvoiceId: id,
+        postedById:       actingUserId,
+        memo:             `Avances reçues imputées sur la facture ${number}`,
+        lines: [
+          { accountCode: '419100', debit: advances },
+          { accountCode: '411000', credit: advances },
+        ],
+      }, tx);
+    }
 
     // Chaque acompte reçu vient en déduction : ligne négative sur la facture + solde du passif
     // 419100 contre la créance qui vient d'être constatée. Rattaché à la facture, il ne sera plus
@@ -766,6 +859,7 @@ export async function update(id: string, data: UpdateInvoiceInput) {
       },
     });
 
+    if (delta !== 0 && !invoice.validatedAt) await syncInvoiceStatus(id, tx);
     if (delta !== 0 && invoice.validatedAt) {
       await ledgerService.postEntry({
         source:           'INVOICE',
@@ -810,6 +904,7 @@ export async function cancelInvoice(
     if (invoice.status === 'CANCELLED') throw new ConflictError('Cette facture est déjà annulée.');
 
     if (!invoice.validatedAt) {
+      await assertDraftHasNoPayments(tx, id);
       await tx.invoice.delete({ where: { id } });
       return { deleted: true };
     }
@@ -869,6 +964,7 @@ export async function cancelInvoice(
     });
 
     await tx.invoice.update({ where: { id }, data: { status: 'CANCELLED' } });
+    await syncDocumentAndRelated(tx, id);
 
     const withDetails = await tx.invoice.findUnique({ where: { id: creditNote.id }, include: invoiceInclude });
     return { deleted: false, creditNote: withDetails! };
@@ -889,14 +985,37 @@ export async function cancelInvoiceForBooking(
   client: PrismaOrTx = prisma,
   refundRatePercent?: number,
 ): Promise<CancelInvoiceResult[]> {
-  const invoices = await client.invoice.findMany({
-    where: { bookingId, kind: { not: 'CREDIT_NOTE' }, appliedToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
-  });
-  const results: CancelInvoiceResult[] = [];
-  for (const invoice of invoices) {
-    results.push(await cancelInvoice(invoice.id, cancelledById, client, refundRatePercent));
+  const run = async (tx: Prisma.TransactionClient): Promise<CancelInvoiceResult[]> => {
+    // Brouillon de séjour qui a reçu de l'argent : il est visé (acomptes imputés, avances
+    // rapprochées), puis annulé par un avoir comme toute facture visée — la part retenue va en
+    // 708500, le reste se rembourse sur l'avoir. Sans argent reçu mais avec des paiements annulés,
+    // il est seulement marqué annulé : on ne supprime pas un document qui porte des mouvements.
+    const draft = await tx.invoice.findFirst({
+      where: { bookingId, kind: 'STANDARD', validatedAt: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
+    });
+    if (draft) {
+      if (await sumPayments(tx, { invoiceId: draft.id }) > 0) {
+        await validateInTx(tx, draft.id, cancelledById);
+      } else if (await tx.payment.count({ where: { invoiceId: draft.id } }) > 0) {
+        await tx.invoice.update({ where: { id: draft.id }, data: { status: 'CANCELLED' } });
+      }
+    }
+    const invoices = await tx.invoice.findMany({
+      where: { bookingId, kind: { not: 'CREDIT_NOTE' }, appliedToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
+    });
+    const results: CancelInvoiceResult[] = [];
+    for (const invoice of invoices) {
+      results.push(await cancelInvoice(invoice.id, cancelledById, tx, refundRatePercent));
+    }
+    return results;
+  };
+  return client === prisma ? prisma.$transaction(run) : run(client as Prisma.TransactionClient);
+}
+
+async function assertDraftHasNoPayments(client: PrismaOrTx, invoiceId: string): Promise<void> {
+  if (await client.payment.count({ where: { invoiceId } }) > 0) {
+    throw new ConflictError('Ce brouillon a reçu des paiements : il ne se supprime pas. Annulez la réservation, ou annulez d’abord les paiements.');
   }
-  return results;
 }
 
 // Suppression sèche d'un brouillon jamais visé : aucune écriture n'a été posée, aucun numéro
@@ -908,6 +1027,7 @@ export async function deleteDraftInvoice(id: string) {
   if (invoice.validatedAt) {
     throw new ConflictError("Cette facture est visée : elle ne peut plus être supprimée, seul un avoir peut l'annuler.");
   }
+  await assertDraftHasNoPayments(prisma, id);
   await prisma.invoice.delete({ where: { id } });
 }
 
@@ -953,9 +1073,14 @@ async function recordPaymentInTx(
   processedById: string,
   processedByRole?: string,
 ): Promise<void> {
-  const invoice = await tx.invoice.findUnique({ where: { id: invoiceId } });
-  if (!invoice) throw new NotFoundError('Facture');
-  if (!invoice.validatedAt) {
+  const found = await tx.invoice.findUnique({ where: { id: invoiceId }, select: { bookingId: true } });
+  if (!found) throw new NotFoundError('Facture');
+  await lockBooking(tx, found.bookingId);
+  const invoice = (await tx.invoice.findUnique({ where: { id: invoiceId } }))!;
+  // Le brouillon de facture du séjour reçoit l'argent comme un folio : avance reçue (419100),
+  // rapprochée de la créance au visa du check-out. Tout autre document doit être visé.
+  const isAdvance = invoice.kind === 'STANDARD' && !invoice.validatedAt;
+  if (!invoice.validatedAt && !isAdvance) {
     throw new ConflictError('Ce document doit être visé avant d\'enregistrer un mouvement.');
   }
   if (invoice.status === 'PAID' || invoice.status === 'CANCELLED') {
@@ -976,7 +1101,8 @@ async function recordPaymentInTx(
       where: { relatesToInvoiceId: invoiceId, kind: 'CREDIT_NOTE', validatedAt: { not: null } },
       _sum:  { totalAmount: true },
     });
-    const remaining = invoice.totalAmount - (credits._sum.totalAmount ?? 0) - await sumPayments(tx, { invoiceId });
+    const pendingDeposits = isAdvance ? await pendingDepositsCollected(tx, invoice.bookingId) : 0;
+    const remaining = invoice.totalAmount - (credits._sum.totalAmount ?? 0) - await sumPayments(tx, { invoiceId }) - pendingDeposits;
     if (data.amount > remaining && !(processedByRole && await roleHasPermission(processedByRole, 'invoices.overpay'))) {
       throw new ForbiddenError(`Le paiement dépasse le reste dû (${Math.max(0, remaining).toLocaleString('fr-FR')} Ar).`);
     }
@@ -1014,7 +1140,9 @@ async function recordPaymentInTx(
     postedById:       processedById,
     memo:             isRefund
       ? `Remboursement avoir ${invoice.number}`
-      : `Encaissement facture ${invoice.number}`,
+      : isAdvance
+        ? 'Avance reçue sur séjour (facture non encore émise)'
+        : `Encaissement facture ${invoice.number}`,
     lines: isRefund
       ? [
           { accountCode: '411000', debit: data.amount },
@@ -1022,7 +1150,7 @@ async function recordPaymentInTx(
         ]
       : [
           { accountId: data.accountId, debit: data.amount },
-          { accountCode: '411000', credit: data.amount },
+          { accountCode: isAdvance ? '419100' : '411000', credit: data.amount },
         ],
   }, tx);
 
@@ -1090,12 +1218,17 @@ export async function refundOverpayment(invoiceId: string, data: PaymentInput, p
 
 export async function voidPayment(invoiceId: string, paymentId: string, voidedById?: string) {
   return prisma.$transaction(async (tx) => {
+    const found = await tx.invoice.findUnique({ where: { id: invoiceId }, select: { bookingId: true } });
+    if (!found) throw new NotFoundError('Facture');
+    await lockBooking(tx, found.bookingId);
     const payment = await tx.payment.findUnique({ where: { id: paymentId } });
     if (!payment || payment.invoiceId !== invoiceId) throw new NotFoundError('Paiement');
     if (payment.status !== 'COMPLETED') throw new ConflictError('Ce paiement a déjà été annulé ou n\'est pas encaissé.');
 
-    const invoice = await tx.invoice.findUnique({ where: { id: invoiceId } });
-    if (!invoice) throw new NotFoundError('Facture');
+    const invoice = (await tx.invoice.findUnique({ where: { id: invoiceId } }))!;
+    // Avant le visa, l'argent d'un brouillon de séjour attend en 419100 ; après, il a été rapproché
+    // de la créance (validateInTx) et s'annule comme un encaissement ordinaire.
+    const counterpart = invoice.kind === 'STANDARD' && !invoice.validatedAt ? '419100' : '411000';
     if (invoice.appliedToInvoiceId) {
       throw new ConflictError('Cet acompte est imputé sur la facture de la réservation : annulez la facture par un avoir pour le rembourser.');
     }
@@ -1120,10 +1253,10 @@ export async function voidPayment(invoiceId: string, paymentId: string, voidedBy
       lines: outflow
         ? [
             { accountId: payment.accountId, debit: amount },
-            { accountCode: '411000', credit: amount },
+            { accountCode: counterpart, credit: amount },
           ]
         : [
-            { accountCode: '411000', debit: amount },
+            { accountCode: counterpart, debit: amount },
             { accountId: payment.accountId, credit: amount },
           ],
     }, tx);

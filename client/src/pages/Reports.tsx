@@ -174,12 +174,12 @@ export const Reports: React.FC = () => {
             {outstandingDeposits.map(d => (
               <Link
                 key={d.id}
-                to={`/invoices/document/${d.id}`}
+                to={d.kind === 'STANDARD' ? `/invoices/${d.bookingId}` : `/invoices/document/${d.id}`}
                 className="p-4 flex items-center justify-between gap-3 hover:bg-stone-50 transition-colors"
               >
                 <div className="min-w-0">
                   <p className="text-sm font-semibold text-on-surface truncate">{d.guest.name}</p>
-                  <p className="text-[10px] text-on-surface-variant/50 font-mono">{d.number} · {formatDate(d.validatedAt)}</p>
+                  <p className="text-[10px] text-on-surface-variant/50 font-mono">{d.number ?? t('reports.advancePending')} · {formatDate(d.validatedAt)}</p>
                 </div>
                 <span className="font-mono text-sm font-bold text-on-surface shrink-0">{formatCurrency(d.totalAmount)}</span>
               </Link>
