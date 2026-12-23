@@ -17,14 +17,20 @@ export async function list(params: AuditLogQueryParams) {
     } : {}),
   };
 
-  const [data, total] = await Promise.all([
+  const [rows, total] = await Promise.all([
     prisma.auditLog.findMany({
       where, skip, take: limit,
-      include: { user: { select: { id: true, name: true, role: true } } },
+      include: { user: { select: { id: true, name: true, role: { select: { name: true } } } } },
       orderBy: { createdAt: 'desc' },
     }),
     prisma.auditLog.count({ where }),
   ]);
+
+  // Le rôle est une table : le client attend son nom, pas l'objet.
+  const data = rows.map(({ user, ...row }) => ({
+    ...row,
+    user: user ? { id: user.id, name: user.name, role: user.role.name } : null,
+  }));
 
   return {
     data,
