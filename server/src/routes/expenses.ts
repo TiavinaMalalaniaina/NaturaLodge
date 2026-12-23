@@ -33,7 +33,7 @@ expensesRouter.patch('/categories/:id', can('expenses.manage_categories'), async
 expensesRouter.get('/', can('expenses.view'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const parsed = expenseListQuerySchema.safeParse(req.query);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-  res.json(await expenseService.list(parsed.data));
+  res.json(await expenseService.list(parsed.data, req.user!.role));
 }));
 
 // POST /expenses  ──  enregistrer une dépense

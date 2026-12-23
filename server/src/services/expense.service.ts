@@ -3,7 +3,8 @@ import { prisma } from '../lib/prisma';
 import { ConflictError, NotFoundError } from '../errors/AppError';
 import { CreateExpenseInput, ExpenseListParams } from '../validation/expense.schema';
 import * as ledgerService from './ledger.service';
-import { assertCanPayExpenseFrom } from '../lib/treasuryAccess';
+import { assertCanPayExpenseFrom, visibleCashAccountIds } from '../lib/treasuryAccess';
+import { roleHasPermission } from '../lib/permissions';
 
 const include = {
   category:   { select: { id: true, name: true } },
@@ -11,11 +12,20 @@ const include = {
   approvedBy: { select: { id: true, name: true, role: true } },
 };
 
-export async function list(params: ExpenseListParams) {
+// Sans `expenses.view_all_accounts`, un rôle ne voit que les dépenses payées depuis les comptes de
+// trésorerie qui lui sont visibles (écran Accès trésorerie).
+async function paidFromFilter(roleName: string): Promise<Prisma.ExpenseWhereInput> {
+  if (await roleHasPermission(roleName, 'expenses.view_all_accounts')) return {};
+  const visible = await visibleCashAccountIds(roleName);
+  return visible ? { paidFromId: { in: visible } } : {};
+}
+
+export async function list(params: ExpenseListParams, roleName: string) {
   const { page, limit, categoryId, dateFrom, dateTo } = params;
   const skip = (page - 1) * limit;
 
   const where: Prisma.ExpenseWhereInput = {
+    ...(await paidFromFilter(roleName)),
     ...(categoryId ? { categoryId } : {}),
     ...(dateFrom || dateTo ? {
       incurredAt: {

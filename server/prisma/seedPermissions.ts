@@ -99,6 +99,7 @@ const PERMISSIONS: PermissionSeed[] = [
 
   // ── expenses ──
   { key: 'expenses.view',   domain: 'expenses', description: 'Consulter les dépenses',                                                   roles: ALL_STAFF },
+  { key: 'expenses.view_all_accounts', domain: 'expenses', description: 'Voir les dépenses payées depuis toutes les trésoreries, y compris celles qui ne sont pas visibles pour le rôle', roles: ADMIN_MANAGER },
   { key: 'expenses.create', domain: 'expenses', description: 'Enregistrer une dépense',                                                  roles: ADMIN_MANAGER },
   { key: 'expenses.manage_categories', domain: 'expenses', description: 'Créer, modifier ou désactiver une catégorie de dépense',        roles: ADMIN_ONLY },
 
