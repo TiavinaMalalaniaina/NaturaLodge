@@ -186,9 +186,9 @@ Toutes les routes sont protégées par `authenticate`. La plupart nécessitent e
 /api/invoices    # Génération + paiements
 /api/staff       # CRUD staff
 /api/inventory   # Catégories, articles + variantes, mouvements de stock
+/api/cash-closings # Clôtures de caisse : ouverture, comptage, soumission, validation, rapport journalier
+/api/settings    # GET (tout le personnel) / PATCH (`settings.manage`, ADMIN) : réglages de l'hôtel
 ```
-
-⚠️ `/api/settings` + modèle `HotelConfig` ne sont **pas implémentés** — ce ne sont que des projets non commencés, à ne pas confondre avec de l'existant.
 
 ### Middleware auth
 - `authenticate` — vérifie le token JWT Bearer, injecte `req.user`
@@ -222,7 +222,7 @@ Modèles principaux :
 - `RoomType` + `Room` + `RoomFeature` — catalogue chambres
 - `Booking` + `BookingRoom` — réservations
 - `Invoice` + `InvoiceItem` + `Payment` — facturation
-- `HotelConfig` — configuration globale (singleton `id = "default"`, taxRate TVA)
+- `HotelSettings` — réglages de l'hôtel (ligne unique `id = "default"`, `defaultTaxRate` : TVA de la facture de séjour). Ligne absente = valeurs par défaut (`settings.service.ts`).
 
 Commandes utiles :
 ```bash
@@ -256,19 +256,27 @@ Le check-out (`PATCH /:id/status` avec `status: 'CHECKED_OUT'`, `can('bookings.u
 `GET /api/bookings` (`server/src/routes/bookings.ts`) exclut par défaut `CANCELLED`/`CHECKED_OUT_PAID`/`CLOSED` — sauf si un `status` explicite ou une `search` est fourni. `CHECKED_OUT_UNPAID` reste visible tant qu'il reste un paiement à suivre. Combiné au tri par défaut (`arrival asc`), ça fait remonter en premier les séjours en cours/en retard puis à venir, sans jamais montrer les anciennes réservations clôturées ou soldées tant qu'on ne cherche pas explicitement. Ne pas retirer cette exclusion sans réintroduire un tri custom, sinon les vieilles réservations (les plus anciennes en date d'arrivée) redominent la première page.
 
 ### Facturation
-- TVA configurée globalement via `HotelConfig.taxRate` (GET/PATCH `/api/settings`)
-- La route POST `/api/invoices/generate` lit `HotelConfig` si `taxRate` n'est pas fourni dans le body
-- `InvoiceView.tsx` utilise `useSettings()` pour afficher la TVA — pas d'input manuel
+- Taux de TVA par défaut : `HotelSettings.defaultTaxRate`, réglé par un ADMIN dans `Settings.tsx`. Appliqué à la facture de séjour créée avec la réservation ; ajustable ensuite facture par facture (`PATCH /invoices/:id` `taxAmount`).
+- `POST /api/invoices/generate` ne sert plus qu'aux réservations antérieures à la création automatique (sinon il renvoie le brouillon existant) ; sans `taxRate`, il prend le taux des réglages.
 - L'échéance (`dueAt`) est fixée automatiquement au jour de génération, non visible dans l'UI
 
-### Acomptes
+### Le brouillon de facture est le folio du séjour
+- **Créé avec la réservation**, dans la même transaction (`invoiceService.ensureStayInvoice` : création, acceptation d'une demande du site, réactivation d'une réservation annulée, check-out d'une réservation qui n'en avait pas). Une réservation a toujours une facture de séjour ouverte, sauf annulée.
+- **L'argent du séjour s'encaisse sur le brouillon** : caisse D / **419100** C (avance reçue), pas 411000 — il n'y a pas encore de créance. Au visa du check-out, `validateInTx` rapproche ces avances (419100 D / 411000 C) en plus de déduire les anciens acomptes. Après le visa, ce sont des encaissements ordinaires.
+- Annuler un paiement du brouillon contre-passe sur 419100 avant le visa, sur 411000 après. Paiement, annulation de paiement et visa verrouillent la ligne `Booking` (`lockBooking`) : jamais d'avance reçue pendant un visa sans être rapprochée.
+- **Statut de paiement d'un brouillon** = paiements du brouillon + acomptes non imputés, contre le total (`syncInvoiceStatus`, miroir client `invoiceBalance(invoice, pendingDeposits)`). C'est lui que lit `computePaymentStatus`, donc le bouton Check-out d'un GERANT (`canCheckOutBooking`).
+- **Annulation de la réservation** (`cancelInvoiceForBooking`) : brouillon ayant reçu de l'argent → visé puis annulé par un avoir (part retenue 708500, reste remboursé sur l'avoir) ; seulement des paiements annulés → marqué `CANCELLED` sans numéro ; aucun paiement → supprimé. Un brouillon qui porte des paiements ne se supprime jamais (`assertDraftHasNoPayments`).
+- « Avances en cours » (`getOutstandingDeposits`, `Reports.tsx`) détaille 419100 : acomptes non imputés **et** avances des brouillons.
+
+### Acomptes (factures d'acompte, historique)
+Le circuit normal est désormais le paiement sur le brouillon (voir ci-dessus). Les factures d'acompte restent pour l'existant : les acomptes déjà émis d'une réservation en cours sont déduits au visa du check-out, à côté des avances du brouillon. Leur arrêt pour les nouvelles réservations attend l'avis du comptable sur la TVA des acomptes (aujourd'hui émis à 0 %).
 Un acompte, c'est de l'argent reçu. `POST /api/invoices/deposit` (`invoice.service.ts: receiveDeposit`) crée, vise et encaisse la facture d'acompte en un seul geste : il n'existe jamais d'acompte visé mais impayé, et `/validate` refuse un brouillon d'acompte.
 - Au visa de la facture STANDARD, chaque acompte non annulé est déduit (ligne négative, 419100 → 411000) et rattaché via `Invoice.appliedToInvoiceId`. Le visa est refusé s'il reste un brouillon d'acompte ou un acompte pas entièrement encaissé.
 - Une fois la facture visée, plus d'acompte : l'argent se paie sur la facture. L'encaissement d'un acompte et le visa verrouillent la ligne `Booking` (`FOR UPDATE`) pour ne pas se croiser.
 - Un acompte imputé ne s'encaisse, ne se rembourse et ne s'annule plus séparément : on annule la facture. Son avoir porte sur le séjour entier (net + acomptes imputés).
 
 ### Une facture par séjour : elle suit le séjour, même visée
-- **Visa automatique au check-out** (`booking.service.ts: updateStatus` → `invoiceService.validateInTx`) : la facture est émise au départ, créance / chiffre d'affaires / TVA constatés à la fin de la prestation. « Viser » reste possible plus tôt (`invoices.validate`).
+- **Visa automatique au check-out** (`booking.service.ts: updateStatus` → `invoiceService.validateInTx`) : la facture est émise au départ, créance / chiffre d'affaires / TVA constatés à la fin de la prestation. **Jamais avant** : le visa manuel (`invoices.validate`) d'une facture STANDARD est refusé (409) tant que la réservation n'est pas check-outée (`CHECKED_OUT_STATUSES`, `lib/bookingStatus.ts`) — il ne sert qu'à une facture générée après le départ. Avant le départ, l'argent s'encaisse sur le brouillon. Les tests visent via un helper `validate` qui passe d'abord la réservation en `CHECKED_OUT_UNPAID` (`checkOutBookingOf`).
 - **La facture suit toujours le séjour** (`syncInvoiceWithBooking`, appelée après toute mutation de chambres / dates / suppléments) : lignes de séjour réécrites, remises % et TVA recalculées au taux effectif. Sur une facture visée, la variation passe une écriture correctrice (706000 / 709000 / 4457000 contre 411000). Seules les lignes `source: BOOKING` à total positif sont réécrites : les déductions d'acompte des anciennes factures (`BOOKING` négatif) ne sont jamais touchées.
 - **Modifiable à la main, même visée** (lignes, remises, TVA) : écriture correctrice à chaque variation (`applyInvoiceItemDelta`, `update`).
 - **Annulation** : avoir d'annulation. La part retenue HT (`Invoice.retainedAmount`) est reclassée de 706000 vers 708500 au visa de l'avoir ; sa TVA reste collectée.
@@ -294,6 +302,14 @@ Inventaire **global** (une quantité par article pour tout l'hôtel, pas d'empla
 - Permission par type de mouvement (`PERMISSION_BY_TYPE`) : consommation et casse pour tout le personnel (HOUSEKEEPING compris), achat pour l'accueil, perte et rebut pour les responsables. Coûts et valeur masqués sans `inventory.view_value`.
 - Aucune écriture comptable : les achats restent des Dépenses.
 - **Inventaires (comptages)** — `inventoryCount.service.ts`, page `InventoryCount.tsx` (`/inventory/counts/:id`) : un seul `IN_PROGRESS` à la fois (`LOCK_KEYS.inventoryCount`). L'ouverture fige une ligne par article mouvementable avec sa quantité théorique ; tout le personnel saisit (`inventory.count`), un responsable valide (`inventory.validate_count`). À la validation, l'écart = compté − quantité **au moment de la validation** (pas à l'ouverture), passé en mouvement `ADJUSTMENT` rattaché à l'inventaire (`countId`) ; lignes non comptées sans effet, article désactivé ou devenu parent ignoré. Saisie et validation verrouillent la ligne `InventoryCount` (`FOR UPDATE`) : jamais de saisie pendant une validation, jamais de double validation.
+
+### Clôtures de caisse
+Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `CashClosings.tsx` (`/treasury/closings`) et `CashClosing.tsx`.
+- Caisses d'espèces uniquement (`isCashAccount` + méthode `CASH`). Arrêt à **l'instant du comptage** (`cutoffAt`) ; période = ]`cutoffAt` de la dernière clôture `APP` validée, `cutoffAt`]. Le théorique vient toujours du grand livre.
+- Comptage à l'aveugle : le théorique n'est renvoyé qu'après le comptage, sauf `cash.view_expected_before_count`. Écart non nul : commentaire obligatoire à la soumission.
+- Validation (`cash.validate`) : montants figés, écart passé en `CASH_ADJUSTMENT` daté de `cutoffAt` (658000 manquant / 758000 excédent). Une clôture validée n'est jamais rouverte.
+- Une clôture par caisse et par jour (`@@unique([accountId, businessDate])`), date de journée calculée en heure d'Antananarivo (`lib/businessDay.ts`), jamais en UTC.
+- Clôtures `source = IMPORT` (rapports Messenger, `scripts/gerance/`) : **indicatives**, lecture seule, aucune écriture comptable, jamais prises comme arrêt précédent d'une clôture `APP`. Les données réelles de gérance ne sont jamais versionnées.
 
 ---
 

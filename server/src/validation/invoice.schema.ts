@@ -16,7 +16,8 @@ export const invoiceListQuerySchema = z.object({
 
 export const generateInvoiceSchema = z.object({
   bookingId: z.string().min(1),
-  taxRate:   z.number().min(0).max(100).default(0),
+  // Omis : taux par défaut des réglages (settings.service.ts).
+  taxRate:   z.number().min(0).max(100).optional(),
   notes:     z.string().optional(),
   dueAt:     z.string().datetime().optional(),
 });

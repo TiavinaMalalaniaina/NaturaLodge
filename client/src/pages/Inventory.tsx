@@ -6,7 +6,7 @@ import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
 import { useInventoryItems, useInventoryCategories, useInventoryMovements } from '../hooks/useInventory';
-import { INVENTORY_FAMILIES, InventoryFamily, InventoryItem, InventoryMovementType, InventoryVariant } from '../api/inventory';
+import { InventoryItem, InventoryMovementType, InventoryVariant } from '../api/inventory';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { formatCurrency, formatDateTime } from '../lib/format';
 import { InventoryCategoryManagerModal } from '../components/inventory/InventoryCategoryManagerModal';
@@ -20,7 +20,6 @@ const TABS: Tab[] = ['items', 'movements', 'counts'];
 const MOVEMENT_TYPES: InventoryMovementType[] = ['initial', 'purchase', 'consumption', 'breakage', 'loss', 'disposal', 'adjustment', 'reclassification'];
 
 const CHIP = 'px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border transition-all';
-const CHIP_ON = 'bg-primary text-white border-primary shadow-sm';
 const CHIP_OFF = 'bg-white text-on-surface-variant border-stone-200 hover:border-primary/30';
 const ICON_BUTTON = 'p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors';
 
@@ -37,7 +36,6 @@ export const Inventory: React.FC = () => {
   const visibleTabs = TABS.filter(key => key !== 'counts' || can('inventory.count'));
 
   // Filtres des articles
-  const [family, setFamily]                 = useState<InventoryFamily | 'all'>('all');
   const [categoryId, setCategoryId]         = useState('');
   const [search, setSearch]                 = useState('');
   const [toBuy, setToBuy]                   = useState(false);
@@ -58,7 +56,6 @@ export const Inventory: React.FC = () => {
 
   const { data: categories = [] } = useInventoryCategories();
   const itemsQuery = useInventoryItems({
-    family:     family === 'all' ? undefined : family,
     categoryId: categoryId || undefined,
     search:     debouncedSearch.trim() || undefined,
     belowMin:   toBuy,
@@ -158,10 +155,6 @@ export const Inventory: React.FC = () => {
           {/* ── Filtres ── */}
           <div className="space-y-4">
             <div className="flex gap-2 flex-wrap">
-              <button onClick={() => setFamily('all')} className={cn(CHIP, family === 'all' ? CHIP_ON : CHIP_OFF)}>{t('common.all')}</button>
-              {INVENTORY_FAMILIES.map(f => (
-                <button key={f} onClick={() => setFamily(f)} className={cn(CHIP, family === f ? CHIP_ON : CHIP_OFF)}>{t(`inventory.families.${f}`)}</button>
-              ))}
               <button onClick={() => setToBuy(v => !v)} aria-pressed={toBuy}
                 className={cn(CHIP, toBuy ? 'bg-amber-600 text-white border-amber-600' : CHIP_OFF)}>
                 {t('inventory.toBuy')}
@@ -193,7 +186,7 @@ export const Inventory: React.FC = () => {
             <div className="bg-white rounded-3xl border border-stone-200 p-16 text-center">
               <Package className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
               <p className="text-sm font-medium text-on-surface-variant/50">
-                {search || toBuy || family !== 'all' || categoryId ? t('inventory.emptyFiltered') : t('inventory.empty')}
+                {search || toBuy || categoryId ? t('inventory.emptyFiltered') : t('inventory.empty')}
               </p>
             </div>
           ) : (

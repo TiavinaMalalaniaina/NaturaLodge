@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, CalendarDays, Bed, Users, Settings, LogOut, Search, Bell, Menu, X, ShieldCheck, Check, Trash2, BellOff, FileText, Receipt, Wallet, Scale, ChevronDown, ShieldAlert, Lock, Landmark, BarChart3, Globe, Package } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, Bed, Users, Settings, LogOut, Search, Bell, Menu, X, ShieldCheck, Check, Trash2, BellOff, FileText, Receipt, Wallet, Scale, ChevronDown, ShieldAlert, Lock, Landmark, BarChart3, Globe, Package, Vault } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPendingWebsiteRequests } from '../api/websiteRequests';
 import { cn } from '../lib/utils';
@@ -52,6 +52,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
         { path: '/invoices',     label: t('nav.invoices'),     icon: FileText        },
         { path: '/expenses',     label: t('nav.expenses'),     icon: Receipt,        permission: 'expenses.view'       },
         { path: '/treasury',     label: t('nav.treasury'),     icon: Wallet,         permission: 'ledger.view_cash_accounts' },
+        { path: '/treasury/closings', label: t('nav.cashClosings'), icon: Vault,   permission: 'cash.count' },
         { path: '/reports',      label: t('nav.reports'),      icon: Scale,          permission: 'ledger.view_reports' },
         { path: '/kpi',          label: t('nav.kpi'),          icon: BarChart3,     permission: 'ledger.view_reports' },
         { path: '/accounts',     label: t('nav.accounts'),     icon: Landmark,       permission: 'ledger.manage_accounts' },
@@ -72,8 +73,11 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   // Correspondance exacte ou sous-route (`/reservations/:id`) — mais pas un préfixe partiel :
   // `/treasury-access` ne doit pas activer `/treasury`.
+  // Une entrée plus précise l'emporte : `/treasury/closings` n'active pas aussi `/treasury`.
+  const allPaths = navGroups.flatMap(g => g.items.map(i => i.path));
+  const covers = (path: string) => location.pathname === path || location.pathname.startsWith(path + '/');
   const matchPath = (path: string) =>
-    location.pathname === path || location.pathname.startsWith(path + '/');
+    covers(path) && !allPaths.some(other => other.length > path.length && other.startsWith(path + '/') && covers(other));
 
   // Le groupe contenant la page active s'ouvre automatiquement (au montage et à chaque
   // navigation) — jamais atterrir sur une page dont le groupe est replié. Les autres groupes

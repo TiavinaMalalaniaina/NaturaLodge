@@ -2,7 +2,7 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../../src/app';
 import { prisma, resetDb } from '../helpers/db';
-import { bookingBody, createGuest, createRoom, createStaff, day } from '../helpers/factories';
+import { bookingBody, createGuest, createRoom, createStaff, day, checkOutBookingOf } from '../helpers/factories';
 import { accountId, balance, totals } from '../helpers/ledger';
 
 type Auth = { Authorization: string };
@@ -25,15 +25,22 @@ async function bookedStay(auth: Auth) {
 }
 
 async function draftInvoice(auth: Auth, bookingId: string) {
-  const res = await request(app).post('/api/invoices/generate').set(auth).send({ bookingId, taxRate: 20 }).expect(201);
+  const res = await request(app).get(`/api/invoices/booking/${bookingId}`).set(auth).expect(200);
   return res.body.id as string;
 }
 
 async function validatedInvoice(gerant: Auth, manager: Auth) {
   const stay = await bookedStay(gerant);
   const invoiceId = await draftInvoice(gerant, stay.bookingId);
-  await request(app).post(`/api/invoices/${invoiceId}/validate`).set(manager).expect(200);
+  await validate(manager, invoiceId, 200);
   return { ...stay, invoiceId };
+}
+
+async function validate(auth: Auth, id: string, status?: number) {
+  await checkOutBookingOf(id);
+  const res = await request(app).post(`/api/invoices/${id}/validate`).set(auth);
+  if (status !== undefined) expect(res.status).toBe(status);
+  return res;
 }
 
 async function pay(auth: Auth, invoiceId: string, amount: number, code = '530000', method = 'CASH') {
@@ -49,11 +56,11 @@ const bookingStatus = async (id: string) => (await prisma.booking.findUniqueOrTh
 describe('Génération (brouillon)', () => {
   beforeEach(resetDb);
 
-  it('calcule lignes, TVA et total depuis la réservation, sans numéro ni écriture', async () => {
+  it('naît avec la réservation : lignes, TVA au taux des réglages, sans numéro ni écriture', async () => {
     const { gerant } = await staff();
     const { bookingId } = await bookedStay(gerant);
 
-    const res = await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId, taxRate: 20 }).expect(201);
+    const res = await request(app).get(`/api/invoices/booking/${bookingId}`).set(gerant).expect(200);
 
     expect(res.body).toMatchObject({ number: null, validatedAt: null, totalAmount: TOTAL, taxAmount: TAX, status: 'PENDING' });
     expect(res.body.items).toHaveLength(1);
@@ -61,15 +68,39 @@ describe('Génération (brouillon)', () => {
     expect(await totals()).toEqual({ debit: 0, credit: 0 });
   });
 
-  it('une seconde génération renvoie le même brouillon (200), sans doublon', async () => {
+  it('une génération renvoie le brouillon existant (200), sans doublon', async () => {
     const { gerant } = await staff();
     const { bookingId } = await bookedStay(gerant);
     const first = await draftInvoice(gerant, bookingId);
 
-    const again = await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId, taxRate: 20 }).expect(200);
+    const again = await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId }).expect(200);
 
     expect(again.body.id).toBe(first);
     expect(await prisma.invoice.count({ where: { bookingId } })).toBe(1);
+  });
+
+  it('une réservation sans facture (antérieure à la création automatique) en reçoit une au taux des réglages', async () => {
+    const { gerant } = await staff();
+    const { bookingId } = await bookedStay(gerant);
+    await prisma.invoice.deleteMany({ where: { bookingId } });
+
+    const res = await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId }).expect(201);
+
+    expect(res.body).toMatchObject({ totalAmount: TOTAL, taxAmount: TAX });
+  });
+
+  it('le taux par défaut se règle dans l’app (ADMIN) et s’applique aux réservations suivantes', async () => {
+    const admin = (await createStaff('ADMIN')).auth;
+    const { gerant } = await staff();
+    await request(app).patch('/api/settings').set(gerant).send({ defaultTaxRate: 10 }).expect(403);
+    await request(app).patch('/api/settings').set(admin).send({ defaultTaxRate: 10 }).expect(200);
+    try {
+      const { bookingId } = await bookedStay(gerant);
+      expect((await request(app).get('/api/settings').set(gerant).expect(200)).body).toEqual({ defaultTaxRate: 10 });
+      expect((await invoice(await draftInvoice(gerant, bookingId))).taxAmount).toBe(20_000);
+    } finally {
+      await prisma.hotelSettings.update({ where: { id: 'default' }, data: { defaultTaxRate: 20 } });
+    }
   });
 });
 
@@ -81,7 +112,7 @@ describe('Visa', () => {
     const { bookingId } = await bookedStay(gerant);
     const id = await draftInvoice(gerant, bookingId);
 
-    const res = await request(app).post(`/api/invoices/${id}/validate`).set(manager).expect(200);
+    const res = await validate(manager, id, 200);
 
     expect(res.body.number).toBe(`INV-${YEAR}-0001`);
     expect(res.body.validatedAt).not.toBeNull();
@@ -95,16 +126,16 @@ describe('Visa', () => {
     const { bookingId } = await bookedStay(gerant);
     const id = await draftInvoice(gerant, bookingId);
 
-    await request(app).post(`/api/invoices/${id}/validate`).set(gerant).expect(403);
-    await request(app).post(`/api/invoices/${id}/validate`).set(manager).expect(200);
-    await request(app).post(`/api/invoices/${id}/validate`).set(manager).expect(409);
+    await validate(gerant, id, 403);
+    await validate(manager, id, 200);
+    await validate(manager, id, 409);
   });
 
   it('une facture visée ne se régénère plus (correction par avoir uniquement)', async () => {
     const { gerant, manager } = await staff();
     const { bookingId } = await validatedInvoice(gerant, manager);
 
-    await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId, taxRate: 20 }).expect(409);
+    await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId }).expect(409);
   });
 
   it('la numérotation repart à 0001 chaque année et suit le plus grand numéro de l’année', async () => {
@@ -114,12 +145,12 @@ describe('Visa', () => {
     await prisma.journalEntry.updateMany({ data: { number: `JE-${YEAR - 1}-0099` } });
 
     const first = await draftInvoice(gerant, (await bookedStay(gerant)).bookingId);
-    expect((await request(app).post(`/api/invoices/${first}/validate`).set(manager).expect(200)).body.number).toBe(`INV-${YEAR}-0001`);
+    expect((await validate(manager, first, 200)).body.number).toBe(`INV-${YEAR}-0001`);
     expect((await prisma.journalEntry.findFirstOrThrow({ where: { relatedInvoiceId: first } })).number).toBe(`JE-${YEAR}-0001`);
 
     await prisma.invoice.update({ where: { id: first }, data: { number: `INV-${YEAR}-0007` } });
     const second = await draftInvoice(gerant, (await bookedStay(gerant)).bookingId);
-    expect((await request(app).post(`/api/invoices/${second}/validate`).set(manager).expect(200)).body.number).toBe(`INV-${YEAR}-0008`);
+    expect((await validate(manager, second, 200)).body.number).toBe(`INV-${YEAR}-0008`);
   });
 
   // Régression : la numérotation (count + 1) n'était pas sérialisée — l'un des visas échouait en 409.
@@ -128,7 +159,7 @@ describe('Visa', () => {
     const ids: string[] = [];
     for (let i = 0; i < 3; i++) ids.push(await draftInvoice(gerant, (await bookedStay(gerant)).bookingId));
 
-    const responses = await Promise.all(ids.map(id => request(app).post(`/api/invoices/${id}/validate`).set(manager)));
+    const responses = await Promise.all(ids.map(id => validate(manager, id)));
 
     expect(responses.map(r => r.status)).toEqual([200, 200, 200]);
     expect(new Set(responses.map(r => r.body.number)).size).toBe(3);
@@ -156,14 +187,6 @@ describe('Paiements', () => {
     expect((await pay(manager, invoiceId, TOTAL + 10_000)).status).toBe(201);
     expect((await invoice(invoiceId)).status).toBe('PAID');
     expect(await balance('411000')).toBe(-10_000);
-  });
-
-  it('refusé sur un brouillon (409)', async () => {
-    const { gerant } = await staff();
-    const { bookingId } = await bookedStay(gerant);
-    const id = await draftInvoice(gerant, bookingId);
-
-    expect((await pay(gerant, id, 1_000)).status).toBe(409);
   });
 
   it('partiel puis complet : statut, trésorerie, créance et valeur client suivent', async () => {
@@ -243,10 +266,12 @@ describe('Statut de réservation piloté par les paiements (parcours réel)', ()
 
   it('check-out impayé → payé au solde → impayé si le paiement est annulé', async () => {
     const { gerant, manager } = await staff();
-    const { invoiceId, bookingId } = await validatedInvoice(gerant, manager);
+    const { bookingId } = await bookedStay(gerant);
+    const invoiceId = await draftInvoice(gerant, bookingId);
 
     await request(app).patch(`/api/bookings/${bookingId}/status`).set(manager).send({ status: 'CHECKED_OUT' }).expect(200);
     expect(await bookingStatus(bookingId)).toBe('CHECKED_OUT_UNPAID');
+    expect((await invoice(invoiceId)).validatedAt).not.toBeNull();
 
     const paymentId = (await pay(gerant, invoiceId, TOTAL)).body.payments[0].id as string;
     expect(await bookingStatus(bookingId)).toBe('CHECKED_OUT_PAID');
@@ -255,13 +280,59 @@ describe('Statut de réservation piloté par les paiements (parcours réel)', ()
     expect(await bookingStatus(bookingId)).toBe('CHECKED_OUT_UNPAID');
   });
 
-  it('un GERANT peut check-outer dès que la facture est soldée', async () => {
-    const { gerant, manager } = await staff();
-    const { invoiceId, bookingId } = await validatedInvoice(gerant, manager);
-    await pay(gerant, invoiceId, TOTAL);
+  // Avant le départ, l'argent reçu passe par des acomptes : imputés au visa du check-out, ils soldent la facture.
+  it('un GERANT peut check-outer dès que les acomptes couvrent le séjour', async () => {
+    const { gerant } = await staff();
+    const { bookingId } = await bookedStay(gerant);
+    await request(app).post('/api/invoices/deposit').set(gerant)
+      .send({ bookingId, amount: TOTAL, method: 'CASH', accountId: await accountId('530000') }).expect(201);
+    const invoiceId = await draftInvoice(gerant, bookingId);
 
     await request(app).patch(`/api/bookings/${bookingId}/status`).set(gerant).send({ status: 'CHECKED_OUT' }).expect(200);
     expect(await bookingStatus(bookingId)).toBe('CHECKED_OUT_PAID');
+    expect((await invoice(invoiceId)).status).toBe('PAID');
+  });
+});
+
+describe('Visa réservé au check-out', () => {
+  beforeEach(resetDb);
+
+  it('refuse le visa manuel d’une facture tant que le client n’est pas parti, sans rien poster', async () => {
+    const { gerant, manager } = await staff();
+    const { bookingId } = await bookedStay(gerant);
+    const id = await draftInvoice(gerant, bookingId);
+
+    await request(app).post(`/api/invoices/${id}/validate`).set(manager).expect(409);
+    await request(app).patch(`/api/bookings/${bookingId}/status`).set(manager).send({ status: 'CHECKED_IN' }).expect(200);
+    await request(app).post(`/api/invoices/${id}/validate`).set(manager).expect(409);
+
+    expect((await invoice(id)).validatedAt).toBeNull();
+    expect(await totals()).toEqual({ debit: 0, credit: 0 });
+  });
+
+  it('le check-out crée et vise la facture d’une réservation qui n’en avait pas', async () => {
+    const { gerant, manager } = await staff();
+    const { bookingId } = await bookedStay(gerant);
+    await prisma.invoice.deleteMany({ where: { bookingId } });
+
+    await request(app).patch(`/api/bookings/${bookingId}/status`).set(manager).send({ status: 'CHECKED_OUT' }).expect(200);
+
+    const stay = await prisma.invoice.findFirstOrThrow({ where: { bookingId, kind: 'STANDARD' } });
+    expect(stay.number).toBe(`INV-${YEAR}-0001`);
+    expect(await balance('411000')).toBe(TOTAL);
+  });
+
+  it('une facture générée après le check-out se vise à la main', async () => {
+    const { gerant, manager } = await staff();
+    const { bookingId } = await bookedStay(gerant);
+    await prisma.invoice.deleteMany({ where: { bookingId } });
+    await prisma.booking.update({ where: { id: bookingId }, data: { status: 'CHECKED_OUT_UNPAID' } });
+    const id = (await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId }).expect(201)).body.id as string;
+
+    const res = await request(app).post(`/api/invoices/${id}/validate`).set(manager).expect(200);
+
+    expect(res.body.number).toBe(`INV-${YEAR}-0001`);
+    expect(await balance('411000')).toBe(TOTAL);
   });
 });
 
@@ -290,7 +361,7 @@ describe('Annulation de facture', () => {
     expect(credit).toMatchObject({ kind: 'CREDIT_NOTE', number: null, totalAmount: TOTAL * 0.7, relatesToInvoiceId: invoiceId });
     expect(await balance('411000')).toBe(TOTAL);
 
-    const validated = await request(app).post(`/api/invoices/${credit.id}/validate`).set(manager).expect(200);
+    const validated = await validate(manager, credit.id, 200);
     expect(validated.body.number).toBe(`AVO-${YEAR}-0001`);
     expect(await balance('411000')).toBe(TOTAL * 0.3);
   });
@@ -299,7 +370,7 @@ describe('Annulation de facture', () => {
     const { gerant, manager } = await staff();
     const { invoiceId } = await validatedInvoice(gerant, manager);
     const credit = (await request(app).post(`/api/invoices/${invoiceId}/cancel`).set(manager).send({}).expect(200)).body.creditNote;
-    await request(app).post(`/api/invoices/${credit.id}/validate`).set(manager).expect(200);
+    await validate(manager, credit.id, 200);
 
     expect((await pay(gerant, credit.id, 1_000)).status).toBe(409);
   });
@@ -311,7 +382,7 @@ describe('Annulation de facture', () => {
     const { invoiceId } = await validatedInvoice(gerant, manager);
     await pay(gerant, invoiceId, 100_000);
     const credit = (await request(app).post(`/api/invoices/${invoiceId}/cancel`).set(manager).send({}).expect(200)).body.creditNote;
-    await request(app).post(`/api/invoices/${credit.id}/validate`).set(manager).expect(200);
+    await validate(manager, credit.id, 200);
 
     expect((await pay(gerant, credit.id, 28_001)).status).toBe(409);
     expect((await pay(gerant, credit.id, 28_000)).status).toBe(201);
@@ -326,7 +397,7 @@ describe('Annulation de facture', () => {
     await pay(gerant, invoiceId, 50_000);
     const credit = (await request(app).post(`/api/invoices/${invoiceId}/cancel`).set(manager).send({}).expect(200)).body.creditNote;
 
-    await request(app).post(`/api/invoices/${credit.id}/validate`).set(manager).expect(200);
+    await validate(manager, credit.id, 200);
 
     expect((await invoice(credit.id)).status).toBe('PAID');
     expect((await pay(gerant, credit.id, 1)).status).toBe(409);
@@ -344,7 +415,7 @@ describe('Grand livre', () => {
     await pay(gerant, invoiceId, 30_000, '517100', 'MVOLA');
     await request(app).delete(`/api/invoices/${invoiceId}/payments/${p1}`).set(manager).expect(200);
     const credit = (await request(app).post(`/api/invoices/${invoiceId}/cancel`).set(manager).send({ refundRatePercent: 100 }).expect(200)).body.creditNote;
-    await request(app).post(`/api/invoices/${credit.id}/validate`).set(manager).expect(200);
+    await validate(manager, credit.id, 200);
     await pay(gerant, credit.id, 30_000, '517100', 'MVOLA');
 
     const { debit, credit: creditSum } = await totals();

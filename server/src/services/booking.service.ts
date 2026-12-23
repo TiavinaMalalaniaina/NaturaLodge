@@ -261,6 +261,10 @@ export async function create(data: BookingInput, createdById: string) {
     // avec arrivée aujourd'hui → OCCUPIED tout de suite, sans attendre le scheduler de minuit).
     await applyRoomStatuses(booking.rooms.map(br => br.roomId), tx);
 
+    // La facture du séjour (brouillon) naît avec la réservation : c'est là que l'argent s'encaisse.
+    await invoiceService.ensureStayInvoice(tx, booking.id, createdById);
+    booking = (await tx.booking.findUnique({ where: { id: booking.id }, include: detailInclude }))!;
+
     return { ...booking, paymentStatus: computePaymentStatus(booking) };
   });
 }
@@ -310,10 +314,11 @@ export async function updateStatus(id: string, requestedStatus: RequestedBooking
     }
     let status: BookingStatus = requestedStatus;
     if (requestedStatus === 'CHECKED_OUT') {
-      // La facture est émise au départ : un brouillon est visé automatiquement par le check-out
-      // (créance, chiffre d'affaires et TVA constatés à la fin de la prestation).
-      const draft = await tx.invoice.findFirst({ where: { bookingId: id, kind: 'STANDARD', validatedAt: null } });
-      if (draft) await invoiceService.validateInTx(tx, draft.id, actingUserId);
+      // La facture est émise au départ : le brouillon du séjour (créé au besoin) est visé
+      // automatiquement par le check-out (créance, chiffre d'affaires et TVA constatés à la fin de
+      // la prestation, acomptes et avances imputés).
+      const stay = await invoiceService.ensureStayInvoice(tx, id, actingUserId);
+      if (stay && !stay.validatedAt) await invoiceService.validateInTx(tx, stay.id, actingUserId);
       const current = await tx.booking.findUnique({ where: { id }, include: { invoices: invoicesForStatus } });
       if (!current) throw new NotFoundError('Réservation');
       const isPaid = computePaymentStatus(current) === 'paid';
@@ -371,6 +376,9 @@ export async function updateStatus(id: string, requestedStatus: RequestedBooking
     if (status === 'CANCELLED') {
       await invoiceService.cancelInvoiceForBooking(id, actingUserId, tx, refundRatePercent);
       notifyWebsite = await cancelWebsiteRequestForBooking(id, tx);
+    } else if (!isCheckout) {
+      // Réservation réactivée (annulation annulée) ou antérieure à la création automatique.
+      await invoiceService.ensureStayInvoice(tx, id, actingUserId);
     }
 
     return { ...booking, paymentStatus: computePaymentStatus(booking) };

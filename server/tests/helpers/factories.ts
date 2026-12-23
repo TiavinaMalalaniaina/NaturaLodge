@@ -68,3 +68,15 @@ export async function insertBooking(status: BookingStatus, options: { arrival?: 
 export async function insertInvoice(bookingId: string, guestId: string, status: InvoiceStatus) {
   return prisma.invoice.create({ data: { bookingId, guestId, status, totalAmount: 200_000, kind: 'STANDARD', validatedAt: new Date() } });
 }
+
+// Le visa manuel d'une facture de séjour exige un client parti. Met la réservation en
+// CHECKED_OUT_UNPAID sans passer par le check-out (qui viserait la facture lui-même), pour tester
+// le visa et ce qui le suit. Sans effet sur un acompte ou un avoir.
+export async function checkOutBookingOf(invoiceId: string) {
+  const invoice = await prisma.invoice.findUnique({ where: { id: invoiceId } });
+  if (invoice?.kind !== 'STANDARD') return;
+  await prisma.booking.updateMany({
+    where: { id: invoice.bookingId, status: { in: ['CONFIRMED', 'AWAITING', 'CHECKED_IN'] } },
+    data:  { status: 'CHECKED_OUT_UNPAID', checkedOutAt: new Date() },
+  });
+}

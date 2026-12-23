@@ -6,8 +6,8 @@ import { createStaff, insertBooking } from '../helpers/factories';
 
 type Auth = { Authorization: string };
 
-async function createCategory(auth: Auth, name = 'Linge', family = 'LINEN_TABLEWARE') {
-  const res = await request(app).post('/api/inventory/categories').set(auth).send({ name, family }).expect(201);
+async function createCategory(auth: Auth, name = 'Linge') {
+  const res = await request(app).post('/api/inventory/categories').set(auth).send({ name }).expect(201);
   return res.body as { id: string };
 }
 
@@ -42,7 +42,7 @@ describe('Inventaire — articles et mouvements', () => {
 
   it('enregistre entrées et sorties, et refuse une sortie supérieure à la quantité', async () => {
     const { auth } = await createStaff('MANAGER');
-    const category = await createCategory(auth, 'Accueil', 'CONSUMABLE');
+    const category = await createCategory(auth, 'Accueil');
     const item = await createItem(auth, category.id, { name: 'Savon', initialQuantity: 10 });
 
     await move(auth, { type: 'PURCHASE', itemId: item.id, quantity: 50, unitCost: 500 }).expect(201);

@@ -10,3 +10,11 @@ export const TERMINAL_STATUSES: BookingStatus[] = [
   'CHECKED_OUT_PAID',
   'CLOSED',
 ];
+
+// Séjour terminé (client parti) : seul moment où la facture d'un séjour peut être visée.
+export const CHECKED_OUT_STATUSES: BookingStatus[] = [
+  'CHECKED_OUT',
+  'CHECKED_OUT_UNPAID',
+  'CHECKED_OUT_PAID',
+  'CLOSED',
+];
