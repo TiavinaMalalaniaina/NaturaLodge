@@ -463,6 +463,8 @@ export async function generate(data: GenerateInvoiceInput, issuedById: string) {
   });
 }
 
+// Plus exposé par l'API : l'argent reçu avant le séjour se paie sur le brouillon. Reste pour
+// reproduire en test les acomptes déjà émis, toujours déduits au visa.
 // Encaisse un acompte. Un acompte, c'est de l'argent reçu : la facture d'acompte n'est émise
 // (numérotée, postée au grand livre) qu'avec l'encaissement, dans la même transaction — il n'existe
 // donc jamais d'acompte visé mais impayé. Une fois la facture de la réservation visée, il n'y a plus

@@ -4,6 +4,7 @@ import { app } from '../../src/app';
 import { prisma, resetDb } from '../helpers/db';
 import { bookingBody, createGuest, createRoom, createStaff, day, checkOutBookingOf } from '../helpers/factories';
 import { accountId, balance, totals } from '../helpers/ledger';
+import { legacyDeposit } from '../helpers/legacyDeposit';
 
 type Auth = { Authorization: string };
 
@@ -120,8 +121,7 @@ describe('La facture suit le séjour', () => {
   it('une déduction d’acompte n’est jamais réécrite par la synchronisation', async () => {
     const { gerant, manager } = await staff();
     const { bookingId, invoiceId } = await stay(gerant);
-    await request(app).post('/api/invoices/deposit').set(gerant)
-      .send({ bookingId, amount: 100_000, method: 'CASH', accountId: await accountId('530000') }).expect(201);
+    expect((await legacyDeposit(gerant, bookingId, 100_000)).status).toBe(201);
     await validate(manager, invoiceId, 200);
     const extra = await createRoom();
 

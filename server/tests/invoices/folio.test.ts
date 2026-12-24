@@ -4,6 +4,7 @@ import { app } from '../../src/app';
 import { prisma, resetDb } from '../helpers/db';
 import { bookingBody, createGuest, createRoom, createStaff, day } from '../helpers/factories';
 import { accountId, balance, totals } from '../helpers/ledger';
+import { legacyDeposit } from '../helpers/legacyDeposit';
 
 // La facture du séjour en brouillon sert de folio : l'argent s'y encaisse pendant le séjour, en
 // avance reçue (419100), rapprochée de la créance au visa du check-out.
@@ -30,9 +31,7 @@ async function pay(auth: Auth, invoiceId: string, amount: number) {
   return request(app).post(`/api/invoices/${invoiceId}/payments`).set(auth).send({ amount, method: 'CASH', accountId: await accountId('530000') });
 }
 
-async function receiveDeposit(auth: Auth, bookingId: string, amount: number) {
-  return request(app).post('/api/invoices/deposit').set(auth).send({ bookingId, amount, method: 'CASH', accountId: await accountId('530000') });
-}
+const receiveDeposit = (auth: Auth, bookingId: string, amount: number) => legacyDeposit(auth, bookingId, amount);
 
 const setStatus = (auth: Auth, bookingId: string, status: string, extra: object = {}) =>
   request(app).patch(`/api/bookings/${bookingId}/status`).set(auth).send({ status, ...extra });
@@ -88,6 +87,17 @@ describe('Encaissement sur le brouillon de séjour', () => {
 
     await setStatus(gerant, bookingId, 'CHECKED_OUT').expect(403);
     expect((await invoice(invoiceId)).validatedAt).toBeNull();
+  });
+
+  it('on ne peut plus émettre de facture d’acompte : l’argent se paie sur le brouillon', async () => {
+    const { gerant, manager } = await staff();
+    const { bookingId } = await stay(gerant);
+    for (const auth of [gerant, manager]) {
+      await request(app).post('/api/invoices/deposit').set(auth)
+        .send({ bookingId, amount: 100_000, method: 'CASH', accountId: await accountId('530000') }).expect(404);
+    }
+    expect(await prisma.invoice.count({ where: { bookingId, kind: 'DEPOSIT' } })).toBe(0);
+    expect(await prisma.permission.count({ where: { key: 'invoices.issue_deposit' } })).toBe(0);
   });
 
   it('transition : un ancien acompte et des paiements sur le brouillon se déduisent ensemble au check-out', async () => {

@@ -2,10 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchInvoiceByBooking, fetchInvoice, fetchInvoices, fetchOutstandingDeposits, fetchDepositStatus,
   generateInvoice, recordPayment, voidPayment, updateInvoice, deleteDraftInvoice,
-  createDeposit, validateInvoice, cancelInvoice,
+  validateInvoice, cancelInvoice,
   refundOverpayment,
   addInvoiceItem, updateInvoiceItem, deleteInvoiceItem, addInvoiceDiscount,
-  PaymentPayload, CreateDepositPayload, InvoiceItemPayload, DiscountPayload,
+  PaymentPayload, InvoiceItemPayload, DiscountPayload,
 } from '../api/invoices';
 import { CASH_ACCOUNTS_KEY } from './useLedger';
 import { BOOKINGS_KEY } from './useBookings';
@@ -182,17 +182,6 @@ export function useRefundOverpayment() {
     onSuccess: (inv) => {
       writeInvoiceCaches(qc, inv);
       qc.invalidateQueries({ queryKey: CASH_ACCOUNTS_KEY });
-    },
-  });
-}
-
-export function useCreateDeposit() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CreateDepositPayload) => createDeposit(payload),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: INVOICES_KEY });
-      qc.invalidateQueries({ queryKey: BOOKINGS_KEY });
     },
   });
 }

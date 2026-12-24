@@ -513,7 +513,6 @@
     "refundOverpayment": "Averina ny vola be loatra naloa ({{amount}})",
     "refundOverpaymentTooMuch": "Tsy afaka mihoatra ny vola be loatra naloa ({{amount}}) ny famerenana.",
     "deposit": "Antoka",
-    "issueDeposit": "Handray antoka",
     "depositExpected": "Antoka andrasana (alina 1)",
     "depositReceived": "Efa voaray",
     "depositRemaining": "Mbola ho raisina",
@@ -524,9 +523,6 @@
     "cancelDepositRate": "Ampahany averina amin'ny mpanjifa (%)",
     "cancelDepositCredited": "Omena ny mpanjifa",
     "cancelDepositRetained": "Tazonina (sarany fanafoanana)",
-    "depositMismatchOver": "Mihoatra {{amount}} amin'ny antoka mbola andrasana ({{remaining}}) ity vola ity. Hamarino alohan'ny hanamafisana.",
-    "depositMismatchUnder": "Latsaka {{amount}} amin'ny antoka mbola andrasana ({{remaining}}) ity vola ity : mbola tsy feno ny antoka.",
-    "depositMismatchAlreadyComplete": "Efa voaray feno ny antoka andrasana ({{expected}}). Hamarino alohan'ny handraisana bebe kokoa.",
     "depositOverReceived": "Mihoatra {{amount}} amin'ny antoka andrasana ny antoka voaray.",
     "depositState_unpaid": "Tsy voaloa",
     "depositState_partial": "Voaloa ampahany",
@@ -562,7 +558,9 @@
     "discountValueFixed": "Vola",
     "discountHint": "Ny isan-jato dia manaraka ho azy ny totalin'ny faktiora ; ny vola raikitra kosa tsy miova. Tsy averina kajiana ny hetra.",
     "discountBadge": "Fihenam-bidy",
-    "logoAlt": "Sary famantarana {{brand}}"
+    "logoAlt": "Sary famantarana {{brand}}",
+    "depositOnDraftHint": "Raisina toy ny fandoavana rehetra ny vola mialoha : « Mandraikitra fandoavana » amin’ny faktioran’ny fivahiniana.",
+    "collectDeposit": "Raiso amin’ny faktiora ny vola mialoha"
   },
   "invoices": {
     "title": "Faktiora",

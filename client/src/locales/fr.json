@@ -513,7 +513,6 @@
     "refundOverpayment": "Rembourser le trop-perçu ({{amount}})",
     "refundOverpaymentTooMuch": "Le remboursement ne peut pas dépasser le trop-perçu ({{amount}}).",
     "deposit": "Acompte",
-    "issueDeposit": "Encaisser un acompte",
     "depositExpected": "Acompte attendu (1 nuit)",
     "depositReceived": "Déjà reçu",
     "depositRemaining": "Reste à encaisser",
@@ -524,9 +523,6 @@
     "cancelDepositRate": "Part rendue au client (%)",
     "cancelDepositCredited": "Crédité au client",
     "cancelDepositRetained": "Retenu (frais d'annulation)",
-    "depositMismatchOver": "Ce montant dépasse de {{amount}} l'acompte restant attendu ({{remaining}}). Vérifiez avant de confirmer.",
-    "depositMismatchUnder": "Ce montant est inférieur de {{amount}} à l'acompte restant attendu ({{remaining}}) : l'acompte restera partiel.",
-    "depositMismatchAlreadyComplete": "L'acompte attendu ({{expected}}) est déjà entièrement reçu. Vérifiez avant d'encaisser davantage.",
     "depositOverReceived": "Acompte reçu supérieur de {{amount}} à l'acompte attendu.",
     "depositState_unpaid": "Non payé",
     "depositState_partial": "Partiellement payé",
@@ -562,7 +558,9 @@
     "discountValueFixed": "Montant",
     "discountHint": "Un pourcentage suit automatiquement le montant de la facture ; un montant fixe reste inchangé. La TVA n'est pas recalculée.",
     "discountBadge": "Remise",
-    "logoAlt": "Logo {{brand}}"
+    "logoAlt": "Logo {{brand}}",
+    "depositOnDraftHint": "L’acompte s’encaisse comme tout paiement : « Enregistrer un paiement » sur la facture du séjour.",
+    "collectDeposit": "Encaisser l’acompte sur la facture"
   },
   "invoices": {
     "title": "Factures",
