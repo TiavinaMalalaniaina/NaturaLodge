@@ -513,7 +513,6 @@
     "refundOverpayment": "Refund the overpayment ({{amount}})",
     "refundOverpaymentTooMuch": "The refund cannot exceed the overpayment ({{amount}}).",
     "deposit": "Deposit",
-    "issueDeposit": "Receive a deposit",
     "depositExpected": "Expected deposit (1 night)",
     "depositReceived": "Already received",
     "depositRemaining": "Remaining to receive",
@@ -524,9 +523,6 @@
     "cancelDepositRate": "Share returned to the guest (%)",
     "cancelDepositCredited": "Credited to the guest",
     "cancelDepositRetained": "Retained (cancellation fee)",
-    "depositMismatchOver": "This amount exceeds the expected remaining deposit ({{remaining}}) by {{amount}}. Check before confirming.",
-    "depositMismatchUnder": "This amount is {{amount}} below the expected remaining deposit ({{remaining}}): the deposit will stay partial.",
-    "depositMismatchAlreadyComplete": "The expected deposit ({{expected}}) has already been fully received. Check before collecting more.",
     "depositOverReceived": "Deposit received exceeds the expected deposit by {{amount}}.",
     "depositState_unpaid": "Unpaid",
     "depositState_partial": "Partially paid",
@@ -562,7 +558,9 @@
     "discountValueFixed": "Amount",
     "discountHint": "A percentage tracks the invoice total automatically; a fixed amount stays put. VAT is not recalculated.",
     "discountBadge": "Discount",
-    "logoAlt": "{{brand}} logo"
+    "logoAlt": "{{brand}} logo",
+    "depositOnDraftHint": "The deposit is collected like any payment: “Record Payment” on the stay invoice.",
+    "collectDeposit": "Collect the deposit on the invoice"
   },
   "invoices": {
     "title": "Invoices",

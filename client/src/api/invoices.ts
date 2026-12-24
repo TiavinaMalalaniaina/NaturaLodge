@@ -442,21 +442,6 @@ export const refundOverpayment = async (invoiceId: string, payload: PaymentPaylo
   return normalizeInvoice(data);
 };
 
-// Un acompte s'émet à l'encaissement : la facture d'acompte est créée, visée et payée en un geste.
-export interface CreateDepositPayload {
-  bookingId:  string;
-  amount:     number;
-  method:     PaymentMethod;
-  accountId:  string;
-  reference?: string;
-  notes?:     string;
-}
-
-export const createDeposit = async (payload: CreateDepositPayload): Promise<Invoice> => {
-  const { data } = await api.post<RawInvoice>('/invoices/deposit', { ...payload, method: payload.method.toUpperCase() });
-  return normalizeInvoice(data);
-};
-
 // Vise un brouillon (acompte, facture ou avoir) : lui assigne son numéro définitif et le poste au
 // grand livre — irréversible, le document est ensuite figé.
 export const validateInvoice = async (id: string): Promise<Invoice> => {

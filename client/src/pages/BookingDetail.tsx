@@ -471,10 +471,10 @@ export const BookingDetail: React.FC = () => {
                   <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
                 </button>
               )}
-              {depositState !== 'applied' && depositStatus.remaining > 0 && can('invoices.issue_deposit') && (
+              {depositState !== 'applied' && depositStatus.remaining > 0 && can('invoices.record_payment') && (
                 <button onClick={() => navigate(`/invoices/${booking.id}`)}
                   className="mt-4 w-full flex items-center justify-between px-4 py-3 bg-stone-50 border border-stone-100 rounded-xl text-[10px] font-bold uppercase tracking-widest text-on-surface-variant hover:bg-stone-100 transition-colors group">
-                  {t('invoice.issueDeposit')}
+                  {t('invoice.collectDeposit')}
                   <ChevronRight className="w-4 h-4 opacity-40 group-hover:opacity-100 transition-opacity" />
                 </button>
               )}

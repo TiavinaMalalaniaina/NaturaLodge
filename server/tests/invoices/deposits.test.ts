@@ -4,6 +4,7 @@ import { app } from '../../src/app';
 import { prisma, resetDb } from '../helpers/db';
 import { bookingBody, createGuest, createRoom, createStaff, day, checkOutBookingOf } from '../helpers/factories';
 import { accountId, balance, totals } from '../helpers/ledger';
+import { legacyDeposit } from '../helpers/legacyDeposit';
 
 type Auth = { Authorization: string };
 
@@ -23,10 +24,7 @@ async function bookedStay(auth: Auth) {
   return res.body.id as string;
 }
 
-async function receiveDeposit(auth: Auth, bookingId: string, amount = DEPOSIT) {
-  return request(app).post('/api/invoices/deposit').set(auth)
-    .send({ bookingId, amount, method: 'CASH', accountId: await accountId('530000') });
-}
+const receiveDeposit = (auth: Auth, bookingId: string, amount = DEPOSIT) => legacyDeposit(auth, bookingId, amount);
 
 async function draftInvoice(auth: Auth, bookingId: string) {
   return (await request(app).get(`/api/invoices/booking/${bookingId}`).set(auth).expect(200)).body.id as string;
