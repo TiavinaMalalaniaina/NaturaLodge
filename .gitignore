@@ -9,3 +9,6 @@ TODO.md
 
 # Secrets de la préprod (modèle : .env.preprod.example)
 .env.preprod
+
+# Données réelles de gérance (rapports Messenger, exports) : jamais versionnées
+/rapports_journaliers_gerance.*

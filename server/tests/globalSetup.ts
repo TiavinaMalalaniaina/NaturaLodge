@@ -36,6 +36,8 @@ export default async function setup() {
   await seedExpenseCategories(prisma);
   await seedRoles(prisma);
   await seedPermissions(prisma);
+  // TVA de 20 % sur la facture de séjour créée avec chaque réservation (montants des tests).
+  await prisma.hotelSettings.upsert({ where: { id: 'default' }, create: { defaultTaxRate: 20 }, update: { defaultTaxRate: 20 } });
   await prisma.$disconnect();
   await pool.end();
 }

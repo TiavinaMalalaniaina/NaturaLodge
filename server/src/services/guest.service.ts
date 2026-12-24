@@ -2,12 +2,25 @@ import { prisma } from '../lib/prisma';
 import { NotFoundError } from '../errors/AppError';
 import { GuestInput, GuestPaginationParams } from '../validation/guest.schema';
 
+const authorSelect = { select: { id: true, name: true, role: { select: { name: true } } } };
+
 const notesInclude = {
   notes: {
-    include: { author: { select: { id: true, name: true, role: true } } },
+    include: { author: authorSelect },
     orderBy: { createdAt: 'desc' as const },
   },
 };
+
+type NoteRow = { author: { id: string; name: string; role: { name: string } } };
+
+// Le rôle est une table : le client attend son nom, pas l'objet.
+function presentNote<T extends NoteRow>(note: T) {
+  return { ...note, author: { id: note.author.id, name: note.author.name, role: note.author.role.name } };
+}
+
+function withPresentedNotes<T extends { notes: NoteRow[] }>(guest: T) {
+  return { ...guest, notes: guest.notes.map(presentNote) };
+}
 
 export async function list(params: GuestPaginationParams) {
   const { search, status, page, limit } = params;
@@ -67,29 +80,29 @@ export async function getById(id: string) {
     },
   });
   if (!guest) throw new NotFoundError('Client');
-  return guest;
+  return withPresentedNotes(guest);
 }
 
-export function create(data: GuestInput) {
-  return prisma.guest.create({
+export async function create(data: GuestInput) {
+  return withPresentedNotes(await prisma.guest.create({
     data: { ...data, preferences: data.preferences ?? [] },
     include: notesInclude,
-  });
+  }));
 }
 
-export function update(id: string, data: Partial<GuestInput>) {
-  return prisma.guest.update({ where: { id }, data, include: notesInclude });
+export async function update(id: string, data: Partial<GuestInput>) {
+  return withPresentedNotes(await prisma.guest.update({ where: { id }, data, include: notesInclude }));
 }
 
 export async function remove(id: string): Promise<void> {
   await prisma.guest.delete({ where: { id } });
 }
 
-export function addNote(guestId: string, content: string, authorId: string) {
-  return prisma.guestNote.create({
+export async function addNote(guestId: string, content: string, authorId: string) {
+  return presentNote(await prisma.guestNote.create({
     data: { content, guestId, authorId },
-    include: { author: { select: { id: true, name: true, role: true } } },
-  });
+    include: { author: authorSelect },
+  }));
 }
 
 export async function removeNote(guestId: string, noteId: string): Promise<void> {

@@ -1,11 +1,9 @@
 import { api } from './client';
 
-export type InventoryFamily = 'equipment' | 'linen_tableware' | 'consumable';
 export type InventoryMovementType =
   | 'initial' | 'purchase' | 'consumption' | 'breakage' | 'loss' | 'disposal' | 'adjustment' | 'reclassification';
 export type ManualMovementType = 'purchase' | 'consumption' | 'breakage' | 'loss' | 'disposal';
 
-export const INVENTORY_FAMILIES: InventoryFamily[] = ['equipment', 'linen_tableware', 'consumable'];
 export const OUTGOING_MOVEMENTS: ManualMovementType[] = ['consumption', 'breakage', 'loss', 'disposal'];
 
 const lower = <T extends string>(v: string) => v.toLowerCase() as T;
@@ -16,33 +14,27 @@ const upper = (v: string) => v.toUpperCase();
 export interface InventoryCategory {
   id:       string;
   name:     string;
-  family:   InventoryFamily;
   isActive: boolean;
 }
 
-const normalizeCategory = (raw: InventoryCategory): InventoryCategory => ({ ...raw, family: lower<InventoryFamily>(raw.family) });
-
 export const fetchInventoryCategories = async (): Promise<InventoryCategory[]> => {
   const { data } = await api.get<InventoryCategory[]>('/inventory/categories');
-  return data.map(normalizeCategory);
+  return data;
 };
 
 export interface InventoryCategoryPayload {
   name?:     string;
-  family?:   InventoryFamily;
   isActive?: boolean;
 }
 
-export const createInventoryCategory = async (payload: Required<Pick<InventoryCategoryPayload, 'name' | 'family'>>): Promise<InventoryCategory> => {
-  const { data } = await api.post<InventoryCategory>('/inventory/categories', { ...payload, family: upper(payload.family) });
-  return normalizeCategory(data);
+export const createInventoryCategory = async (payload: Required<Pick<InventoryCategoryPayload, 'name'>>): Promise<InventoryCategory> => {
+  const { data } = await api.post<InventoryCategory>('/inventory/categories', payload);
+  return data;
 };
 
 export const updateInventoryCategory = async (id: string, payload: InventoryCategoryPayload): Promise<InventoryCategory> => {
-  const { data } = await api.patch<InventoryCategory>(`/inventory/categories/${id}`, {
-    ...payload, ...(payload.family ? { family: upper(payload.family) } : {}),
-  });
-  return normalizeCategory(data);
+  const { data } = await api.patch<InventoryCategory>(`/inventory/categories/${id}`, payload);
+  return data;
 };
 
 // ─── Articles et variantes ───────────────────────────────────────
@@ -64,7 +56,7 @@ export interface InventoryItem {
   id:          string;
   name:        string;
   displayName: string;
-  category:    { id: string; name: string; family: InventoryFamily };
+  category:    { id: string; name: string };
   unit:        string;
   /** Total pour l'hôtel : la somme des variantes actives pour un article qui en a. */
   quantity:    number;
@@ -78,13 +70,8 @@ export interface InventoryItem {
   variants:    InventoryVariant[];
 }
 
-const normalizeItem = (raw: InventoryItem): InventoryItem => ({
-  ...raw, category: { ...raw.category, family: lower<InventoryFamily>(raw.category.family) },
-});
-
 export interface InventoryItemsParams {
   categoryId?:      string;
-  family?:          InventoryFamily;
   search?:          string;
   belowMin?:        boolean;
   includeInactive?: boolean;
@@ -94,12 +81,31 @@ export const fetchInventoryItems = async (params: InventoryItemsParams = {}): Pr
   const { data } = await api.get<InventoryItem[]>('/inventory/items', {
     params: {
       ...params,
-      family:          params.family ? upper(params.family) : undefined,
       belowMin:        params.belowMin ? 'true' : undefined,
       includeInactive: params.includeInactive ? 'true' : undefined,
     },
   });
-  return data.map(normalizeItem);
+  return data;
+};
+
+export interface InventoryItemsPage {
+  data: InventoryItem[];
+  meta: {
+    total: number; page: number; limit: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean;
+    /** Valeur de toute la sélection filtrée ; null sans la permission inventory.view_value */
+    totalValue: number | null;
+  };
+}
+
+export const fetchInventoryItemsPage = async (params: InventoryItemsParams & { page: number; limit?: number }): Promise<InventoryItemsPage> => {
+  const { data } = await api.get<InventoryItemsPage>('/inventory/items', {
+    params: {
+      ...params,
+      belowMin:        params.belowMin ? 'true' : undefined,
+      includeInactive: params.includeInactive ? 'true' : undefined,
+    },
+  });
+  return data;
 };
 
 export interface CreateInventoryItemPayload {
@@ -113,7 +119,7 @@ export interface CreateInventoryItemPayload {
 
 export const createInventoryItem = async (payload: CreateInventoryItemPayload): Promise<InventoryItem> => {
   const { data } = await api.post<InventoryItem>('/inventory/items', payload);
-  return normalizeItem(data);
+  return data;
 };
 
 export interface UpdateInventoryItemPayload {
@@ -127,7 +133,7 @@ export interface UpdateInventoryItemPayload {
 
 export const updateInventoryItem = async (id: string, payload: UpdateInventoryItemPayload): Promise<InventoryItem> => {
   const { data } = await api.patch<InventoryItem>(`/inventory/items/${id}`, payload);
-  return normalizeItem(data);
+  return data;
 };
 
 export interface NewVariantPayload {
@@ -139,7 +145,7 @@ export interface NewVariantPayload {
 
 export const addInventoryVariants = async (itemId: string, variants: NewVariantPayload[]): Promise<InventoryItem> => {
   const { data } = await api.post<InventoryItem>(`/inventory/items/${itemId}/variants`, { variants });
-  return normalizeItem(data);
+  return data;
 };
 
 // ─── Mouvements ──────────────────────────────────────────────────

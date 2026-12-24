@@ -42,6 +42,9 @@ const CHART_OF_ACCOUNTS = [
   { code: '641000',  name: 'Rémunérations du personnel',            type: 'EXPENSE',   isCashAccount: false, allowedMethods: [] },
   { code: '628000',  name: 'Autres charges',                        type: 'EXPENSE',   isCashAccount: false, allowedMethods: [] },
   { code: '627000',  name: 'Frais bancaires et de transfert',       type: 'EXPENSE',   isCashAccount: false, allowedMethods: [] },
+  // Écarts de clôture de caisse validés (docs/conception/CAISSES.md, D2).
+  { code: '658000',  name: 'Écarts de caisse (manquants)',          type: 'EXPENSE',   isCashAccount: false, allowedMethods: [] },
+  { code: '758000',  name: 'Écarts de caisse (excédents)',          type: 'REVENUE',   isCashAccount: false, allowedMethods: [] },
   { code: '706000',  name: 'Prestations d\'hébergement',            type: 'REVENUE',   isCashAccount: false, allowedMethods: [] },
   // Contra-produit : les remises accordées y sont débitées, pour rester lisibles à part du CA brut.
   { code: '709000',  name: 'Rabais, remises et ristournes accordés', type: 'REVENUE',   isCashAccount: false, allowedMethods: [] },

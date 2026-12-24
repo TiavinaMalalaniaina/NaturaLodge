@@ -6,8 +6,8 @@ import { createStaff, insertBooking } from '../helpers/factories';
 
 type Auth = { Authorization: string };
 
-async function createCategory(auth: Auth, name = 'Linge', family = 'LINEN_TABLEWARE') {
-  const res = await request(app).post('/api/inventory/categories').set(auth).send({ name, family }).expect(201);
+async function createCategory(auth: Auth, name = 'Linge') {
+  const res = await request(app).post('/api/inventory/categories').set(auth).send({ name }).expect(201);
   return res.body as { id: string };
 }
 
@@ -42,7 +42,7 @@ describe('Inventaire — articles et mouvements', () => {
 
   it('enregistre entrées et sorties, et refuse une sortie supérieure à la quantité', async () => {
     const { auth } = await createStaff('MANAGER');
-    const category = await createCategory(auth, 'Accueil', 'CONSUMABLE');
+    const category = await createCategory(auth, 'Accueil');
     const item = await createItem(auth, category.id, { name: 'Savon', initialQuantity: 10 });
 
     await move(auth, { type: 'PURCHASE', itemId: item.id, quantity: 50, unitCost: 500 }).expect(201);
@@ -239,5 +239,45 @@ describe('Inventaire — variantes', () => {
 
     expect(journal.body.meta.total).toBe(3);
     expect(journal.body.data[0].item.name).toMatch(/^Drap — /);
+  });
+});
+
+describe('Inventaire — pagination des articles', () => {
+  beforeEach(resetDb);
+
+  it('découpe la sélection filtrée et calcule les totaux sur toute la sélection', async () => {
+    const { auth } = await createStaff('MANAGER');
+    const category = await createCategory(auth);
+    for (let i = 1; i <= 5; i++) {
+      await createItem(auth, category.id, { name: `Article ${i}`, initialQuantity: i, unitCost: 100, minStock: i <= 3 ? 10 : null });
+    }
+
+    const first = await request(app).get('/api/inventory/items').query({ page: 1, limit: 2 }).set(auth).expect(200);
+    expect(first.body.data.map((i: { name: string }) => i.name)).toEqual(['Article 1', 'Article 2']);
+    expect(first.body.meta).toEqual(expect.objectContaining({ total: 5, page: 1, totalPages: 3, hasNextPage: true, hasPrevPage: false, totalValue: 1_500 }));
+
+    const last = await request(app).get('/api/inventory/items').query({ page: 3, limit: 2 }).set(auth).expect(200);
+    expect(last.body.data.map((i: { name: string }) => i.name)).toEqual(['Article 5']);
+    expect(last.body.meta).toEqual(expect.objectContaining({ hasNextPage: false, hasPrevPage: true }));
+
+    const toBuy = await request(app).get('/api/inventory/items').query({ page: 2, limit: 2, belowMin: 'true' }).set(auth).expect(200);
+    expect(toBuy.body.data.map((i: { name: string }) => i.name)).toEqual(['Article 3']);
+    expect(toBuy.body.meta).toEqual(expect.objectContaining({ total: 3, totalPages: 2, totalValue: 600 }));
+
+    const beyond = await request(app).get('/api/inventory/items').query({ page: 9, limit: 2 }).set(auth).expect(200);
+    expect(beyond.body.meta.page).toBe(3);
+
+    const all = await request(app).get('/api/inventory/items').set(auth).expect(200);
+    expect(all.body).toHaveLength(5);
+  });
+
+  it('masque la valeur totale sans la permission dédiée', async () => {
+    const manager = await createStaff('MANAGER');
+    const gerant = await createStaff('GERANT');
+    const category = await createCategory(manager.auth);
+    await createItem(manager.auth, category.id, { initialQuantity: 4, unitCost: 25_000 });
+
+    const res = await request(app).get('/api/inventory/items').query({ page: 1 }).set(gerant.auth).expect(200);
+    expect(res.body.meta.totalValue).toBeNull();
   });
 });

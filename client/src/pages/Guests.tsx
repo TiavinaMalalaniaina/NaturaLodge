@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import {
-  Search, Plus, Download, Mail, Phone,
+  Search, Plus, Mail, Phone,
   ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -12,6 +12,8 @@ import { PageLoader, PageError } from '../components/QueryLoader';
 import { useTranslation } from 'react-i18next';
 import { useDebounce } from '../hooks/useDebounce';
 import { useAuth } from '../context/AuthContext';
+import { formatCurrency } from '../lib/format';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 const LIMIT = 20;
 
@@ -33,6 +35,7 @@ export const Guests: React.FC = () => {
   const [search, setSearch]           = useState('');
   const [page, setPage]               = useState(1);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [view, setView]               = useStoredView('guests.view');
 
   const debouncedSearch = useDebounce(search);
 
@@ -68,8 +71,8 @@ export const Guests: React.FC = () => {
       </div>
 
       {/* ── Search bar ── */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <div className="md:col-span-3 relative">
+      <div className="flex flex-col md:flex-row md:items-center gap-4">
+        <div className="flex-1 relative">
           <Search className="absolute left-5 top-1/2 -translate-y-1/2 w-5 h-5 text-outline-variant" />
           <input type="text" value={search}
             onChange={e => handleSearch(e.target.value)}
@@ -77,13 +80,49 @@ export const Guests: React.FC = () => {
             className="w-full pl-14 pr-6 h-14 md:h-16 bg-white border border-stone-200 rounded-2xl organic-shadow focus:ring-4 focus:ring-primary/5 focus:border-primary outline-none transition-all font-sans text-sm"
           />
         </div>
-        <button className="h-14 md:h-16 flex items-center justify-center border border-stone-200 bg-white rounded-2xl hover:bg-stone-50 transition-colors text-on-surface-variant">
-          <Download className="w-4 h-4" />
-        </button>
+        <ViewToggle value={view} onChange={setView} className="self-end md:self-auto" />
       </div>
 
+      {/* ── Tableau ── */}
+      {view === 'table' && guests.length > 0 && (
+        <div className={TABLE_WRAPPER}>
+          <table className="w-full text-left min-w-[860px]">
+            <thead>
+              <tr className={TABLE_HEAD_ROW}>
+                <th className={TH}>{t('guests.fullName')}</th>
+                <th className={TH}>{t('guests.email')}</th>
+                <th className={TH}>{t('guests.phone')}</th>
+                <th className={TH}>{t('guests.city')} · {t('guests.country')}</th>
+                <th className={TH}>{t('guests.memberSince')}</th>
+                <th className={cn(TH, 'text-right')}>{t('guests.totalStays')}</th>
+                <th className={cn(TH, 'text-right')}>{t('guests.lifetimeValue')}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-stone-100">
+              {guests.map(guest => (
+                <tr key={guest.id} onClick={() => navigate(`/guests/${guest.id}`)}
+                  className="hover:bg-teal-50/60 transition-colors cursor-pointer">
+                  <td className={TD}>
+                    <div className="flex items-center gap-3">
+                      <GuestAvatar name={guest.name} className="w-8 h-8 text-base rounded-xl shrink-0" />
+                      <span className="text-sm font-bold text-on-surface">{guest.name}</span>
+                    </div>
+                  </td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{guest.email || '—'}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap')}>{guest.phone || '—'}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant')}>{[guest.city, guest.country].filter(Boolean).join(' · ') || '—'}</td>
+                  <td className={cn(TD, 'text-xs text-on-surface-variant tabular-nums')}>{guest.memberSince}</td>
+                  <td className={cn(TD, 'text-right text-sm tabular-nums')}>{guest.totalStays}</td>
+                  <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>{formatCurrency(guest.lifetimeValue)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* ── Grid ── */}
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8">
+      <div className={cn('grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-8', view === 'table' && guests.length > 0 && 'hidden')}>
         {guests.map((guest, i) => (
           <motion.div key={guest.id}
             initial={{ y: 20, opacity: 0 }}

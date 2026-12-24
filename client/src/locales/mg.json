@@ -21,7 +21,8 @@
     "auditLog": "Diarin'ny asa",
     "permissions": "Fahazoan-dalana",
     "treasuryAccess": "Fidirana amin'ny volabe",
-    "inventory": "Tahiry"
+    "inventory": "Tahiry",
+    "cashClosings": "Fanakatonana ny vola"
   },
   "topbar": {
     "searchPlaceholder": "Karohy mpiasa, efitrano, vahiny…",
@@ -78,7 +79,23 @@
     "ariary": "Ar",
     "nights_one": "{{count}} alina",
     "nights_other": "{{count}} alina",
-    "summary": "Fehin-kevitra"
+    "summary": "Fehin-kevitra",
+    "viewMode": {
+      "label": "Fijery",
+      "list": "Lisitra",
+      "table": "Tabilao"
+    },
+    "columns": {
+      "guest": "Vahiny",
+      "date": "Daty",
+      "status": "Sata",
+      "stay": "Fivahiniana",
+      "type": "Karazany",
+      "number": "Laharana",
+      "rate": "Saran’ny alina",
+      "rooms": "Efitrano",
+      "actions": "Asa"
+    }
   },
   "status": {
     "available": "Afaka",
@@ -429,7 +446,7 @@
     "generate": "Hamorona faktiora",
     "generating": "Hamorona…",
     "noInvoice": "Tsy misy faktiora ho an'ity firesevana ity",
-    "noInvoiceHint": "Hamorona faktiora mba handraiketana ny fandoavana.",
+    "noInvoiceHint": "Talohan'ny famoronana faktiora ho azy ity famandrihana ity: amorony mba handraisana ny fandoavana.",
     "billTo": "Faktiora ho an'ny",
     "documentDetail": "Antsipiriany antontan-taratasy",
     "registrationRef": "Firesevana",
@@ -480,9 +497,10 @@
     "confirmCancel": "Eny, averina",
     "draft": "Volavolana",
     "notYetValidated": "(mbola tsy nasiam-pamantarana)",
-    "draftHint": "Volavolana ity antontan-taratasy ity : azo ovaina malalaka, tsy mbola voarakitra ao amin'ny grand livre. Voamarina ho azy amin'ny check-out izy (na aloha kokoa amin'ny « Viser »), ka omena ny laharana farany.",
+    "draftHint": "Faktioran'ny fivahiniana mbola drafitra: manaraka ny famandrihana izy ary eto no raisina ny fandoavana mandritra ny fivahiniana. Hamarinina ho azy izy rehefa check-out, ka homena ny laharany farany.",
     "validate": "Manisy famantarana",
     "validateHint": "Manome ny laharana farany ary mandrakitra ilay antontan-taratasy ao amin'ny grand livre — tsy azo averina.",
+    "validateAfterCheckoutHint": "Hamarinina rehefa check-out ny faktioran'ny fivahiniana. Mandritra izany, eto amin'ity drafitra ity no raisina ny fandoavana.",
     "deleteDraft": "Fafao ny volavolana",
     "deleteDraftHint": "Fafana tanteraka ity volavolana ity. Tsy misy fiantraikany ara-kaonty — tsy mbola nasiana famantarana mihitsy izy.",
     "deleteDraftTitle": "Fafao ity volavolana ity?",
@@ -495,7 +513,6 @@
     "refundOverpayment": "Averina ny vola be loatra naloa ({{amount}})",
     "refundOverpaymentTooMuch": "Tsy afaka mihoatra ny vola be loatra naloa ({{amount}}) ny famerenana.",
     "deposit": "Antoka",
-    "issueDeposit": "Handray antoka",
     "depositExpected": "Antoka andrasana (alina 1)",
     "depositReceived": "Efa voaray",
     "depositRemaining": "Mbola ho raisina",
@@ -506,9 +523,6 @@
     "cancelDepositRate": "Ampahany averina amin'ny mpanjifa (%)",
     "cancelDepositCredited": "Omena ny mpanjifa",
     "cancelDepositRetained": "Tazonina (sarany fanafoanana)",
-    "depositMismatchOver": "Mihoatra {{amount}} amin'ny antoka mbola andrasana ({{remaining}}) ity vola ity. Hamarino alohan'ny hanamafisana.",
-    "depositMismatchUnder": "Latsaka {{amount}} amin'ny antoka mbola andrasana ({{remaining}}) ity vola ity : mbola tsy feno ny antoka.",
-    "depositMismatchAlreadyComplete": "Efa voaray feno ny antoka andrasana ({{expected}}). Hamarino alohan'ny handraisana bebe kokoa.",
     "depositOverReceived": "Mihoatra {{amount}} amin'ny antoka andrasana ny antoka voaray.",
     "depositState_unpaid": "Tsy voaloa",
     "depositState_partial": "Voaloa ampahany",
@@ -544,7 +558,9 @@
     "discountValueFixed": "Vola",
     "discountHint": "Ny isan-jato dia manaraka ho azy ny totalin'ny faktiora ; ny vola raikitra kosa tsy miova. Tsy averina kajiana ny hetra.",
     "discountBadge": "Fihenam-bidy",
-    "logoAlt": "Sary famantarana {{brand}}"
+    "logoAlt": "Sary famantarana {{brand}}",
+    "depositOnDraftHint": "Raisina toy ny fandoavana rehetra ny vola mialoha : « Mandraikitra fandoavana » amin’ny faktioran’ny fivahiniana.",
+    "collectDeposit": "Raiso amin’ny faktiora ny vola mialoha"
   },
   "invoices": {
     "title": "Faktiora",
@@ -574,7 +590,9 @@
     "from": "Manomboka",
     "to": "Hatramin'ny",
     "empty": "Tsy misy fandaniana voasoratra",
-    "manageCategories": "Sokajy"
+    "manageCategories": "Sokajy",
+    "paidFrom": "Nalaina tamin’ny",
+    "approvedBy": "Nankatoavin’i"
   },
   "expenseCategories": {
     "title": "Sokajin'ny fandaniana",
@@ -612,7 +630,11 @@
     "transferFee": "Sarany famindrana",
     "transferFeeHint": "Ampiana ary alaina amin'ny kaonty niaviana — mandray ny totaliny feno ny kaonty nalefana, ny sarany dia lasa fandaniana.",
     "contribution": "Fandraisana anjara",
-    "contributionHint": "Vola avy any ivelan'ny hotely (fandraisan'anjaran'ny tompony...) — mankany amin'ny kaontim-panjaka, tsy vola azo tamin'ny asa."
+    "contributionHint": "Vola avy any ivelan'ny hotely (fandraisan'anjaran'ny tompony...) — mankany amin'ny kaontim-panjaka, tsy vola azo tamin'ny asa.",
+    "entryNumber": "Laharan’ny soratra",
+    "label": "Fanazavana",
+    "inflow": "Miditra",
+    "outflow": "Mivoaka"
   },
   "reports": {
     "title": "Tatitra",
@@ -631,7 +653,8 @@
     "expenses": "Fandaniana",
     "netIncome": "Vokatra madio",
     "outstandingDeposits": "Antoka mbola miandry",
-    "noOutstandingDeposits": "Tsy misy antoka miandry — voatelina ny faktiora farany avokoa ny antoka nasiam-pamantarana rehetra."
+    "noOutstandingDeposits": "Tsy misy antoka miandry — voatelina ny faktiora farany avokoa ny antoka nasiam-pamantarana rehetra.",
+    "advancePending": "Vola mialoha amin'ny fivahiniana (faktiora tsy mbola navoaka)"
   },
   "kpi": {
     "title": "KPI hôtely",
@@ -686,7 +709,12 @@
     "title": "Diarin'ny asa",
     "count": "Asa {{count}}",
     "resourceType": "Loharano",
-    "empty": "Tsy misy asa voarakitra amin'ity vanim-potoana ity"
+    "empty": "Tsy misy asa voarakitra amin'ity vanim-potoana ity",
+    "method": "Hetsika",
+    "path": "Lalana",
+    "user": "Mpampiasa",
+    "role": "Andraikitra",
+    "statusCode": "Kaody"
   },
   "permissions": {
     "title": "Fahazoan-dalana",
@@ -713,7 +741,11 @@
     "systemCore": "Fotorasan'ny rafi-pitantanana",
     "configure": "Mikirakira ny fotodrafitrasan'i Natura Lodge",
     "saveConfiguration": "Tehiry ny fikirana",
-    "syncing": "Mampifanaraka…"
+    "syncing": "Mampifanaraka…",
+    "billing": "Faktiora",
+    "defaultTaxRate": "Tahan'ny TVA mahazatra (%)",
+    "defaultTaxRateHint": "Ampiharina amin'ny faktiora noforonina miaraka amin'ny famandrihana vaovao tsirairay. Azo ovaina isaky ny faktiora avy eo.",
+    "saved": "Voatahiry ny fikirana"
   },
   "queryLoader": {
     "loading": "Miandry…",
@@ -858,7 +890,9 @@
     "sheetAccountPlaceholder": "oh. 034 12 345 67",
     "sheetHolderPlaceholder": "oh. Natura Lodge",
     "sheetWhatsappPlaceholder": "oh. +261 32 37 634 99",
-    "proofMeta": "· {{size}} Ko · {{date}}"
+    "proofMeta": "· {{size}} Ko · {{date}}",
+    "receivedColumn": "Voaray tamin’ny",
+    "deadlineColumn": "Fe-potoana"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "Nouvelle demande du site",
@@ -1004,11 +1038,6 @@
       "movements": "Fivezivezena",
       "counts": "Fanisana"
     },
-    "families": {
-      "equipment": "Fitaovana",
-      "linen_tableware": "Lamba sy fitaovam-pisakafoanana",
-      "consumable": "Entana lany"
-    },
     "toBuy": "Hovidiana",
     "searchPlaceholder": "Hitady entana…",
     "allCategories": "Sokajy rehetra",
@@ -1027,7 +1056,19 @@
       "category": "Sokajy",
       "unit": "Refy",
       "quantity": "Isa",
-      "minStock": "Fetra"
+      "minStock": "Fetra",
+      "item": "Entana",
+      "unitCost": "Vidiny isan-tokony",
+      "value": "Sanda",
+      "actions": "Asa"
+    },
+    "movementColumns": {
+      "date": "Daty",
+      "type": "Karazany",
+      "delta": "Fiovana",
+      "after": "Sisa",
+      "by": "Nataon’i",
+      "details": "Antsipiriany"
     },
     "actions": {
       "categories": "Sokajy",
@@ -1098,7 +1139,6 @@
     "categories": {
       "title": "Sokajin’ny tahiry",
       "name": "Anarana",
-      "family": "Fianakaviana",
       "add": "Hanampy sokajy",
       "empty": "Tsy misy sokajy."
     },
@@ -1159,5 +1199,86 @@
     "minutes": "{{count}} min lasa",
     "hours": "{{count}} ora lasa",
     "days": "{{count}} andro lasa"
+  },
+  "cashClosing": {
+    "title": "Fanakatonana ny vola",
+    "subtitle": "Fanisana hariva, tsy fitoviana ary tatitra isan'andro",
+    "previousDay": "Andro teo aloha",
+    "nextDay": "Andro manaraka",
+    "date": "Daty",
+    "today": "Androany",
+    "reportOfToday": "Vola androany, {{date}}",
+    "reportOf": "Tatitra {{date}}",
+    "noDrawer": "Tsy misy vata vola azo idirana",
+    "opening": "Fanokafana",
+    "totalIn": "Miditra",
+    "totalOut": "Mivoaka",
+    "expected": "Tokony ho ao",
+    "counted": "Nisaina",
+    "difference": "Tsy fitoviana",
+    "blindHint": "Hiseho ny vola tokony ho ao rehefa voatahiry ny fanisana.",
+    "ledgerBalanceNow": "Tsy mbola nakatona · ambiny ankehitriny ao amin'ny boky : {{amount}}",
+    "ledgerBalanceEndOfDay": "Tsy nakatona · ambiny tamin'ny faran'ny andro : {{amount}}",
+    "notClosedYet": "Tsy mbola nakatona",
+    "view": "Hijery",
+    "resume": "Hanohy ny fanakatonana",
+    "close": "Hanakatona ny vata vola",
+    "status": {
+      "none": "Tsy nakatona",
+      "draft": "Eo am-panaovana",
+      "submitted": "Hamarinina",
+      "validated": "Voamarina",
+      "import": "Fampahalalana fotsiny — tsy voasoratra"
+    },
+    "balanced": "Marina",
+    "surplusAmount": "Be loatra {{amount}}",
+    "shortageAmount": "Tsy ampy {{amount}}",
+    "back": "Fanakatonana ny vola",
+    "countedAt": "nisaina ny {{date}} nataon'i {{name}}",
+    "validatedBy": "nohamarinin'i {{name}} ny {{date}}",
+    "importNotice": "Tatitra nalaina tamin'ny resaka Messenger an'ny mpitantana. Ny vola dia ireo voalaza ao amin'ny tatitra : fampahalalana fotsiny ireo ary tsy misy fiantraikany amin'ny kaonty.",
+    "countLabel": "Vola nisaina tao anaty vata",
+    "recountLabel": "Hanitsy ny vola nisaina",
+    "amountPlaceholder": "oh. 125 000",
+    "saveCount": "Hitahiry ny fanisana",
+    "invalidAmount": "Ampidiro vola amin'ny ariary, tsy misy faingo.",
+    "drift": "Nisy fanoratana tamin'ity vanim-potoana ity nampidirina taorian'ny fanamarinana : samy hafa {{amount}} ny vola tokony ho ao.",
+    "adjustmentPosted": "Voasoratra ao amin'ny kaonty ny tsy fitoviana.",
+    "noAdjustment": "Tsy misy tsy fitoviana : tsy nisy fanoratana.",
+    "managerRemark": "Fanamarihan'ny mpitantana",
+    "comment": "Fanamarihana",
+    "commentRequired": "Tsy maintsy misy fanamarihana : hazavao ny tsy fitoviana",
+    "commentOptional": "Fanamarihana (tsy voatery)",
+    "commentPlaceholder": "oh. fandaniana tsy voasoratra, famerenam-bola be loatra…",
+    "submit": "Handefa ny fanakatonana",
+    "validate": "Hanamarina",
+    "requestRecount": "Hangataka fanisana indray",
+    "awaitingValidation": "Lasa ny fanakatonana : miandry fanamarinan'ny tompon'andraikitra.",
+    "anomalies": "Olana hita tamin'ny famakiana ny tatitra",
+    "confirmValidateTitle": "Hanamarina ny fanakatonana ?",
+    "confirmRecountTitle": "Hangataka fanisana indray ?",
+    "confirmValidate": "Hogadraina ny vola.",
+    "confirmValidateWithGap": "Hogadraina ny vola ary hosoratana ao amin'ny kaonty ny tsy fitoviana {{gap}}.",
+    "confirmRecount": "Hofafana ny vola nisaina : tsy maintsy isaina indray ny vata.",
+    "movements": "Fihetsehan'ny vola",
+    "nature": {
+      "PAYMENT_IN": "Fandoavana voaray",
+      "REFUND": "Famerenam-bola",
+      "PAYMENT_VOID": "Fandoavana nofoanana",
+      "EXPENSE": "Fandaniana",
+      "TRANSFER_IN": "Famindrana voaray",
+      "TRANSFER_OUT": "Famindrana nivoaka",
+      "CONTRIBUTION": "Fampidirana renivola",
+      "MANUAL": "Fanoratana tanana",
+      "CASH_ADJUSTMENT": "Tsy fitovian'ny vata",
+      "OTHER": "Hafa"
+    },
+    "declaredLines": "Andalana voalaza ao amin'ny tatitra",
+    "direction": {
+      "RECEIPT": "Vola niditra",
+      "EXPENSE": "Fandaniana",
+      "HANDOVER": "Nafindra tany amin'ny kaonty hafa"
+    },
+    "drawer": "Vata vola"
   }
 }

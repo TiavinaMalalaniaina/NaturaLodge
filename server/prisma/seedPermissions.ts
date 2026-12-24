@@ -38,7 +38,6 @@ const PERMISSIONS: PermissionSeed[] = [
   // ── invoices ──
   { key: 'invoices.view',            domain: 'invoices', description: 'Consulter les factures',                                          roles: ALL_STAFF },
   { key: 'invoices.generate',        domain: 'invoices', description: 'Générer une facture depuis une réservation',                      roles: FRONT_DESK },
-  { key: 'invoices.issue_deposit',   domain: 'invoices', description: 'Créer une facture d\'acompte',                                    roles: FRONT_DESK },
   { key: 'invoices.validate',        domain: 'invoices', description: 'Viser un document (acompte, facture ou avoir) — l\'assigne un numéro et le poste au grand livre', roles: ADMIN_MANAGER },
   { key: 'invoices.update',          domain: 'invoices', description: 'Modifier une facture (notes, échéance, TVA, lignes personnalisées)', roles: ADMIN_MANAGER },
   { key: 'invoices.cancel',          domain: 'invoices', description: 'Annuler une facture',                                             roles: ADMIN_MANAGER },
@@ -91,12 +90,15 @@ const PERMISSIONS: PermissionSeed[] = [
   { key: 'ledger.access_all_accounts', domain: 'ledger', description: 'Voir tous les comptes de trésorerie et transférer sans restriction de compte', roles: ADMIN_MANAGER },
   { key: 'ledger.view_reports',        domain: 'ledger', description: 'Consulter relevés, résumé, bilan, compte de résultat, export CSV', roles: ADMIN_MANAGER },
   { key: 'kpi.manage_target',          domain: 'ledger', description: 'Définir l\'objectif d\'occupation mensuel affiché sur le dashboard KPI', roles: ADMIN_MANAGER },
+  // ── settings ──
+  { key: 'settings.manage',            domain: 'settings', description: 'Modifier les réglages de l\'hôtel (taux de TVA par défaut des factures)', roles: ADMIN_ONLY },
   { key: 'ledger.transfer',            domain: 'ledger', description: 'Effectuer un virement entre comptes de trésorerie',                roles: ADMIN_MANAGER },
   { key: 'ledger.contribute',          domain: 'ledger', description: 'Enregistrer un apport externe (capital propriétaire...)',          roles: ADMIN_MANAGER },
   { key: 'ledger.manage_accounts',     domain: 'ledger', description: 'Créer, modifier un compte du plan comptable et gérer les accès trésorerie', roles: ADMIN_ONLY },
 
   // ── expenses ──
   { key: 'expenses.view',   domain: 'expenses', description: 'Consulter les dépenses',                                                   roles: ALL_STAFF },
+  { key: 'expenses.view_all_accounts', domain: 'expenses', description: 'Voir les dépenses payées depuis toutes les trésoreries, y compris celles qui ne sont pas visibles pour le rôle', roles: ADMIN_MANAGER },
   { key: 'expenses.create', domain: 'expenses', description: 'Enregistrer une dépense',                                                  roles: ADMIN_MANAGER },
   { key: 'expenses.manage_categories', domain: 'expenses', description: 'Créer, modifier ou désactiver une catégorie de dépense',        roles: ADMIN_ONLY },
 
@@ -110,6 +112,12 @@ const PERMISSIONS: PermissionSeed[] = [
   // (migration 20261120110000_inventory_counts)
   { key: 'inventory.count',          domain: 'inventory', description: 'Saisir des quantités comptées dans un inventaire en cours',               roles: ALL_STAFF },
   { key: 'inventory.validate_count', domain: 'inventory', description: 'Ouvrir, valider ou annuler un inventaire',                                  roles: ADMIN_MANAGER },
+
+  // ── cash (clôtures de caisse, docs/conception/CAISSES.md) ──
+  { key: 'cash.count',                      domain: 'cash', description: 'Ouvrir, compter et soumettre la clôture d\'une caisse visible',              roles: FRONT_DESK },
+  { key: 'cash.view_expected_before_count', domain: 'cash', description: 'Voir le solde théorique avant d\'avoir compté (lève le comptage à l\'aveugle)', roles: ADMIN_MANAGER },
+  { key: 'cash.validate',                   domain: 'cash', description: 'Valider une clôture de caisse ou demander un recomptage',                  roles: ADMIN_MANAGER },
+  { key: 'cash.view_reports',               domain: 'cash', description: 'Consulter le rapport journalier des caisses et l\'historique importé',     roles: ADMIN_MANAGER },
 
   // ── audit ──
   { key: 'auditLogs.view', domain: 'auditLogs', description: 'Consulter le journal d\'audit',                                            roles: ADMIN_ONLY },

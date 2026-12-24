@@ -37,7 +37,7 @@ export async function updateCategory(id: string, data: UpdateInventoryCategoryIn
 // ─── Articles ────────────────────────────────────────────────────
 
 const itemInclude = {
-  category: { select: { id: true, name: true, family: true } },
+  category: { select: { id: true, name: true } },
   variants: { orderBy: { name: 'asc' } },
 } satisfies Prisma.InventoryItemInclude;
 
@@ -104,7 +104,6 @@ export async function listItems(params: InventoryItemListParams, canSeeValue: bo
       parentId: null,
       ...(includeInactive ? {} : { isActive: true }),
       ...(params.categoryId ? { categoryId: params.categoryId } : {}),
-      ...(params.family ? { category: { family: params.family } } : {}),
       ...(search ? {
         OR: [
           { name: { contains: search, mode: 'insensitive' } },
@@ -118,6 +117,26 @@ export async function listItems(params: InventoryItemListParams, canSeeValue: bo
 
   const items = rows.map(r => presentItem(r, canSeeValue, includeInactive));
   return params.belowMin ? items.filter(i => i.isBelowMin || i.hasVariantBelowMin) : items;
+}
+
+// Le filtre « à acheter » dépend des quantités des variantes, calculées à la lecture : la page est
+// découpée après filtrage, et les totaux portent sur toute la sélection, pas sur la page.
+export async function listItemsPage(params: InventoryItemListParams & { page: number }, canSeeValue: boolean) {
+  const items = await listItems(params, canSeeValue);
+  const limit = params.limit ?? 20;
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / limit));
+  const page = Math.min(params.page, totalPages);
+
+  return {
+    data: items.slice((page - 1) * limit, page * limit),
+    meta: {
+      total, page, limit, totalPages,
+      hasNextPage: page < totalPages,
+      hasPrevPage: page > 1,
+      totalValue:  canSeeValue ? items.reduce((sum, i) => sum + (i.value ?? 0), 0) : null,
+    },
+  };
 }
 
 // Fiche d'un article : pour une variante, renvoie son parent (la fiche est toujours celle du parent).

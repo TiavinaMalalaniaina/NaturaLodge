@@ -6,6 +6,7 @@ export const LOCK_KEYS = {
   journalEntryNumber: 7_301_002,
   inventoryCatalog:   7_301_003,
   inventoryCount:     7_301_004,
+  cashClosing:        7_301_005,
 } as const;
 
 // Les numéros de séquence (factures, écritures) sont calculés à partir des lignes existantes : sans

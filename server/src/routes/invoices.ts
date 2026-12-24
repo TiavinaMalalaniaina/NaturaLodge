@@ -4,7 +4,7 @@ import { can } from '../middleware/can';
 import { asyncHandler } from '../middleware/asyncHandler';
 import {
   invoiceListQuerySchema, generateInvoiceSchema, updateInvoiceSchema, paymentSchema,
-  createDepositSchema, cancelInvoiceSchema,
+  cancelInvoiceSchema,
   invoiceItemSchema, updateInvoiceItemSchema, invoiceDiscountSchema,
 } from '../validation/invoice.schema';
 import * as invoiceService from '../services/invoice.service';
@@ -47,14 +47,6 @@ invoicesRouter.post('/generate', can('invoices.generate'), asyncHandler(async (r
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
   const { invoice, created } = await invoiceService.generate(parsed.data, req.user!.id);
   res.status(created ? 201 : 200).json(invoice);
-}));
-
-// POST /invoices/deposit  ──  encaisser un acompte : facture d'acompte émise (numérotée, postée)
-// et paiement enregistré en un seul geste
-invoicesRouter.post('/deposit', can('invoices.issue_deposit'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
-  const parsed = createDepositSchema.safeParse(req.body);
-  if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-  res.status(201).json(await invoiceService.receiveDeposit(parsed.data, req.user!.id, req.user!.role));
 }));
 
 // POST /invoices/:id/validate  ──  viser un brouillon (numéro assigné, posté au grand livre, figé)

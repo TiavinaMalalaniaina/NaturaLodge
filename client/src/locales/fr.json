@@ -21,7 +21,8 @@
     "auditLog": "Journal d'audit",
     "permissions": "Permissions",
     "treasuryAccess": "Accès trésorerie",
-    "inventory": "Inventaire"
+    "inventory": "Inventaire",
+    "cashClosings": "Clôtures de caisse"
   },
   "topbar": {
     "searchPlaceholder": "Chercher un client, une chambre…",
@@ -78,7 +79,23 @@
     "ariary": " Ar",
     "nights_one": "{{count}} nuit",
     "nights_other": "{{count}} nuits",
-    "summary": "Résumé"
+    "summary": "Résumé",
+    "viewMode": {
+      "label": "Affichage",
+      "list": "Liste",
+      "table": "Tableau"
+    },
+    "columns": {
+      "guest": "Client",
+      "date": "Date",
+      "status": "Statut",
+      "stay": "Séjour",
+      "type": "Type",
+      "number": "N°",
+      "rate": "Tarif / nuit",
+      "rooms": "Chambres",
+      "actions": "Actions"
+    }
   },
   "status": {
     "available": "Disponible",
@@ -429,7 +446,7 @@
     "generate": "Générer la facture",
     "generating": "Génération…",
     "noInvoice": "Aucune facture pour cette réservation",
-    "noInvoiceHint": "Générez une facture pour enregistrer les paiements.",
+    "noInvoiceHint": "Cette réservation est antérieure à la création automatique des factures : générez-la pour enregistrer les paiements.",
     "billTo": "Facturer à",
     "documentDetail": "Détails du document",
     "registrationRef": "Réservation",
@@ -480,9 +497,10 @@
     "confirmCancel": "Oui, remboursé",
     "draft": "Brouillon",
     "notYetValidated": "(non visée)",
-    "draftHint": "Ce document est un brouillon : librement modifiable, il n'apparaît pas encore au grand livre. Il est visé automatiquement au check-out (ou plus tôt avec « Viser »), ce qui lui attribue son numéro définitif.",
+    "draftHint": "Facture du séjour en brouillon : elle suit la réservation et c'est ici que s'encaissent les paiements pendant le séjour. Elle est visée automatiquement au check-out, ce qui lui attribue son numéro définitif.",
     "validate": "Viser",
     "validateHint": "Assigne le numéro définitif et poste le document au grand livre — irréversible.",
+    "validateAfterCheckoutHint": "La facture du séjour est visée au check-out. D'ici là, les paiements s'encaissent sur ce brouillon.",
     "deleteDraft": "Supprimer le brouillon",
     "deleteDraftHint": "Supprime définitivement ce brouillon. Aucun impact comptable — il n'a jamais été visé.",
     "deleteDraftTitle": "Supprimer ce brouillon ?",
@@ -495,7 +513,6 @@
     "refundOverpayment": "Rembourser le trop-perçu ({{amount}})",
     "refundOverpaymentTooMuch": "Le remboursement ne peut pas dépasser le trop-perçu ({{amount}}).",
     "deposit": "Acompte",
-    "issueDeposit": "Encaisser un acompte",
     "depositExpected": "Acompte attendu (1 nuit)",
     "depositReceived": "Déjà reçu",
     "depositRemaining": "Reste à encaisser",
@@ -506,9 +523,6 @@
     "cancelDepositRate": "Part rendue au client (%)",
     "cancelDepositCredited": "Crédité au client",
     "cancelDepositRetained": "Retenu (frais d'annulation)",
-    "depositMismatchOver": "Ce montant dépasse de {{amount}} l'acompte restant attendu ({{remaining}}). Vérifiez avant de confirmer.",
-    "depositMismatchUnder": "Ce montant est inférieur de {{amount}} à l'acompte restant attendu ({{remaining}}) : l'acompte restera partiel.",
-    "depositMismatchAlreadyComplete": "L'acompte attendu ({{expected}}) est déjà entièrement reçu. Vérifiez avant d'encaisser davantage.",
     "depositOverReceived": "Acompte reçu supérieur de {{amount}} à l'acompte attendu.",
     "depositState_unpaid": "Non payé",
     "depositState_partial": "Partiellement payé",
@@ -544,7 +558,9 @@
     "discountValueFixed": "Montant",
     "discountHint": "Un pourcentage suit automatiquement le montant de la facture ; un montant fixe reste inchangé. La TVA n'est pas recalculée.",
     "discountBadge": "Remise",
-    "logoAlt": "Logo {{brand}}"
+    "logoAlt": "Logo {{brand}}",
+    "depositOnDraftHint": "L’acompte s’encaisse comme tout paiement : « Enregistrer un paiement » sur la facture du séjour.",
+    "collectDeposit": "Encaisser l’acompte sur la facture"
   },
   "invoices": {
     "title": "Factures",
@@ -574,7 +590,9 @@
     "from": "Du",
     "to": "Au",
     "empty": "Aucune dépense enregistrée",
-    "manageCategories": "Catégories"
+    "manageCategories": "Catégories",
+    "paidFrom": "Payé depuis",
+    "approvedBy": "Validé par"
   },
   "expenseCategories": {
     "title": "Catégories de dépense",
@@ -612,7 +630,11 @@
     "transferFee": "Frais de transfert",
     "transferFeeHint": "Ajoutés au montant prélevé sur le compte source — le compte destination reçoit le montant plein, les frais partent en charge.",
     "contribution": "Apport",
-    "contributionHint": "Argent injecté depuis l'extérieur de l'hôtel (apport du propriétaire...) — crédité au compte de capital, pas un revenu d'exploitation."
+    "contributionHint": "Argent injecté depuis l'extérieur de l'hôtel (apport du propriétaire...) — crédité au compte de capital, pas un revenu d'exploitation.",
+    "entryNumber": "N° d’écriture",
+    "label": "Libellé",
+    "inflow": "Entrée",
+    "outflow": "Sortie"
   },
   "reports": {
     "title": "Rapports",
@@ -631,7 +653,8 @@
     "expenses": "Charges",
     "netIncome": "Résultat net",
     "outstandingDeposits": "Acomptes en cours",
-    "noOutstandingDeposits": "Aucun acompte en attente — tous les acomptes visés ont été absorbés par leur facture définitive."
+    "noOutstandingDeposits": "Aucun acompte en attente — tous les acomptes visés ont été absorbés par leur facture définitive.",
+    "advancePending": "Avance sur séjour (facture non émise)"
   },
   "kpi": {
     "title": "KPI hôteliers",
@@ -686,7 +709,12 @@
     "title": "Journal d'audit",
     "count": "{{count}} action(s)",
     "resourceType": "Ressource",
-    "empty": "Aucune action enregistrée sur cette période"
+    "empty": "Aucune action enregistrée sur cette période",
+    "method": "Action",
+    "path": "Chemin",
+    "user": "Utilisateur",
+    "role": "Rôle",
+    "statusCode": "Code"
   },
   "permissions": {
     "title": "Permissions",
@@ -713,7 +741,11 @@
     "systemCore": "Cœur du système",
     "configure": "Configurer l'infrastructure Natura Lodge",
     "saveConfiguration": "Enregistrer la configuration",
-    "syncing": "Synchronisation…"
+    "syncing": "Synchronisation…",
+    "billing": "Facturation",
+    "defaultTaxRate": "Taux de TVA par défaut (%)",
+    "defaultTaxRateHint": "Appliqué à la facture créée avec chaque nouvelle réservation. Ajustable ensuite facture par facture.",
+    "saved": "Réglages enregistrés"
   },
   "queryLoader": {
     "loading": "Chargement…",
@@ -858,7 +890,9 @@
     "sheetAccountPlaceholder": "ex. 034 12 345 67",
     "sheetHolderPlaceholder": "ex. Natura Lodge",
     "sheetWhatsappPlaceholder": "ex. +261 32 37 634 99",
-    "proofMeta": "· {{size}} Ko · {{date}}"
+    "proofMeta": "· {{size}} Ko · {{date}}",
+    "receivedColumn": "Reçue le",
+    "deadlineColumn": "Échéance"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "Nouvelle demande du site",
@@ -1004,11 +1038,6 @@
       "movements": "Mouvements",
       "counts": "Inventaires"
     },
-    "families": {
-      "equipment": "Équipements",
-      "linen_tableware": "Linge et vaisselle",
-      "consumable": "Consommables"
-    },
     "toBuy": "À racheter",
     "searchPlaceholder": "Rechercher un article…",
     "allCategories": "Toutes les catégories",
@@ -1027,7 +1056,19 @@
       "category": "Catégorie",
       "unit": "Unité",
       "quantity": "Quantité",
-      "minStock": "Seuil"
+      "minStock": "Seuil",
+      "item": "Article",
+      "unitCost": "Coût unitaire",
+      "value": "Valeur",
+      "actions": "Actions"
+    },
+    "movementColumns": {
+      "date": "Date",
+      "type": "Type",
+      "delta": "Variation",
+      "after": "Reste",
+      "by": "Par",
+      "details": "Détail"
     },
     "actions": {
       "categories": "Catégories",
@@ -1098,7 +1139,6 @@
     "categories": {
       "title": "Catégories d’inventaire",
       "name": "Nom",
-      "family": "Famille",
       "add": "Ajouter la catégorie",
       "empty": "Aucune catégorie."
     },
@@ -1159,5 +1199,86 @@
     "minutes": "il y a {{count}} min",
     "hours": "il y a {{count}} h",
     "days": "il y a {{count}} j"
+  },
+  "cashClosing": {
+    "title": "Clôtures de caisse",
+    "subtitle": "Comptage du soir, écarts et rapport journalier",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "date": "Date",
+    "today": "Aujourd'hui",
+    "reportOfToday": "Caisses d'aujourd'hui, {{date}}",
+    "reportOf": "Rapport du {{date}}",
+    "noDrawer": "Aucune caisse d'espèces accessible",
+    "opening": "Ouverture",
+    "totalIn": "Entrées",
+    "totalOut": "Sorties",
+    "expected": "Théorique",
+    "counted": "Compté",
+    "difference": "Écart",
+    "blindHint": "Le montant attendu s'affiche une fois le comptage enregistré.",
+    "ledgerBalanceNow": "Non clôturée · solde actuel du grand livre : {{amount}}",
+    "ledgerBalanceEndOfDay": "Non clôturée · solde du grand livre en fin de journée : {{amount}}",
+    "notClosedYet": "Pas encore clôturée",
+    "view": "Voir",
+    "resume": "Reprendre la clôture",
+    "close": "Clôturer la caisse",
+    "status": {
+      "none": "Non clôturée",
+      "draft": "En cours",
+      "submitted": "À valider",
+      "validated": "Validée",
+      "import": "Indicatif — non comptabilisé"
+    },
+    "balanced": "Juste",
+    "surplusAmount": "Excédent {{amount}}",
+    "shortageAmount": "Manquant {{amount}}",
+    "back": "Clôtures de caisse",
+    "countedAt": "comptée le {{date}} par {{name}}",
+    "validatedBy": "validée le {{date}} par {{name}}",
+    "importNotice": "Rapport repris de la conversation Messenger de la gérance. Les montants sont ceux déclarés dans le rapport : ils sont indicatifs et n'ont aucun effet sur la comptabilité.",
+    "countLabel": "Montant compté dans la caisse",
+    "recountLabel": "Corriger le montant compté",
+    "amountPlaceholder": "ex. 125 000",
+    "saveCount": "Enregistrer le comptage",
+    "invalidAmount": "Saisissez un montant en ariary, sans décimales.",
+    "drift": "Une écriture datée dans cette période a été ajoutée après la validation : le théorique recalculé diffère de {{amount}}.",
+    "adjustmentPosted": "L'écart a été passé en comptabilité (écarts de caisse).",
+    "noAdjustment": "Aucun écart : aucune écriture passée.",
+    "managerRemark": "Remarque de la gérance",
+    "comment": "Commentaire",
+    "commentRequired": "Commentaire obligatoire : expliquez l'écart",
+    "commentOptional": "Commentaire (facultatif)",
+    "commentPlaceholder": "ex. dépense non saisie, monnaie rendue en trop…",
+    "submit": "Soumettre la clôture",
+    "validate": "Valider la clôture",
+    "requestRecount": "Demander un recomptage",
+    "awaitingValidation": "Clôture soumise : en attente de validation par un responsable.",
+    "anomalies": "Anomalies relevées à la lecture du rapport",
+    "confirmValidateTitle": "Valider la clôture ?",
+    "confirmRecountTitle": "Demander un recomptage ?",
+    "confirmValidate": "Les montants seront figés.",
+    "confirmValidateWithGap": "Les montants seront figés et l'écart de {{gap}} sera passé en comptabilité.",
+    "confirmRecount": "Le montant compté sera effacé : la caisse devra être recomptée.",
+    "movements": "Mouvements de la période",
+    "nature": {
+      "PAYMENT_IN": "Encaissements",
+      "REFUND": "Remboursements",
+      "PAYMENT_VOID": "Paiements annulés",
+      "EXPENSE": "Dépenses",
+      "TRANSFER_IN": "Virements reçus",
+      "TRANSFER_OUT": "Virements sortants",
+      "CONTRIBUTION": "Apports",
+      "MANUAL": "Écritures manuelles",
+      "CASH_ADJUSTMENT": "Écarts de caisse",
+      "OTHER": "Autres"
+    },
+    "declaredLines": "Lignes déclarées dans le rapport",
+    "direction": {
+      "RECEIPT": "Recette",
+      "EXPENSE": "Dépense",
+      "HANDOVER": "Remise vers un autre compte"
+    },
+    "drawer": "Caisse"
   }
 }

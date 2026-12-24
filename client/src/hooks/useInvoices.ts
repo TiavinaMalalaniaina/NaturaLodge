@@ -2,12 +2,13 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchInvoiceByBooking, fetchInvoice, fetchInvoices, fetchOutstandingDeposits, fetchDepositStatus,
   generateInvoice, recordPayment, voidPayment, updateInvoice, deleteDraftInvoice,
-  createDeposit, validateInvoice, cancelInvoice,
+  validateInvoice, cancelInvoice,
   refundOverpayment,
   addInvoiceItem, updateInvoiceItem, deleteInvoiceItem, addInvoiceDiscount,
-  PaymentPayload, CreateDepositPayload, InvoiceItemPayload, DiscountPayload,
+  PaymentPayload, InvoiceItemPayload, DiscountPayload,
 } from '../api/invoices';
 import { CASH_ACCOUNTS_KEY } from './useLedger';
+import { BOOKINGS_KEY } from './useBookings';
 
 export const INVOICES_KEY = ['invoices'] as const;
 
@@ -42,10 +43,12 @@ export function useGenerateInvoice() {
 // La clé ['invoices','booking',<bookingId>] (useInvoiceByBooking) ne contient QUE la facture
 // STANDARD de la réservation. Un mutation sur un acompte ou un avoir ne doit jamais l'y écrire —
 // sinon /invoices/:bookingId affiche l'acompte au lieu du formulaire de génération.
+// Le statut de paiement d'une réservation (et le bouton Check-out qui en dépend) suit sa facture.
 function writeInvoiceCaches(qc: ReturnType<typeof useQueryClient>, inv: Awaited<ReturnType<typeof recordPayment>>) {
   qc.setQueryData([...INVOICES_KEY, inv.id], inv);
   if (inv.kind === 'standard') qc.setQueryData([...INVOICES_KEY, 'booking', inv.bookingId], inv);
   qc.invalidateQueries({ queryKey: INVOICES_KEY });
+  qc.invalidateQueries({ queryKey: BOOKINGS_KEY });
 }
 
 export function useRecordPayment() {
@@ -93,6 +96,7 @@ function invoiceItemMutationCallbacks(qc: ReturnType<typeof useQueryClient>) {
       qc.setQueryData([...INVOICES_KEY, 'booking', inv.bookingId], inv);
       qc.setQueryData([...INVOICES_KEY, inv.id], inv);
       qc.invalidateQueries({ queryKey: INVOICES_KEY });
+      qc.invalidateQueries({ queryKey: BOOKINGS_KEY });
     },
   };
 }
@@ -179,14 +183,6 @@ export function useRefundOverpayment() {
       writeInvoiceCaches(qc, inv);
       qc.invalidateQueries({ queryKey: CASH_ACCOUNTS_KEY });
     },
-  });
-}
-
-export function useCreateDeposit() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (payload: CreateDepositPayload) => createDeposit(payload),
-    onSuccess: () => qc.invalidateQueries({ queryKey: INVOICES_KEY }),
   });
 }
 

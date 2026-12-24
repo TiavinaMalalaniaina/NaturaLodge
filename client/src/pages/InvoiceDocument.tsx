@@ -69,6 +69,7 @@ export const InvoiceDocument: React.FC = () => {
   if (isError || !invoice) return <PageError />;
 
   const isDraft = !invoice.validatedAt;
+  const awaitingCheckout = isDraft && invoice.kind === 'standard' && !invoice.booking.checkedOut;
   const isRefundDoc = invoice.kind === 'credit_note';
   const balance = invoiceBalance(invoice);
   const totalPaid = balance.paid;
@@ -234,8 +235,9 @@ export const InvoiceDocument: React.FC = () => {
           {isDraft && canValidate && invoice.kind !== 'deposit' && (
             <button
               onClick={handleValidate}
-              disabled={validateInvoice.isPending}
-              className="p-3 border border-primary/30 rounded-xl hover:bg-primary/5 text-primary transition-all flex items-center gap-2 bg-white disabled:opacity-50"
+              disabled={validateInvoice.isPending || awaitingCheckout}
+              className="p-3 border border-primary/30 rounded-xl hover:bg-primary/5 text-primary transition-all flex items-center gap-2 bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+              title={awaitingCheckout ? t('invoice.validateAfterCheckoutHint') : undefined}
             >
               <ShieldCheck className="w-4 h-4" />
               <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:block">

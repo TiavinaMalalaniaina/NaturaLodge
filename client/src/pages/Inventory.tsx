@@ -1,12 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Package, Plus, Settings2, ChevronRight, Pencil, Layers, History, ClipboardList, PackagePlus, Search, X } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { useDebounce } from '../hooks/useDebounce';
-import { useInventoryItems, useInventoryCategories, useInventoryMovements } from '../hooks/useInventory';
-import { INVENTORY_FAMILIES, InventoryFamily, InventoryItem, InventoryMovementType, InventoryVariant } from '../api/inventory';
+import { useInventoryItemsPage, useInventoryCategories, useInventoryMovements } from '../hooks/useInventory';
+import { InventoryItem, InventoryMovementType, InventoryVariant } from '../api/inventory';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { formatCurrency, formatDateTime } from '../lib/format';
 import { InventoryCategoryManagerModal } from '../components/inventory/InventoryCategoryManagerModal';
@@ -14,15 +14,33 @@ import { InventoryItemModal, InventoryItemEditTarget } from '../components/inven
 import { InventoryVariantsModal } from '../components/inventory/InventoryVariantsModal';
 import { InventoryMovementModal } from '../components/inventory/InventoryMovementModal';
 import { InventoryCountsTab } from '../components/inventory/InventoryCountsTab';
+import { TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type Tab = 'items' | 'movements' | 'counts';
 const TABS: Tab[] = ['items', 'movements', 'counts'];
 const MOVEMENT_TYPES: InventoryMovementType[] = ['initial', 'purchase', 'consumption', 'breakage', 'loss', 'disposal', 'adjustment', 'reclassification'];
 
 const CHIP = 'px-4 py-2 rounded-xl text-[10px] font-bold uppercase tracking-widest border transition-all';
-const CHIP_ON = 'bg-primary text-white border-primary shadow-sm';
 const CHIP_OFF = 'bg-white text-on-surface-variant border-stone-200 hover:border-primary/30';
 const ICON_BUTTON = 'p-2 rounded-lg text-on-surface-variant/60 hover:text-primary hover:bg-stone-50 transition-colors';
+const PAGER_BUTTON = 'px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors';
+const ITEMS_PER_PAGE = 20;
+
+interface PageMeta { page: number; totalPages: number; hasNextPage: boolean; hasPrevPage: boolean }
+
+const Pager: React.FC<{ meta: PageMeta; onChange: (page: number) => void }> = ({ meta, onChange }) => {
+  const { t } = useTranslation();
+  if (meta.totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-center gap-3">
+      <button disabled={!meta.hasPrevPage} onClick={() => onChange(meta.page - 1)} className={PAGER_BUTTON}>{t('common.prev')}</button>
+      <span className="text-[10px] font-bold text-on-surface-variant/50">
+        {t('common.page')} {meta.page} {t('common.of')} {meta.totalPages}
+      </span>
+      <button disabled={!meta.hasNextPage} onClick={() => onChange(meta.page + 1)} className={PAGER_BUTTON}>{t('common.next')}</button>
+    </div>
+  );
+};
 
 export const Inventory: React.FC = () => {
   const { t } = useTranslation();
@@ -37,18 +55,21 @@ export const Inventory: React.FC = () => {
   const visibleTabs = TABS.filter(key => key !== 'counts' || can('inventory.count'));
 
   // Filtres des articles
-  const [family, setFamily]                 = useState<InventoryFamily | 'all'>('all');
   const [categoryId, setCategoryId]         = useState('');
   const [search, setSearch]                 = useState('');
   const [toBuy, setToBuy]                   = useState(false);
   const [includeInactive, setIncludeInactive] = useState(false);
   const [expanded, setExpanded]             = useState<Set<string>>(new Set());
+  const [itemsPage, setItemsPage]           = useState(1);
+  const [itemsView, setItemsView]           = useStoredView('inventory.itemsView');
   const debouncedSearch = useDebounce(search);
+  useEffect(() => { setItemsPage(1); }, [categoryId, debouncedSearch, toBuy, includeInactive]);
 
   // Filtres du journal
   const [movementItem, setMovementItem] = useState<{ id: string; name: string } | null>(null);
   const [movementType, setMovementType] = useState<InventoryMovementType | ''>('');
   const [page, setPage]                 = useState(1);
+  const [movementsView, setMovementsView] = useStoredView('inventory.movementsView');
 
   // Fenêtres
   const [categoriesOpen, setCategoriesOpen] = useState(false);
@@ -57,12 +78,13 @@ export const Inventory: React.FC = () => {
   const [movementModal, setMovementModal]   = useState<{ open: boolean; mode: 'report' | 'receive'; itemId: string | null }>({ open: false, mode: 'report', itemId: null });
 
   const { data: categories = [] } = useInventoryCategories();
-  const itemsQuery = useInventoryItems({
-    family:     family === 'all' ? undefined : family,
+  const itemsQuery = useInventoryItemsPage({
     categoryId: categoryId || undefined,
     search:     debouncedSearch.trim() || undefined,
     belowMin:   toBuy,
     includeInactive,
+    page:       itemsPage,
+    limit:      ITEMS_PER_PAGE,
   });
   const movementsQuery = useInventoryMovements(
     { page, limit: 30, itemId: movementItem?.id, type: movementType || undefined },
@@ -72,8 +94,8 @@ export const Inventory: React.FC = () => {
   if (itemsQuery.isLoading) return <PageLoader />;
   if (itemsQuery.isError)   return <PageError />;
 
-  const items = itemsQuery.data ?? [];
-  const totalValue = items.reduce((sum, i) => sum + (i.value ?? 0), 0);
+  const items = itemsQuery.data?.data ?? [];
+  const itemsMeta = itemsQuery.data?.meta;
   const isExpanded = (id: string) => toBuy || expanded.has(id);
   const toggle = (id: string) => setExpanded(s => { const next = new Set(s); if (next.has(id)) next.delete(id); else next.add(id); return next; });
 
@@ -102,6 +124,54 @@ export const Inventory: React.FC = () => {
     </div>
   );
 
+  const toggleButton = (item: InventoryItem) => item.hasVariants ? (
+    <button onClick={() => toggle(item.id)} aria-expanded={isExpanded(item.id)}
+      aria-label={t('inventory.actions.toggleVariants', { name: item.name })} className={ICON_BUTTON}>
+      <ChevronRight className={cn('w-4 h-4 transition-transform', isExpanded(item.id) && 'rotate-90')} />
+    </button>
+  ) : <span className="w-8 shrink-0 inline-block" />;
+
+  const itemActions = (item: InventoryItem) => (
+    <div className="flex items-center justify-end shrink-0">
+      {canReport && !item.hasVariants && item.isActive && (
+        <button onClick={() => openReport(item.id)} aria-label={t('inventory.actions.reportFor', { name: item.name })} className={ICON_BUTTON}>
+          <ClipboardList className="w-4 h-4" />
+        </button>
+      )}
+      {canManage && item.isActive && (
+        <button onClick={() => setVariantsFor(item)} aria-label={t('inventory.actions.addVariantsFor', { name: item.name })} className={ICON_BUTTON}>
+          <Layers className="w-4 h-4" />
+        </button>
+      )}
+      {canManage && (
+        <button onClick={() => editItem(item)} aria-label={t('inventory.actions.editFor', { name: item.name })} className={ICON_BUTTON}>
+          <Pencil className="w-4 h-4" />
+        </button>
+      )}
+      <button onClick={() => openHistory(item.id, item.name)} aria-label={t('inventory.actions.historyFor', { name: item.name })} className={ICON_BUTTON}>
+        <History className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
+  const variantActions = (item: InventoryItem, v: InventoryVariant) => (
+    <div className="flex items-center justify-end shrink-0">
+      {canReport && v.isActive && (
+        <button onClick={() => openReport(v.id)} aria-label={t('inventory.actions.reportFor', { name: v.displayName })} className={ICON_BUTTON}>
+          <ClipboardList className="w-4 h-4" />
+        </button>
+      )}
+      {canManage && (
+        <button onClick={() => editVariant(item, v)} aria-label={t('inventory.actions.editFor', { name: v.displayName })} className={ICON_BUTTON}>
+          <Pencil className="w-4 h-4" />
+        </button>
+      )}
+      <button onClick={() => openHistory(v.id, v.displayName)} aria-label={t('inventory.actions.historyFor', { name: v.displayName })} className={ICON_BUTTON}>
+        <History className="w-4 h-4" />
+      </button>
+    </div>
+  );
+
   return (
     <div className="space-y-8 pb-24 sm:pb-0">
 
@@ -110,8 +180,8 @@ export const Inventory: React.FC = () => {
         <div>
           <h2 className="font-display italic text-3xl md:text-4xl text-primary leading-none">{t('inventory.title')}</h2>
           <p className="text-[10px] text-on-surface-variant/50 font-bold uppercase tracking-[0.2em] mt-2">
-            {t('inventory.count', { count: items.length })}
-            {canSeeValue && <> · {t('inventory.totalValue', { value: formatCurrency(totalValue) })}</>}
+            {t('inventory.count', { count: itemsMeta?.total ?? 0 })}
+            {canSeeValue && itemsMeta?.totalValue != null && <> · {t('inventory.totalValue', { value: formatCurrency(itemsMeta.totalValue) })}</>}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -158,10 +228,6 @@ export const Inventory: React.FC = () => {
           {/* ── Filtres ── */}
           <div className="space-y-4">
             <div className="flex gap-2 flex-wrap">
-              <button onClick={() => setFamily('all')} className={cn(CHIP, family === 'all' ? CHIP_ON : CHIP_OFF)}>{t('common.all')}</button>
-              {INVENTORY_FAMILIES.map(f => (
-                <button key={f} onClick={() => setFamily(f)} className={cn(CHIP, family === f ? CHIP_ON : CHIP_OFF)}>{t(`inventory.families.${f}`)}</button>
-              ))}
               <button onClick={() => setToBuy(v => !v)} aria-pressed={toBuy}
                 className={cn(CHIP, toBuy ? 'bg-amber-600 text-white border-amber-600' : CHIP_OFF)}>
                 {t('inventory.toBuy')}
@@ -185,6 +251,7 @@ export const Inventory: React.FC = () => {
                   {t('inventory.showInactive')}
                 </label>
               )}
+              <ViewToggle value={itemsView} onChange={setItemsView} className="ml-auto" />
             </div>
           </div>
 
@@ -193,20 +260,15 @@ export const Inventory: React.FC = () => {
             <div className="bg-white rounded-3xl border border-stone-200 p-16 text-center">
               <Package className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
               <p className="text-sm font-medium text-on-surface-variant/50">
-                {search || toBuy || family !== 'all' || categoryId ? t('inventory.emptyFiltered') : t('inventory.empty')}
+                {search || toBuy || categoryId ? t('inventory.emptyFiltered') : t('inventory.empty')}
               </p>
             </div>
-          ) : (
+          ) : itemsView === 'list' ? (
             <ul className="space-y-3">
               {items.map(item => (
                 <li key={item.id} className={cn('bg-white rounded-2xl border border-stone-200 overflow-hidden', !item.isActive && 'opacity-60')}>
                   <div className="p-4 sm:p-5 flex items-center gap-3">
-                    {item.hasVariants ? (
-                      <button onClick={() => toggle(item.id)} aria-expanded={isExpanded(item.id)}
-                        aria-label={t('inventory.actions.toggleVariants', { name: item.name })} className={ICON_BUTTON}>
-                        <ChevronRight className={cn('w-4 h-4 transition-transform', isExpanded(item.id) && 'rotate-90')} />
-                      </button>
-                    ) : <span className="w-8 shrink-0" />}
+                    {toggleButton(item)}
 
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2 flex-wrap">
@@ -222,26 +284,7 @@ export const Inventory: React.FC = () => {
 
                     {quantityCell(item.quantity, item.unit, item.minStock)}
 
-                    <div className="flex items-center shrink-0">
-                      {canReport && !item.hasVariants && item.isActive && (
-                        <button onClick={() => openReport(item.id)} aria-label={t('inventory.actions.reportFor', { name: item.name })} className={ICON_BUTTON}>
-                          <ClipboardList className="w-4 h-4" />
-                        </button>
-                      )}
-                      {canManage && item.isActive && (
-                        <button onClick={() => setVariantsFor(item)} aria-label={t('inventory.actions.addVariantsFor', { name: item.name })} className={ICON_BUTTON}>
-                          <Layers className="w-4 h-4" />
-                        </button>
-                      )}
-                      {canManage && (
-                        <button onClick={() => editItem(item)} aria-label={t('inventory.actions.editFor', { name: item.name })} className={ICON_BUTTON}>
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                      )}
-                      <button onClick={() => openHistory(item.id, item.name)} aria-label={t('inventory.actions.historyFor', { name: item.name })} className={ICON_BUTTON}>
-                        <History className="w-4 h-4" />
-                      </button>
-                    </div>
+                    {itemActions(item)}
                   </div>
 
                   {item.hasVariants && isExpanded(item.id) && (
@@ -253,21 +296,7 @@ export const Inventory: React.FC = () => {
                             {badges(v.isBelowMin, v.isActive)}
                           </div>
                           {quantityCell(v.quantity, item.unit, v.minStock)}
-                          <div className="flex items-center shrink-0">
-                            {canReport && v.isActive && (
-                              <button onClick={() => openReport(v.id)} aria-label={t('inventory.actions.reportFor', { name: v.displayName })} className={ICON_BUTTON}>
-                                <ClipboardList className="w-4 h-4" />
-                              </button>
-                            )}
-                            {canManage && (
-                              <button onClick={() => editVariant(item, v)} aria-label={t('inventory.actions.editFor', { name: v.displayName })} className={ICON_BUTTON}>
-                                <Pencil className="w-4 h-4" />
-                              </button>
-                            )}
-                            <button onClick={() => openHistory(v.id, v.displayName)} aria-label={t('inventory.actions.historyFor', { name: v.displayName })} className={ICON_BUTTON}>
-                              <History className="w-4 h-4" />
-                            </button>
-                          </div>
+                          {variantActions(item, v)}
                         </li>
                       ))}
                     </ul>
@@ -275,7 +304,66 @@ export const Inventory: React.FC = () => {
                 </li>
               ))}
             </ul>
+          ) : (
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+              <table className="w-full text-left min-w-[720px]">
+                <thead>
+                  <tr className="bg-stone-50/50 border-b border-stone-100">
+                    <th className={TH}>{t('inventory.columns.item')}</th>
+                    <th className={TH}>{t('inventory.columns.category')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.columns.quantity')}</th>
+                    <th className={TH}>{t('inventory.columns.unit')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.columns.minStock')}</th>
+                    {canSeeValue && <th className={cn(TH, 'text-right')}>{t('inventory.columns.unitCost')}</th>}
+                    {canSeeValue && <th className={cn(TH, 'text-right')}>{t('inventory.columns.value')}</th>}
+                    <th className={cn(TH, 'text-right')}><span className="sr-only">{t('inventory.columns.actions')}</span></th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {items.map(item => (
+                    <React.Fragment key={item.id}>
+                      <tr className={cn('hover:bg-stone-50/60 transition-colors', !item.isActive && 'opacity-60')}>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-2">
+                            {toggleButton(item)}
+                            <span className="text-sm font-bold text-on-surface">{item.name}</span>
+                            {item.hasVariants && <span className="text-[10px] text-on-surface-variant/50">{t('inventory.badges.variants', { count: item.variants.filter(v => v.isActive).length })}</span>}
+                            {badges(item.isBelowMin, item.isActive)}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{item.category.name}</td>
+                        <td className="px-4 py-3 text-right text-sm font-bold tabular-nums">{item.quantity}</td>
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{item.unit}</td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-on-surface-variant">{item.minStock ?? '—'}</td>
+                        {canSeeValue && <td className="px-4 py-3 text-right text-xs tabular-nums">{item.unitCost != null ? formatCurrency(item.unitCost) : '—'}</td>}
+                        {canSeeValue && <td className="px-4 py-3 text-right text-xs font-bold tabular-nums">{item.value ? formatCurrency(item.value) : '—'}</td>}
+                        <td className="px-2 py-1">{itemActions(item)}</td>
+                      </tr>
+                      {item.hasVariants && isExpanded(item.id) && item.variants.map(v => (
+                        <tr key={v.id} className={cn('bg-stone-50/50', !v.isActive && 'opacity-60')}>
+                          <td className="pl-14 pr-4 py-2.5">
+                            <div className="flex items-center gap-2">
+                              <span className="text-sm text-on-surface">{v.name}</span>
+                              {badges(v.isBelowMin, v.isActive)}
+                            </div>
+                          </td>
+                          <td className="px-4 py-2.5" />
+                          <td className="px-4 py-2.5 text-right text-sm tabular-nums">{v.quantity}</td>
+                          <td className="px-4 py-2.5 text-xs text-on-surface-variant">{item.unit}</td>
+                          <td className="px-4 py-2.5 text-right text-xs tabular-nums text-on-surface-variant">{v.minStock ?? '—'}</td>
+                          {canSeeValue && <td className="px-4 py-2.5 text-right text-xs tabular-nums">{v.unitCost != null ? formatCurrency(v.unitCost) : '—'}</td>}
+                          {canSeeValue && <td className="px-4 py-2.5 text-right text-xs tabular-nums">{v.unitCost != null && v.quantity > 0 ? formatCurrency(v.quantity * v.unitCost) : '—'}</td>}
+                          <td className="px-2 py-1">{variantActions(item, v)}</td>
+                        </tr>
+                      ))}
+                    </React.Fragment>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           )}
+
+          {itemsMeta && <Pager meta={itemsMeta} onChange={p => { setItemsPage(p); window.scrollTo(0, 0); }} />}
         </>
       )}
       {tab === 'movements' && (
@@ -295,6 +383,7 @@ export const Inventory: React.FC = () => {
                 <X className="w-3.5 h-3.5" aria-label={t('common.clear')} />
               </button>
             )}
+            <ViewToggle value={movementsView} onChange={setMovementsView} className="ml-auto" />
           </div>
 
           {movementsQuery.isLoading ? <PageLoader /> : movementsQuery.isError ? <PageError /> : (movementsQuery.data?.data.length ?? 0) === 0 ? (
@@ -302,7 +391,7 @@ export const Inventory: React.FC = () => {
               <History className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
               <p className="text-sm font-medium text-on-surface-variant/50">{t('inventory.movement.empty')}</p>
             </div>
-          ) : (
+          ) : movementsView === 'list' ? (
             <ul className="space-y-2">
               {movementsQuery.data!.data.map(m => (
                 <li key={m.id} className="bg-white rounded-2xl border border-stone-200 p-4 flex items-center justify-between gap-4">
@@ -329,23 +418,51 @@ export const Inventory: React.FC = () => {
                 </li>
               ))}
             </ul>
-          )}
-
-          {movementsQuery.data && movementsQuery.data.meta.totalPages > 1 && (
-            <div className="flex items-center justify-center gap-3">
-              <button disabled={!movementsQuery.data.meta.hasPrevPage} onClick={() => setPage(p => p - 1)}
-                className="px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors">
-                {t('common.prev')}
-              </button>
-              <span className="text-[10px] font-bold text-on-surface-variant/50">
-                {t('common.page')} {movementsQuery.data.meta.page} {t('common.of')} {movementsQuery.data.meta.totalPages}
-              </span>
-              <button disabled={!movementsQuery.data.meta.hasNextPage} onClick={() => setPage(p => p + 1)}
-                className="px-4 py-2 border border-stone-200 rounded-xl text-[10px] font-bold uppercase tracking-widest disabled:opacity-40 hover:border-primary/30 transition-colors">
-                {t('common.next')}
-              </button>
+          ) : (
+            <div className="bg-white rounded-2xl border border-stone-200 overflow-x-auto">
+              <table className="w-full text-left min-w-[760px]">
+                <thead>
+                  <tr className="bg-stone-50/50 border-b border-stone-100">
+                    <th className={TH}>{t('inventory.movementColumns.date')}</th>
+                    <th className={TH}>{t('inventory.columns.item')}</th>
+                    <th className={TH}>{t('inventory.movementColumns.type')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.movementColumns.delta')}</th>
+                    <th className={cn(TH, 'text-right')}>{t('inventory.movementColumns.after')}</th>
+                    {canSeeValue && <th className={cn(TH, 'text-right')}>{t('inventory.columns.unitCost')}</th>}
+                    <th className={TH}>{t('inventory.movementColumns.by')}</th>
+                    <th className={TH}>{t('inventory.movementColumns.details')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-stone-100">
+                  {movementsQuery.data!.data.map(m => {
+                    const details = [
+                      m.booking && t('inventory.movement.booking', { name: m.booking.guestName }),
+                      m.count && t('inventory.movement.countRef', { number: m.count.number }),
+                      m.reason,
+                    ].filter(Boolean).join(' · ');
+                    return (
+                      <tr key={m.id} className="hover:bg-stone-50/60 transition-colors">
+                        <td className="px-4 py-3 text-xs text-on-surface-variant whitespace-nowrap tabular-nums">{formatDateTime(m.createdAt)}</td>
+                        <td className="px-4 py-3 text-sm font-bold text-on-surface">{m.item.name}</td>
+                        <td className="px-4 py-3">
+                          <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold text-on-surface-variant/60 uppercase tracking-widest whitespace-nowrap">{t(`inventory.movementTypes.${m.type}`)}</span>
+                        </td>
+                        <td className={cn('px-4 py-3 text-right text-sm font-bold tabular-nums whitespace-nowrap', m.delta > 0 ? 'text-emerald-700' : 'text-red-600')}>
+                          {m.delta > 0 ? `+${m.delta}` : m.delta} <span className="text-xs font-medium text-on-surface-variant/60">{m.item.unit}</span>
+                        </td>
+                        <td className="px-4 py-3 text-right text-xs tabular-nums text-on-surface-variant">{m.quantityAfter}</td>
+                        {canSeeValue && <td className="px-4 py-3 text-right text-xs tabular-nums">{m.unitCost != null ? formatCurrency(m.unitCost) : '—'}</td>}
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{m.createdBy?.name ?? '—'}</td>
+                        <td className="px-4 py-3 text-xs text-on-surface-variant">{details || '—'}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             </div>
           )}
+
+          {movementsQuery.data && <Pager meta={movementsQuery.data.meta} onChange={setPage} />}
         </>
       )}
 

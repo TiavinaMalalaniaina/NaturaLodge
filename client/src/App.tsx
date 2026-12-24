@@ -28,6 +28,8 @@ const Expenses         = lazy(() => import('./pages/Expenses').then(m => ({ defa
 const Inventory        = lazy(() => import('./pages/Inventory').then(m => ({ default: m.Inventory })));
 const InventoryCount   = lazy(() => import('./pages/InventoryCount').then(m => ({ default: m.InventoryCount })));
 const Treasury          = lazy(() => import('./pages/Treasury').then(m => ({ default: m.Treasury })));
+const CashClosings      = lazy(() => import('./pages/CashClosings').then(m => ({ default: m.CashClosings })));
+const CashClosing       = lazy(() => import('./pages/CashClosing').then(m => ({ default: m.CashClosing })));
 const Reports            = lazy(() => import('./pages/Reports').then(m => ({ default: m.Reports })));
 const KpiLayout            = lazy(() => import('./pages/KpiLayout').then(m => ({ default: m.KpiLayout })));
 const KpiOccupancy         = lazy(() => import('./pages/KpiOccupancy').then(m => ({ default: m.KpiOccupancy })));
@@ -84,6 +86,10 @@ const App: React.FC = () => {
                   </Route>
                   <Route element={<ProtectedRoute permission="ledger.view_cash_accounts" />}>
                     <Route path="treasury" element={<Treasury />} />
+                  </Route>
+                  <Route element={<ProtectedRoute permission="cash.count" />}>
+                    <Route path="treasury/closings" element={<CashClosings />} />
+                    <Route path="treasury/closings/:id" element={<CashClosing />} />
                   </Route>
                   <Route element={<ProtectedRoute permission="ledger.view_reports" />}>
                     <Route path="reports" element={<Reports />} />

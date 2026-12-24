@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, BedDouble, CalendarDays, Clock, ExternalLink, FileText, Globe, Mail, MessageSquare, Paperclip, PenLine, Phone, RefreshCw, Search, X } from 'lucide-react';
+import { AlertTriangle, BedDouble, ChevronDown, CalendarDays, Clock, ExternalLink, FileText, Globe, Mail, MessageSquare, Paperclip, PenLine, Phone, RefreshCw, Search, X } from 'lucide-react';
 import { fetchPaymentSheet, fetchPendingWebsiteRequests, fetchProof, fetchRoomOptions, ProofMeta, fetchWebsiteRequests, processWebsiteRequest, RequestStatus, RoomChoiceLine, WebsiteRequest } from '../api/websiteRequests';
 import { useAuth } from '../context/AuthContext';
 import { PageLoader, PageError } from '../components/QueryLoader';
@@ -13,6 +13,7 @@ import { useDebounce } from '../hooks/useDebounce';
 import { PaymentSheetEditor } from '../components/PaymentSheetEditor';
 import { buildInstructions, requestLang } from '../lib/paymentInstructions';
 import { cn } from '../lib/utils';
+import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type Action = 'approve' | 'reject' | 'confirm';
 const statuses: RequestStatus[] = ['PENDING', 'AWAITING_PAYMENT', 'CONFIRMED', 'REJECTED', 'EXPIRED', 'CANCELLED'];
@@ -86,6 +87,8 @@ export const WebsiteRequests: React.FC = () => {
   const [search, setSearch] = useState('');
   const debouncedSearch = useDebounce(search.trim());
   const [page, setPage] = useState(1);
+  const [view, setView] = useStoredView('websiteRequests.view');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
   const [editing, setEditing] = useState<{ id: string; action: Action } | null>(null);
   const [text, setText] = useState('');
   const [hours, setHours] = useState(24);
@@ -297,11 +300,14 @@ export const WebsiteRequests: React.FC = () => {
       ))}
     </div>
 
-    <div className="relative max-w-sm">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="relative max-w-sm flex-1 min-w-[200px]">
       <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-outline" />
       <input type="search" value={search} onChange={e => { setSearch(e.target.value); setPage(1); setEditing(null); }} placeholder={t('websiteRequests.searchName')} aria-label={t('websiteRequests.searchName')} maxLength={80}
         className="w-full rounded-2xl border border-stone-200 bg-white py-3 pl-11 pr-10 text-sm outline-none transition-all focus:border-primary focus:ring-2 focus:ring-primary/20 [&::-webkit-search-cancel-button]:hidden" />
       {search && <button type="button" onClick={() => { setSearch(''); setPage(1); }} aria-label={t('websiteRequests.clearSearch')} className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full p-1 hover:bg-stone-100"><X className="h-3.5 w-3.5 text-on-surface-variant/50" /></button>}
+    </div>
+    <ViewToggle value={view} onChange={setView} />
     </div>
 
     {!query.data?.data.length
@@ -309,7 +315,55 @@ export const WebsiteRequests: React.FC = () => {
           <Globe className="mx-auto mb-4 h-10 w-10 stroke-1 text-on-surface-variant/20" />
           <p className="text-sm font-medium text-on-surface-variant/50">{debouncedSearch ? t('websiteRequests.noMatch', { search: debouncedSearch }) : t('websiteRequests.empty')}</p>
         </div>
-      : <div className={cn('space-y-4 transition-opacity', query.isPlaceholderData && 'opacity-60')}>{query.data.data.map(card)}</div>}
+      : view === 'table'
+        ? <div className={cn(TABLE_WRAPPER, 'transition-opacity', query.isPlaceholderData && 'opacity-60')}>
+            <table className="w-full text-left min-w-[960px]">
+              <thead>
+                <tr className={TABLE_HEAD_ROW}>
+                  <th className={TH}>{t('websiteRequests.receivedColumn')}</th>
+                  <th className={TH}>{t('common.columns.guest')}</th>
+                  <th className={TH}>{t('common.columns.status')}</th>
+                  <th className={TH}>{t('websiteRequests.stay')}</th>
+                  <th className={TH}>{t('websiteRequests.rooms')}</th>
+                  <th className={cn(TH, 'text-right')}>{t('websiteRequests.total')}</th>
+                  <th className={cn(TH, 'text-right')}>{t('websiteRequests.deposit')}</th>
+                  <th className={TH}>{t('websiteRequests.deadlineColumn')}</th>
+                  <th className="w-8" />
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-stone-100">
+                {query.data.data.map(row => {
+                  const isOpen = expandedId === row.id;
+                  const left = row.expiresAt ? remaining(row.expiresAt) : null;
+                  return <React.Fragment key={row.id}>
+                    <tr onClick={() => setExpandedId(isOpen ? null : row.id)} aria-expanded={isOpen}
+                      className={cn('cursor-pointer transition-colors', isOpen ? 'bg-teal-50/60' : 'hover:bg-stone-50/60')}>
+                      <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap tabular-nums')}>{formatDateTime(row.createdAt)}</td>
+                      <td className={TD}>
+                        <p className="text-sm font-bold text-on-surface">{row.name}</p>
+                        <p className="text-[10px] text-on-surface-variant/50">{row.phone || row.email}</p>
+                      </td>
+                      <td className={TD}>
+                        <span className={cn('px-2 py-0.5 rounded-full text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap', statusTone[row.status])}>{t(`websiteRequests.${row.status}`)}</span>
+                        {row.proofs.length > 0 && <Paperclip className="inline h-3.5 w-3.5 ml-1.5 text-emerald-700" aria-label={t('websiteRequests.proofsToCheck', { count: row.proofs.length })} />}
+                      </td>
+                      <td className={TD}>
+                        <p className="text-xs font-semibold text-on-surface whitespace-nowrap">{formatDate(row.arrival)} → {formatDate(row.departure)}</p>
+                        <p className="text-[10px] text-on-surface-variant/60">{t('websiteRequests.nights', { count: nightsBetween(row.arrival, row.departure) })} · {t('websiteRequests.guests', { count: row.guests })}</p>
+                      </td>
+                      <td className={cn(TD, 'text-xs text-on-surface-variant')}>{row.lines.map(line => `${line.quantity} × ${line.name}`).join(', ')}</td>
+                      <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>{formatCurrency(row.totalAmount)}</td>
+                      <td className={cn(TD, 'text-right text-xs tabular-nums whitespace-nowrap text-on-surface-variant')}>{formatCurrency(row.depositAmount)}</td>
+                      <td className={cn(TD, 'text-xs whitespace-nowrap', left ? 'text-sky-800 font-semibold' : 'text-on-surface-variant/40')}>{left ?? '—'}</td>
+                      <td className="px-2 py-3"><ChevronDown className={cn('h-4 w-4 text-on-surface-variant/40 transition-transform', isOpen && 'rotate-180')} /></td>
+                    </tr>
+                    {isOpen && <tr><td colSpan={9} className="bg-stone-50/60 p-3 sm:p-4">{card(row)}</td></tr>}
+                  </React.Fragment>;
+                })}
+              </tbody>
+            </table>
+          </div>
+        : <div className={cn('space-y-4 transition-opacity', query.isPlaceholderData && 'opacity-60')}>{query.data.data.map(card)}</div>}
 
     {total > 20 && <div className="flex items-center justify-center gap-3">
       <button className={secondary} disabled={page === 1} onClick={() => { setPage(page - 1); setEditing(null); }}>{t('websiteRequests.previous')}</button>

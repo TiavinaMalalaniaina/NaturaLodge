@@ -6,10 +6,11 @@ import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import {
   useInvoiceByBooking, useGenerateInvoice, useRecordPayment, useVoidPayment,
-  useValidateInvoice, useDeleteDraftInvoice, useCreateDeposit, useInvoices, useDepositStatus,
+  useValidateInvoice, useDeleteDraftInvoice, useInvoices, useDepositStatus,
   useAddInvoiceItem, useDeleteInvoiceItem, useAddInvoiceDiscount,
 } from '../hooks/useInvoices';
 import { useCashAccounts } from '../hooks/useLedger';
+import { useSettings } from '../hooks/useSettings';
 import { PaymentMethod } from '../api/invoices';
 import { useAuth } from '../context/AuthContext';
 import { PageLoader } from '../components/QueryLoader';
@@ -39,7 +40,6 @@ export const InvoiceView: React.FC = () => {
   const voidPayment = useVoidPayment();
   const validateInvoice = useValidateInvoice();
   const deleteDraftInvoice = useDeleteDraftInvoice();
-  const createDeposit = useCreateDeposit();
   const { data: documentsList } = useInvoices(bookingId ? { bookingId, limit: 50 } : undefined);
   const { data: depositStatus } = useDepositStatus(bookingId ?? null);
   const [requestToConfirm, setRequestToConfirm] = useState<{ id: string; reference: string } | null>(null);
@@ -48,7 +48,9 @@ export const InvoiceView: React.FC = () => {
   const deleteInvoiceItem = useDeleteInvoiceItem();
   const addInvoiceDiscount = useAddInvoiceDiscount();
 
-  const [taxRate, setTaxRate] = useState(0);
+  // null : taux par défaut des réglages, appliqué par le serveur.
+  const [taxRate, setTaxRate] = useState<number | null>(null);
+  const { data: settings } = useSettings();
   const [notes, setNotes] = useState('');
   const [dueAt] = useState(() => todayLocalStr());
 
@@ -64,13 +66,6 @@ export const InvoiceView: React.FC = () => {
   const [isConfirmRefundModalOpen, setConfirmRefundModalOpen] = useState(false);
   const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
   const [confirmDeleteDraft, setConfirmDeleteDraft] = useState(false);
-
-  const [showDepositForm, setShowDepositForm] = useState(false);
-  const [depositAmount, setDepositAmount] = useState('');
-  const [depositMethod, setDepositMethod] = useState<PaymentMethod>('cash');
-  const [depositAccountId, setDepositAccountId] = useState('');
-  const [depositReference, setDepositReference] = useState('');
-  const [depositNotes, setDepositNotes] = useState('');
 
   const [showItemForm, setShowItemForm] = useState(false);
   const [addMode, setAddMode] = useState<'charge' | 'discount'>('charge');
@@ -93,27 +88,14 @@ export const InvoiceView: React.FC = () => {
   // tout autre compte (invoice.service.ts: assertPaymentAccount). Aucun compte = paiement impossible.
   const availableAccounts = (cashAccounts ?? []).filter(a => a.allowedMethods.includes(payMethod));
   const selectedAccountId = payAccountId || availableAccounts[0]?.id || '';
-  const depositAccounts = (cashAccounts ?? []).filter(a => a.allowedMethods.includes(depositMethod));
-  // Avertissement non bloquant : un acompte partiel ou arrondi reste permis.
-  const depositAmountValue = parseInt(depositAmount, 10) || 0;
-  const depositGap = depositStatus && depositAmountValue > 0 ? depositAmountValue - depositStatus.remaining : 0;
   const depositOverReceived = depositStatus ? Math.max(0, depositStatus.received - depositStatus.expected) : 0;
-  const depositNotice = depositGap === 0 || !depositStatus ? undefined : {
-    tone: 'warning' as const,
-    text: depositStatus.remaining === 0
-      ? t('invoice.depositMismatchAlreadyComplete', { expected: fmtAmount(depositStatus.expected) })
-      : depositGap > 0
-        ? t('invoice.depositMismatchOver', { amount: fmtAmount(depositGap), remaining: fmtAmount(depositStatus.remaining) })
-        : t('invoice.depositMismatchUnder', { amount: fmtAmount(-depositGap), remaining: fmtAmount(depositStatus.remaining) }),
-  };
-  const selectedDepositAccountId = depositAccountId || depositAccounts[0]?.id || '';
 
   const handleGenerate = () => {
     if (!bookingId) return;
     setApiError('');
     generateInvoice.mutate({
       bookingId,
-      taxRate,
+      taxRate: taxRate ?? undefined,
       notes: notes || undefined,
       dueAt: dueAt ? new Date(dueAt).toISOString() : undefined,
     }, {
@@ -129,12 +111,15 @@ export const InvoiceView: React.FC = () => {
     recordPayment.mutate(
       { invoiceId: invoice.id, amount, method: payMethod, accountId: selectedAccountId, reference: payReference || undefined, notes: payNotes || undefined },
       {
-        onSuccess: () => {
+        onSuccess: async () => {
           setPayAmount('');
           setPayAccountId('');
           setPayReference('');
           setPayNotes('');
           setShowPayForm(false);
+          // Acompte complet d'une demande du site : on propose de la confirmer sur le champ.
+          const status = canConfirmRequest && bookingId ? await fetchDepositStatus(bookingId).catch(() => null) : null;
+          if (status?.websiteRequest?.status === 'AWAITING_PAYMENT' && status.remaining === 0) setRequestToConfirm(status.websiteRequest);
         },
         onError: (err) => setApiError(getApiErrorMessage(err, t('common.error'))),
       },
@@ -165,34 +150,6 @@ export const InvoiceView: React.FC = () => {
       onSuccess: () => navigate(bookingId ? `/reservations/${bookingId}` : '/invoices'),
       onError:   (err) => setApiError(getApiErrorMessage(err, t('common.error'))),
     });
-  };
-
-  const handleCreateDeposit = () => {
-    if (!bookingId) return;
-    const amount = parseInt(depositAmount, 10);
-    if (!amount || amount <= 0 || !selectedDepositAccountId) return;
-    setApiError('');
-    createDeposit.mutate(
-      {
-        bookingId, amount, method: depositMethod, accountId: selectedDepositAccountId,
-        reference: depositReference || undefined, notes: depositNotes || undefined,
-      },
-      {
-        onSuccess: async (created) => {
-          setDepositAmount(''); setDepositAccountId(''); setDepositReference(''); setDepositNotes('');
-          setShowDepositForm(false);
-          // Acompte complet d'une demande du site : on propose de la confirmer sur le champ plutôt
-          // que d'ouvrir l'acompte.
-          const status = canConfirmRequest ? await fetchDepositStatus(bookingId).catch(() => null) : null;
-          if (status?.websiteRequest?.status === 'AWAITING_PAYMENT' && status.remaining === 0) {
-            setRequestToConfirm(status.websiteRequest);
-            return;
-          }
-          navigate(`/invoices/document/${created.id}`);
-        },
-        onError:   (err) => setApiError(getApiErrorMessage(err, t('common.error'))),
-      },
-    );
   };
 
   const handleAddItem = () => {
@@ -239,38 +196,39 @@ export const InvoiceView: React.FC = () => {
   const canValidate = can('invoices.validate');
   const canDeleteDraft = can('invoices.delete_draft');
   // Une fois la facture visée, l'argent reçu se paie sur la facture : plus d'acompte possible.
-  const canIssueDeposit = can('invoices.issue_deposit') && !invoice?.validatedAt;
+  // Avant le visa, l'acompte attendu se suit ici ; il s'encaisse comme tout paiement, sur le brouillon.
+  const showDepositStatus = !!depositStatus && !invoice?.validatedAt;
   // Modifiable même visée : le serveur passe alors une écriture correctrice par variation.
   const canEditItems = can('invoices.update') && !!invoice && invoice.status !== 'cancelled' && invoice.status !== 'refunded';
   const noInvoice = !isLoading && (isError || !invoice);
   const isDraft = !!invoice && !invoice.validatedAt;
+  // La facture du séjour n'est visée qu'une fois le client parti ; avant, l'argent s'encaisse sur le brouillon.
+  const awaitingCheckout = isDraft && !invoice.booking.checkedOut;
 
-  const balance = invoice ? invoiceBalance(invoice) : null;
+  // Acomptes que le visa déduira (voir invoice.service.ts: depositsToApply). Sur le brouillon, leur
+  // argent compte déjà comme reçu ; rien n'est écrit sur la facture avant le visa.
+  const previewDeposits = isDraft
+    ? (documentsList?.data ?? []).filter(d => d.kind === 'deposit' && d.validatedAt && !d.appliedToInvoice && d.status !== 'cancelled' && d.status !== 'refunded')
+    : [];
+  const previewDepositCollected = previewDeposits.reduce(
+    (s, d) => s + d.payments.filter(p => p.status === 'completed').reduce((a, p) => a + p.amount, 0), 0);
+  const depositRows: MoneyRow[] = previewDeposits.map(d => ({
+    label: t(d.status === 'paid' ? 'invoice.depositPreview' : 'invoice.depositPreviewUnpaid', { number: d.number }),
+    value: `-${fmtAmount(d.totalAmount)}`,
+    accent: 'pos' as const,
+  }));
+
+  const balance = invoice ? invoiceBalance(invoice, previewDepositCollected) : null;
   const totalPaid = balance?.paid ?? 0;
   const remaining = balance?.remaining ?? 0;
-  // Aperçu sur le brouillon des acomptes que le visa déduira (voir invoice.service.ts:
-  // depositsToApply). Affichage seul : rien n'est écrit sur la facture ni au grand livre avant le visa.
-  const previewDeposits = isDraft
-    ? (documentsList?.data ?? []).filter(d => d.kind === 'deposit' && d.validatedAt && d.status !== 'cancelled' && d.status !== 'refunded')
-    : [];
-  const previewDepositTotal = previewDeposits.reduce((s, d) => s + d.totalAmount, 0);
-  const depositRows: MoneyRow[] = previewDeposits.length === 0 ? [] : [
-    ...previewDeposits.map(d => ({
-      label: t(d.status === 'paid' ? 'invoice.depositPreview' : 'invoice.depositPreviewUnpaid', { number: d.number }),
-      value: `-${fmtAmount(d.totalAmount)}`,
-      accent: 'pos' as const,
-    })),
-    { label: t('invoice.netPreview'), value: fmtAmount(Math.max(0, (invoice?.totalAmount ?? 0) - previewDepositTotal)), accent: 'neg' as const },
-  ];
   const payAmountValue = parseInt(payAmount, 10) || 0;
   const overpaid = payAmountValue > remaining ? payAmountValue - remaining : 0;
   const overpayBlocked = overpaid > 0 && !can('invoices.overpay');
   const payNotice = overpaid === 0 ? undefined : overpayBlocked
     ? { tone: 'error' as const, text: t('invoice.overpayBlocked', { amount: fmtAmount(remaining) }) }
     : { tone: 'warning' as const, text: t('invoice.overpayWarning', { amount: fmtAmount(overpaid) }) };
-  // Une facture doit être visée avant de pouvoir recevoir un paiement (voir invoice.service.ts:
-  // addPayment) — tant qu'elle est brouillon, aucun encaissement n'est possible.
-  const canReceivePayment = invoice && !isDraft && invoice.status !== 'paid' && invoice.status !== 'cancelled';
+  // Le brouillon du séjour encaisse comme un folio (avance reçue, rapprochée au visa du check-out).
+  const canReceivePayment = invoice && invoice.status !== 'paid' && invoice.status !== 'cancelled';
 
   if (isLoading) return <PageLoader />;
 
@@ -322,9 +280,9 @@ export const InvoiceView: React.FC = () => {
           {isDraft && canValidate && (
             <button
               onClick={handleValidate}
-              disabled={validateInvoice.isPending}
-              className="p-3 border border-primary/30 rounded-xl hover:bg-primary/5 text-primary transition-all flex items-center gap-2 bg-white disabled:opacity-50"
-              title={t('invoice.validateHint')}
+              disabled={validateInvoice.isPending || awaitingCheckout}
+              className="p-3 border border-primary/30 rounded-xl hover:bg-primary/5 text-primary transition-all flex items-center gap-2 bg-white disabled:opacity-50 disabled:cursor-not-allowed"
+              title={t(awaitingCheckout ? 'invoice.validateAfterCheckoutHint' : 'invoice.validateHint')}
             >
               <ShieldCheck className="w-4 h-4" />
               <span className="text-[10px] font-bold uppercase tracking-widest hidden sm:block">
@@ -379,7 +337,7 @@ export const InvoiceView: React.FC = () => {
                   min={0}
                   max={100}
                   step={0.5}
-                  value={taxRate}
+                  value={taxRate ?? settings?.defaultTaxRate ?? 0}
                   onChange={e => setTaxRate(Number(e.target.value))}
                   className="w-full px-4 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
                 />
@@ -405,27 +363,18 @@ export const InvoiceView: React.FC = () => {
         </div>
       )}
 
-      {/* Acompte + liste des documents de la réservation — un acompte se prend typiquement avant
-          même de générer la facture, d'où l'indépendance vis-à-vis de la facture STANDARD. */}
-      {(canIssueDeposit || (documentsList?.data.length ?? 0) > 0) && (
+      {/* Acompte attendu + liste des documents de la réservation. */}
+      {(showDepositStatus || (documentsList?.data.length ?? 0) > 0) && (
         <div className="no-print grid grid-cols-1 lg:grid-cols-2 gap-6">
-          {canIssueDeposit && (
+          {showDepositStatus && (
             <div className="bg-white rounded-3xl border border-stone-200 overflow-hidden">
-              <div className="p-6 border-b border-stone-100 flex justify-between items-center flex-wrap gap-3">
-                <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/50">{t('invoice.deposit')}</h4>
-                <button
-                  onClick={() => {
-                    if (!showDepositForm && !depositAmount && depositStatus?.remaining) setDepositAmount(String(depositStatus.remaining));
-                    setShowDepositForm(v => !v);
-                  }}
-                  className="flex items-center gap-2 px-4 py-2 bg-primary/5 border border-primary/20 text-primary rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-primary/10 transition-colors"
-                >
-                  <PiggyBank className="w-3.5 h-3.5" />
-                  {t('invoice.issueDeposit')}
-                </button>
+              <div className="p-6 border-b border-stone-100">
+                <h4 className="text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/50 flex items-center gap-2">
+                  <PiggyBank className="w-3.5 h-3.5" /> {t('invoice.deposit')}
+                </h4>
               </div>
               {depositStatus && (
-                <div className="px-6 py-4 border-b border-stone-100 space-y-2 text-sm">
+                <div className="px-6 py-4 space-y-2 text-sm">
                   <div className="flex justify-between gap-3">
                     <span className="text-on-surface-variant">{t('invoice.depositExpected')}</span>
                     <span className="font-semibold">{fmtAmount(depositStatus.expected)}</span>
@@ -450,21 +399,8 @@ export const InvoiceView: React.FC = () => {
                   )}
                 </div>
               )}
-              {showDepositForm && (
-                <InvoicePaymentForm
-                  amount={depositAmount} onAmountChange={setDepositAmount}
-                  amountPlaceholder={depositStatus?.remaining ? String(depositStatus.remaining) : undefined}
-                  method={depositMethod} onMethodChange={m => { setDepositMethod(m); setDepositAccountId(''); }}
-                  accountId={selectedDepositAccountId} onAccountChange={setDepositAccountId}
-                  availableAccounts={depositAccounts}
-                  reference={depositReference} onReferenceChange={setDepositReference}
-                  notes={depositNotes} onNotesChange={setDepositNotes}
-                  onCancel={() => setShowDepositForm(false)}
-                  onSubmit={handleCreateDeposit}
-                  isPending={createDeposit.isPending}
-                  submitDisabled={!depositAmount || !selectedDepositAccountId}
-                  notice={depositNotice}
-                />
+              {depositStatus && depositStatus.remaining > 0 && (
+                <p className="px-6 pb-5 text-xs text-on-surface-variant/70">{t('invoice.depositOnDraftHint')}</p>
               )}
             </div>
           )}
@@ -509,7 +445,8 @@ export const InvoiceView: React.FC = () => {
           <InvoiceDocumentCard
             invoice={invoice}
             isDraft={isDraft}
-            movementRows={depositRows.length > 0 ? depositRows : [
+            movementRows={[
+              ...depositRows,
               ...(balance && balance.credited > 0 ? [{ label: t('invoice.creditedTotal'), value: `-${fmtAmount(balance.credited)}`, accent: 'pos' as const }] : []),
               ...(totalPaid > 0 ? [{ label: t('invoice.status_paid'), value: `-${fmtAmount(totalPaid)}`, accent: 'pos' as const }] : []),
               ...(remaining > 0 ? [{ label: t('invoice.remaining'), value: fmtAmount(remaining), accent: 'neg' as const }] : []),

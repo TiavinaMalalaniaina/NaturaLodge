@@ -2,8 +2,9 @@ import request from 'supertest';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../../src/app';
 import { prisma, resetDb } from '../helpers/db';
-import { bookingBody, createGuest, createRoom, createStaff, day } from '../helpers/factories';
+import { bookingBody, createGuest, createRoom, createStaff, day, checkOutBookingOf } from '../helpers/factories';
 import { accountId, balance, totals } from '../helpers/ledger';
+import { legacyDeposit } from '../helpers/legacyDeposit';
 
 type Auth = { Authorization: string };
 
@@ -20,17 +21,22 @@ async function stay(gerant: Auth, rooms = 1) {
   const roomIds: string[] = [];
   for (let i = 0; i < rooms; i++) roomIds.push((await createRoom()).id);
   const bookingId = (await request(app).post('/api/bookings').set(gerant).send(bookingBody(guest.id, roomIds, day(-1), day(1))).expect(201)).body.id as string;
-  const invoiceId = (await request(app).post('/api/invoices/generate').set(gerant).send({ bookingId, taxRate: 20 }).expect(201)).body.id as string;
+  const invoiceId = (await request(app).get(`/api/invoices/booking/${bookingId}`).set(gerant).expect(200)).body.id as string;
   return { bookingId, invoiceId, roomIds };
 }
 
 async function validatedStay(gerant: Auth, manager: Auth, rooms = 1) {
   const s = await stay(gerant, rooms);
-  await request(app).post(`/api/invoices/${s.invoiceId}/validate`).set(manager).expect(200);
+  await validate(manager, s.invoiceId, 200);
   return s;
 }
 
-const validate = (auth: Auth, id: string) => request(app).post(`/api/invoices/${id}/validate`).set(auth);
+async function validate(auth: Auth, id: string, status?: number) {
+  await checkOutBookingOf(id);
+  const res = await request(app).post(`/api/invoices/${id}/validate`).set(auth);
+  if (status !== undefined) expect(res.status).toBe(status);
+  return res;
+}
 const invoice = (id: string) => prisma.invoice.findUniqueOrThrow({ where: { id } });
 const paymentStatus = async (auth: Auth, bookingId: string) => (await request(app).get(`/api/bookings/${bookingId}`).set(auth).expect(200)).body.paymentStatus;
 
@@ -115,9 +121,8 @@ describe('La facture suit le séjour', () => {
   it('une déduction d’acompte n’est jamais réécrite par la synchronisation', async () => {
     const { gerant, manager } = await staff();
     const { bookingId, invoiceId } = await stay(gerant);
-    await request(app).post('/api/invoices/deposit').set(gerant)
-      .send({ bookingId, amount: 100_000, method: 'CASH', accountId: await accountId('530000') }).expect(201);
-    await validate(manager, invoiceId).expect(200);
+    expect((await legacyDeposit(gerant, bookingId, 100_000)).status).toBe(201);
+    await validate(manager, invoiceId, 200);
     const extra = await createRoom();
 
     await request(app).post(`/api/bookings/${bookingId}/rooms`).set(manager).send({ roomId: extra.id, roomRate: 100_000 }).expect(201);
@@ -180,7 +185,7 @@ describe('Statut d’un avoir resynchronisé', () => {
     const { invoiceId } = await validatedStay(gerant, manager);
     const paymentId = (await pay(gerant, invoiceId, 100_000)).body.payments[0].id as string;
     const credit = (await request(app).post(`/api/invoices/${invoiceId}/cancel`).set(manager).send({}).expect(200)).body.creditNote;
-    await validate(manager, credit.id).expect(200);
+    await validate(manager, credit.id, 200);
     expect((await invoice(credit.id)).status).toBe('PENDING');
 
     await request(app).delete(`/api/invoices/${invoiceId}/payments/${paymentId}`).set(manager).expect(200);
@@ -198,7 +203,7 @@ describe('Annulation d’une facture : frais retenus en 708500', () => {
     const credit = (await request(app).post(`/api/invoices/${invoiceId}/cancel`).set(manager).send({}).expect(200)).body.creditNote;
     expect(credit).toMatchObject({ totalAmount: 168_000, taxAmount: 28_000, retainedAmount: 60_000 });
 
-    await validate(manager, credit.id).expect(200);
+    await validate(manager, credit.id, 200);
     expect(await balance('706000')).toBe(0);
     expect(await balance('708500')).toBe(-60_000);
     expect(await balance('4457000')).toBe(-12_000);

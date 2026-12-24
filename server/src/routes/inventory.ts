@@ -41,7 +41,10 @@ inventoryRouter.patch('/categories/:id', can('inventory.manage_catalog'), asyncH
 inventoryRouter.get('/items', can('inventory.view'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const parsed = inventoryItemListQuerySchema.safeParse(req.query);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-  res.json(await inventoryService.listItems(parsed.data, await canSeeValue(req)));
+  const { page } = parsed.data;
+  res.json(page
+    ? await inventoryService.listItemsPage({ ...parsed.data, page }, await canSeeValue(req))
+    : await inventoryService.listItems(parsed.data, await canSeeValue(req)));
 }));
 
 inventoryRouter.get('/items/:id', can('inventory.view'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {

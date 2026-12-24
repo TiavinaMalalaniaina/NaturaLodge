@@ -89,6 +89,9 @@ export interface Invoice {
     // serveur. Priment sur arrival/departure pour l'affichage une fois connus (InvoiceView/Document).
     checkedInAt?:  string | null;
     checkedOutAt?: string | null;
+    // Client parti (check-out fait, ou séjour clôturé) : seule condition pour viser la facture du
+    // séjour (voir invoice.service.ts: validateInvoice).
+    checkedOut?: boolean;
     guest:     { id: string; name: string; email: string };
     // Présents sur la liste (GET /invoices) — absents sur le détail (booking.rooms y est, pas ça).
     effectiveStatus?: EffectiveStatus;
@@ -116,12 +119,15 @@ type RawBookingRoom = Omit<
 
 type RawBooking = Omit<
   Invoice["booking"],
-  "arrival" | "departure" | "rooms"
+  "arrival" | "departure" | "rooms" | "checkedOut"
 > & {
   arrival: string;
   departure: string;
+  status?: string;
   rooms?: RawBookingRoom[] | null;
 };
+
+const CHECKED_OUT_BOOKING_STATUSES = ["CHECKED_OUT", "CHECKED_OUT_UNPAID", "CHECKED_OUT_PAID", "CLOSED"];
 
 type RawInvoiceItem = Omit<InvoiceItem, "source"> & {
   source?: string | null;
@@ -243,6 +249,7 @@ export function normalizeInvoice(raw: RawInvoice): Invoice {
 
     booking: {
       ...raw.booking,
+      checkedOut: raw.booking.status !== undefined && CHECKED_OUT_BOOKING_STATUSES.includes(raw.booking.status),
 
       arrival: raw.booking.arrival.split("T")[0],
       departure: raw.booking.departure.split("T")[0],
@@ -414,12 +421,14 @@ export const deleteDraftInvoice = async (id: string): Promise<void> => {
 // Situation d'une facture visée : ce que ses avoirs visés en retirent, ce qui reste dû, et le
 // trop-perçu à rendre au client. Même calcul que le serveur (invoice.service.ts: balanceOf) ; les
 // paiements sont nets (un remboursement de trop-perçu y est négatif).
-export function invoiceBalance(invoice: Invoice) {
+// `pendingDeposits` : argent des acomptes pas encore imputés, qui compte comme reçu tant que la
+// facture du séjour est un brouillon (miroir de invoice.service.ts: syncInvoiceStatus).
+export function invoiceBalance(invoice: Invoice, pendingDeposits = 0) {
   const credits  = (invoice.creditedBy ?? []).filter(c => c.kind === 'credit_note' && c.validatedAt);
   const credited = credits.reduce((s, c) => s + c.totalAmount, 0);
   const refundedByCredits = credits.reduce((s, c) => s + (c.collectedAmount ?? 0), 0);
   const paid = invoice.payments.filter(p => p.status === 'completed').reduce((s, p) => s + p.amount, 0);
-  const due  = invoice.totalAmount - credited;
+  const due  = invoice.totalAmount - credited - pendingDeposits;
   return {
     credited,
     paid,
@@ -430,21 +439,6 @@ export function invoiceBalance(invoice: Invoice) {
 
 export const refundOverpayment = async (invoiceId: string, payload: PaymentPayload): Promise<Invoice> => {
   const { data } = await api.post<RawInvoice>(`/invoices/${invoiceId}/refunds`, { ...payload, method: payload.method.toUpperCase() });
-  return normalizeInvoice(data);
-};
-
-// Un acompte s'émet à l'encaissement : la facture d'acompte est créée, visée et payée en un geste.
-export interface CreateDepositPayload {
-  bookingId:  string;
-  amount:     number;
-  method:     PaymentMethod;
-  accountId:  string;
-  reference?: string;
-  notes?:     string;
-}
-
-export const createDeposit = async (payload: CreateDepositPayload): Promise<Invoice> => {
-  const { data } = await api.post<RawInvoice>('/invoices/deposit', { ...payload, method: payload.method.toUpperCase() });
   return normalizeInvoice(data);
 };
 
@@ -546,8 +540,11 @@ export const fetchInvoices = async (params?: InvoicesListParams): Promise<Invoic
   };
 };
 
+// Avance en attente au compte 419100 : un acompte (DEPOSIT) ou l'argent encaissé sur un brouillon
+// de facture de séjour (STANDARD, sans numéro, `validatedAt` = date du premier paiement).
 export interface OutstandingDeposit {
   id:          string;
+  kind:        'DEPOSIT' | 'STANDARD';
   number:      string | null;
   totalAmount: number;
   validatedAt: string;

@@ -45,12 +45,11 @@ export const legal = {
   privacyEmail: 'naturalodge.manambato@gmail.com', // Adresse dédiée à l'hôtel (pas une adresse personnelle) pour les demandes liées aux données
   host: 'Contabo GmbH, Aschauer Straße 32a, 81549 Munich, Allemagne', // Hébergeur du site : nom et adresse
   emailProvider: 'Google (Gmail)', // Service d'envoi des emails
-  updatedAt: '2026-11-19', // Date de dernière mise à jour des pages légales
+  updatedAt: '2026-11-23', // Date de dernière mise à jour des pages légales
 };
 
 // Règles de réservation, reprises dans les conditions, le formulaire et les instructions de paiement.
 export const policy = {
-  refundDaysBeforeArrival: 3, // Acompte remboursé si l'annulation intervient au moins N jours avant l'arrivée
   proofRetention: { fr: '1 an après la date de départ prévue', en: '1 year after the scheduled departure date' },
 };
 

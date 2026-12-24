@@ -21,7 +21,8 @@
     "auditLog": "Audit Log",
     "permissions": "Permissions",
     "treasuryAccess": "Treasury access",
-    "inventory": "Inventory"
+    "inventory": "Inventory",
+    "cashClosings": "Cash closings"
   },
   "topbar": {
     "searchPlaceholder": "Search for staff, rooms or guests…",
@@ -78,7 +79,23 @@
     "ariary": " Ar",
     "nights_one": "{{count}} night",
     "nights_other": "{{count}} nights",
-    "summary": "Summary"
+    "summary": "Summary",
+    "viewMode": {
+      "label": "View",
+      "list": "List",
+      "table": "Table"
+    },
+    "columns": {
+      "guest": "Guest",
+      "date": "Date",
+      "status": "Status",
+      "stay": "Stay",
+      "type": "Type",
+      "number": "No.",
+      "rate": "Rate / night",
+      "rooms": "Rooms",
+      "actions": "Actions"
+    }
   },
   "status": {
     "available": "Available",
@@ -429,7 +446,7 @@
     "generate": "Generate Invoice",
     "generating": "Generating…",
     "noInvoice": "No invoice for this booking",
-    "noInvoiceHint": "Generate an invoice to start recording payments.",
+    "noInvoiceHint": "This booking predates automatic invoice creation: generate it to record payments.",
     "billTo": "Bill To",
     "documentDetail": "Document Detail",
     "registrationRef": "Reservation",
@@ -480,9 +497,10 @@
     "confirmCancel": "Yes, refund",
     "draft": "Draft",
     "notYetValidated": "(not yet validated)",
-    "draftHint": "This document is a draft: freely editable, and not yet on the ledger. It is validated automatically at check-out (or earlier with “Validate”), which assigns its final number.",
+    "draftHint": "Draft stay invoice: it follows the booking, and payments during the stay are recorded here. It is validated automatically at check-out, which assigns its final number.",
     "validate": "Validate",
     "validateHint": "Assigns the final number and posts the document to the ledger — irreversible.",
+    "validateAfterCheckoutHint": "The stay invoice is validated at check-out. Until then, record payments on this draft.",
     "deleteDraft": "Delete draft",
     "deleteDraftHint": "Permanently deletes this draft. No accounting impact — it was never validated.",
     "deleteDraftTitle": "Delete this draft?",
@@ -495,7 +513,6 @@
     "refundOverpayment": "Refund the overpayment ({{amount}})",
     "refundOverpaymentTooMuch": "The refund cannot exceed the overpayment ({{amount}}).",
     "deposit": "Deposit",
-    "issueDeposit": "Receive a deposit",
     "depositExpected": "Expected deposit (1 night)",
     "depositReceived": "Already received",
     "depositRemaining": "Remaining to receive",
@@ -506,9 +523,6 @@
     "cancelDepositRate": "Share returned to the guest (%)",
     "cancelDepositCredited": "Credited to the guest",
     "cancelDepositRetained": "Retained (cancellation fee)",
-    "depositMismatchOver": "This amount exceeds the expected remaining deposit ({{remaining}}) by {{amount}}. Check before confirming.",
-    "depositMismatchUnder": "This amount is {{amount}} below the expected remaining deposit ({{remaining}}): the deposit will stay partial.",
-    "depositMismatchAlreadyComplete": "The expected deposit ({{expected}}) has already been fully received. Check before collecting more.",
     "depositOverReceived": "Deposit received exceeds the expected deposit by {{amount}}.",
     "depositState_unpaid": "Unpaid",
     "depositState_partial": "Partially paid",
@@ -544,7 +558,9 @@
     "discountValueFixed": "Amount",
     "discountHint": "A percentage tracks the invoice total automatically; a fixed amount stays put. VAT is not recalculated.",
     "discountBadge": "Discount",
-    "logoAlt": "{{brand}} logo"
+    "logoAlt": "{{brand}} logo",
+    "depositOnDraftHint": "The deposit is collected like any payment: “Record Payment” on the stay invoice.",
+    "collectDeposit": "Collect the deposit on the invoice"
   },
   "invoices": {
     "title": "Invoices",
@@ -574,7 +590,9 @@
     "from": "From",
     "to": "To",
     "empty": "No expenses recorded",
-    "manageCategories": "Categories"
+    "manageCategories": "Categories",
+    "paidFrom": "Paid from",
+    "approvedBy": "Approved by"
   },
   "expenseCategories": {
     "title": "Expense categories",
@@ -612,7 +630,11 @@
     "transferFee": "Transfer fee",
     "transferFeeHint": "Added on top and charged to the source account — the destination account receives the full amount, the fee is booked as an expense.",
     "contribution": "Contribution",
-    "contributionHint": "Money injected from outside the hotel (owner contribution...) — credited to the capital account, not operating revenue."
+    "contributionHint": "Money injected from outside the hotel (owner contribution...) — credited to the capital account, not operating revenue.",
+    "entryNumber": "Entry no.",
+    "label": "Description",
+    "inflow": "In",
+    "outflow": "Out"
   },
   "reports": {
     "title": "Reports",
@@ -631,7 +653,8 @@
     "expenses": "Expenses",
     "netIncome": "Net income",
     "outstandingDeposits": "Deposits outstanding",
-    "noOutstandingDeposits": "No deposit outstanding — every validated deposit has been absorbed by its final invoice."
+    "noOutstandingDeposits": "No deposit outstanding — every validated deposit has been absorbed by its final invoice.",
+    "advancePending": "Stay advance (invoice not issued)"
   },
   "kpi": {
     "title": "Hotel KPIs",
@@ -686,7 +709,12 @@
     "title": "Audit Log",
     "count": "{{count}} action(s)",
     "resourceType": "Resource",
-    "empty": "No actions recorded in this period"
+    "empty": "No actions recorded in this period",
+    "method": "Action",
+    "path": "Path",
+    "user": "User",
+    "role": "Role",
+    "statusCode": "Code"
   },
   "permissions": {
     "title": "Permissions",
@@ -713,7 +741,11 @@
     "systemCore": "System Core",
     "configure": "Configure Natura Lodge infrastructure",
     "saveConfiguration": "Save Configuration",
-    "syncing": "Syncing…"
+    "syncing": "Syncing…",
+    "billing": "Billing",
+    "defaultTaxRate": "Default VAT rate (%)",
+    "defaultTaxRateHint": "Applied to the invoice created with each new booking. Can then be adjusted invoice by invoice.",
+    "saved": "Settings saved"
   },
   "queryLoader": {
     "loading": "Loading…",
@@ -858,7 +890,9 @@
     "sheetAccountPlaceholder": "e.g. 034 12 345 67",
     "sheetHolderPlaceholder": "e.g. Natura Lodge",
     "sheetWhatsappPlaceholder": "e.g. +261 32 37 634 99",
-    "proofMeta": "· {{size}} KB · {{date}}"
+    "proofMeta": "· {{size}} KB · {{date}}",
+    "receivedColumn": "Received",
+    "deadlineColumn": "Deadline"
   },
   "websiteEvents": {
     "REQUEST_RECEIVED": "New website request",
@@ -1004,11 +1038,6 @@
       "movements": "Movements",
       "counts": "Stock counts"
     },
-    "families": {
-      "equipment": "Equipment",
-      "linen_tableware": "Linen & tableware",
-      "consumable": "Consumables"
-    },
     "toBuy": "To buy",
     "searchPlaceholder": "Search an item…",
     "allCategories": "All categories",
@@ -1027,7 +1056,19 @@
       "category": "Category",
       "unit": "Unit",
       "quantity": "Quantity",
-      "minStock": "Minimum"
+      "minStock": "Minimum",
+      "item": "Item",
+      "unitCost": "Unit cost",
+      "value": "Value",
+      "actions": "Actions"
+    },
+    "movementColumns": {
+      "date": "Date",
+      "type": "Type",
+      "delta": "Change",
+      "after": "Remaining",
+      "by": "By",
+      "details": "Details"
     },
     "actions": {
       "categories": "Categories",
@@ -1098,7 +1139,6 @@
     "categories": {
       "title": "Inventory categories",
       "name": "Name",
-      "family": "Family",
       "add": "Add category",
       "empty": "No categories."
     },
@@ -1159,5 +1199,86 @@
     "minutes": "{{count}} min ago",
     "hours": "{{count}} h ago",
     "days": "{{count}} d ago"
+  },
+  "cashClosing": {
+    "title": "Cash closings",
+    "subtitle": "Evening count, differences and daily report",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "date": "Date",
+    "today": "Today",
+    "reportOfToday": "Today's cash drawers, {{date}}",
+    "reportOf": "Report for {{date}}",
+    "noDrawer": "No cash drawer available",
+    "opening": "Opening",
+    "totalIn": "In",
+    "totalOut": "Out",
+    "expected": "Expected",
+    "counted": "Counted",
+    "difference": "Difference",
+    "blindHint": "The expected amount is shown once the count is saved.",
+    "ledgerBalanceNow": "Not closed · current ledger balance: {{amount}}",
+    "ledgerBalanceEndOfDay": "Not closed · ledger balance at end of day: {{amount}}",
+    "notClosedYet": "Not closed yet",
+    "view": "View",
+    "resume": "Resume closing",
+    "close": "Close the drawer",
+    "status": {
+      "none": "Not closed",
+      "draft": "In progress",
+      "submitted": "To validate",
+      "validated": "Validated",
+      "import": "Indicative — not posted"
+    },
+    "balanced": "Balanced",
+    "surplusAmount": "Surplus {{amount}}",
+    "shortageAmount": "Shortage {{amount}}",
+    "back": "Cash closings",
+    "countedAt": "counted on {{date}} by {{name}}",
+    "validatedBy": "validated on {{date}} by {{name}}",
+    "importNotice": "Report taken from the management Messenger conversation. Amounts are those declared in the report: they are indicative and have no effect on the accounts.",
+    "countLabel": "Amount counted in the drawer",
+    "recountLabel": "Correct the counted amount",
+    "amountPlaceholder": "e.g. 125 000",
+    "saveCount": "Save count",
+    "invalidAmount": "Enter an amount in ariary, without decimals.",
+    "drift": "An entry dated in this period was added after validation: the recalculated expected amount differs by {{amount}}.",
+    "adjustmentPosted": "The difference was posted to the accounts (cash differences).",
+    "noAdjustment": "No difference: nothing was posted.",
+    "managerRemark": "Manager's remark",
+    "comment": "Comment",
+    "commentRequired": "Comment required: explain the difference",
+    "commentOptional": "Comment (optional)",
+    "commentPlaceholder": "e.g. unrecorded expense, too much change given…",
+    "submit": "Submit closing",
+    "validate": "Validate closing",
+    "requestRecount": "Request a recount",
+    "awaitingValidation": "Closing submitted: waiting for a manager to validate it.",
+    "anomalies": "Issues found while reading the report",
+    "confirmValidateTitle": "Validate the closing?",
+    "confirmRecountTitle": "Request a recount?",
+    "confirmValidate": "The amounts will be locked.",
+    "confirmValidateWithGap": "The amounts will be locked and the {{gap}} difference will be posted to the accounts.",
+    "confirmRecount": "The counted amount will be cleared: the drawer must be counted again.",
+    "movements": "Movements in the period",
+    "nature": {
+      "PAYMENT_IN": "Payments received",
+      "REFUND": "Refunds",
+      "PAYMENT_VOID": "Voided payments",
+      "EXPENSE": "Expenses",
+      "TRANSFER_IN": "Transfers in",
+      "TRANSFER_OUT": "Transfers out",
+      "CONTRIBUTION": "Contributions",
+      "MANUAL": "Manual entries",
+      "CASH_ADJUSTMENT": "Cash differences",
+      "OTHER": "Other"
+    },
+    "declaredLines": "Lines declared in the report",
+    "direction": {
+      "RECEIPT": "Receipt",
+      "EXPENSE": "Expense",
+      "HANDOVER": "Handed over to another account"
+    },
+    "drawer": "Cash drawer"
   }
 }
