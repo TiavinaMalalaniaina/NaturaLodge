@@ -704,9 +704,8 @@ model ExpenseCategory {
 // Capture générique de toute requête mutante (POST/PATCH/PUT/DELETE) authentifiée, posée par un
 // middleware global plutôt qu'appelée à la main dans chaque service — sinon "toutes les actions"
 // suppose de retoucher chaque route existante et d'y penser pour chaque future. En contrepartie,
-// pas de texte métier lisible par écriture (ex: "Jean a confirmé la réservation X") : juste la
-// requête brute (méthode, chemin, corps assaini, code retour), ce qui reste exploitable pour
-// répondre à "qui a fait quoi, quand" sans devoir maintenir une liste de messages à jour.
+// la ligne ne garde que la requête brute (méthode, chemin, corps assaini, code retour). Le texte
+// lisible est calculé à la lecture par `lib/auditActions.ts`.
 model AuditLog {
   id           String   @id @default(cuid())
   user         User?    @relation(fields: [userId], references: [id], onDelete: SetNull)
@@ -717,6 +716,10 @@ model AuditLog {
   resourceId   String?
   statusCode   Int
   body         Json?
+  // Noms des éléments cités (id → nom) au moment de l'action : un élément supprimé garde son nom.
+  labels       Json?
+  // Raison d'un refus, telle qu'affichée à la personne.
+  error        String?
   createdAt    DateTime @default(now())
 
   @@index([userId])

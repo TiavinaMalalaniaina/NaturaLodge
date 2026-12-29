@@ -581,7 +581,13 @@ La permission **Voir tous les comptes de trésorerie** permet de contourner ces 
 
 ### Consulter le journal d’audit
 
-Ouvrez **Journal d’audit** et utilisez les filtres proposés pour retrouver les actions enregistrées sur une période et une ressource. Cet écran aide à comprendre une modification ou à analyser une opération avec le responsable.
+Ouvrez **Journal d’audit**. Chaque ligne se lit comme une phrase : l’action, l’élément concerné, les informations utiles (montant, dates, motif…), la personne et l’heure. Par exemple : « Encaissement d’un paiement — FAC-2026-0142 · Rakoto Jean — Montant 150 000 Ar ».
+
+- Touchez le nom souligné pour ouvrir la réservation, la facture, le client ou la tâche. Un élément supprimé garde son nom, sans lien ; pour les suppressions antérieures à cette version, seule l’action est indiquée.
+- Touchez la ligne pour voir toutes les informations saisies. **Détails techniques** contient la requête brute, utile seulement pour le support.
+- Une action marquée **Refusé** ou **Échec** n’a rien changé, ou n’a pas abouti : la raison est écrite dessous.
+- Filtrez par auteur, par domaine et par période. **Refusées ou en échec** ne montre que les actions qui n’ont pas abouti.
+- « Client du site web » désigne un client qui agit depuis le site public ; « Personne non connectée », une tentative de connexion.
 
 ## 11. Paramètres et limites de la version
 

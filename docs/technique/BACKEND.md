@@ -208,7 +208,14 @@ Le planificateur tourne dans le process API. Avec plusieurs instances du serveur
 
 ## Journal d'audit
 
-`middleware/auditLog.ts` enregistre chaque requête `POST`, `PATCH`, `PUT` ou `DELETE` dans `AuditLog` : utilisateur, méthode, chemin, type et id de ressource déduits de l'URL, code de réponse, corps de la requête. Les champs `password`, `newPassword`, `currentPassword` et `token` sont masqués, à tous les niveaux du corps. L'écriture a lieu après la réponse (`res.on('finish')`) : un échec d'audit ne fait jamais échouer la requête. Consultation : `GET /api/audit-logs` (`auditLogs.view`).
+`middleware/auditLog.ts` enregistre chaque requête `POST`, `PATCH`, `PUT` ou `DELETE` dans `AuditLog` : utilisateur, méthode, chemin, type et id de ressource déduits de l'URL, code de réponse, corps de la requête. Les champs `password`, `newPassword`, `currentPassword` et `token` sont masqués, à tous les niveaux du corps. L'écriture a lieu après la réponse (`res.on('finish')`) : un échec d'audit ne fait jamais échouer la requête. Un fichier envoyé tel quel (preuve de paiement) n'est jamais recopié. Consultation : `GET /api/audit-logs` (`auditLogs.view`).
+
+La ligne reste une requête brute ; sa traduction se fait **à la lecture**, donc aussi pour les lignes anciennes :
+
+- `lib/auditActions.ts` associe chaque route à une clé d'action (`booking_check_out`…), à sa cible et aux éléments cités dans le corps. Le client traduit la clé (`auditLog.actions.*`). **Toute nouvelle route qui modifie des données y a sa règle**, et son libellé en fr/en/mg : `tests/auditLogs/auditActions.test.ts` échoue sinon.
+- `lib/auditLabels.ts` retrouve les noms, une requête par type d'élément.
+- `AuditLog.labels` fige ces noms au moment de l'action. Pour un `DELETE`, ils sont lus **avant** le traitement, sinon le nom serait perdu.
+- `AuditLog.error` garde la raison d'un refus, `resourceId` l'id de l'élément créé (lu dans la réponse), et une connexion réussie est attribuée au compte connecté.
 
 ## Site public : protections
 

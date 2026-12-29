@@ -1,12 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
+import { Prisma } from '@prisma/client';
+import { logger } from '../lib/logger';
 import { prisma } from '../lib/prisma';
 import { AuthRequest } from './auth';
+import { createsTarget, describeRequest } from '../lib/auditActions';
+import { loadLabels } from '../lib/auditLabels';
 
 const MUTATING_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
 const SENSITIVE_KEYS = new Set(['password', 'newPassword', 'currentPassword', 'token']);
 
 function sanitizeBody(body: unknown): unknown {
-  if (!body || typeof body !== 'object') return null;
+  // Un fichier envoyé tel quel (preuve de paiement) serait recopié octet par octet.
+  if (!body || typeof body !== 'object' || Buffer.isBuffer(body)) return null;
   return redact(body);
 }
 
@@ -28,28 +33,74 @@ function parseResource(path: string): { resourceType: string | null; resourceId:
   return { resourceType, resourceId };
 }
 
-// Capture générique de toute requête mutante authentifiée — voir le commentaire sur le modèle
-// AuditLog dans schema.prisma. Écrit après la réponse (`res.on('finish')`) pour ne jamais
-// ralentir ni faire échouer la requête réelle si l'écriture d'audit elle-même échoue.
+const MAX_ERROR = 500;
+
+interface Outcome { createdId: string | null; loginUserId: string | null; error: string | null }
+
+// Lit dans la réponse ce que la requête ne dit pas : l'élément créé, le compte qui vient de se
+// connecter, la raison d'un refus.
+function readOutcome(req: Request, res: Response): Outcome {
+  const outcome: Outcome = { createdId: null, loginUserId: null, error: null };
+  const path = req.originalUrl;
+  const sendJson = res.json.bind(res);
+
+  res.json = (payload: unknown) => {
+    if (payload && typeof payload === 'object') {
+      const { id, user, error } = payload as { id?: unknown; user?: { id?: unknown }; error?: unknown };
+      if (res.statusCode >= 400) {
+        if (typeof error === 'string') outcome.error = error.slice(0, MAX_ERROR);
+      } else {
+        if (typeof id === 'string' && createsTarget(req.method, path)) outcome.createdId = id;
+        if (path.split('?')[0] === '/api/auth/login' && typeof user?.id === 'string') outcome.loginUserId = user.id;
+      }
+    }
+    return sendJson(payload);
+  };
+  return outcome;
+}
+
+async function writeEntry(req: Request, res: Response, outcome: Outcome, labelsBefore: Record<string, string>): Promise<void> {
+  const { resourceType, resourceId: pathId } = parseResource(req.originalUrl);
+  const resourceId = pathId ?? outcome.createdId;
+  const body = sanitizeBody(req.body);
+
+  const { refs } = describeRequest({ method: req.method, path: req.originalUrl, body, resourceId });
+  // Un nom introuvable ne doit pas faire perdre la ligne du journal.
+  const labelsAfter = res.statusCode === 401 ? {} : await loadLabels(refs).catch(() => ({}));
+  const labels = { ...labelsBefore, ...labelsAfter };
+
+  await prisma.auditLog.create({
+    data: {
+      userId:     (req as AuthRequest).user?.id ?? outcome.loginUserId,
+      method:     req.method,
+      path:       req.originalUrl,
+      resourceType,
+      resourceId,
+      statusCode: res.statusCode,
+      body:       body as Prisma.InputJsonValue ?? undefined,
+      labels:     Object.keys(labels).length ? labels : undefined,
+      error:      outcome.error,
+    },
+  });
+}
+
+// Capture générique de toute requête mutante — voir le commentaire sur le modèle AuditLog dans
+// schema.prisma. Écrit après la réponse (`res.on('finish')`) pour ne jamais ralentir ni faire
+// échouer la requête réelle si l'écriture d'audit elle-même échoue.
 export function auditLogger(req: Request, res: Response, next: NextFunction): void {
   if (!MUTATING_METHODS.has(req.method)) { next(); return; }
 
+  const outcome = readOutcome(req, res);
+  let labelsBefore: Record<string, string> = {};
   res.on('finish', () => {
-    const authReq = req as AuthRequest;
-    const { resourceType, resourceId } = parseResource(req.originalUrl);
-
-    prisma.auditLog.create({
-      data: {
-        userId:       authReq.user?.id ?? null,
-        method:       req.method,
-        path:         req.originalUrl,
-        resourceType,
-        resourceId,
-        statusCode:   res.statusCode,
-        body:         sanitizeBody(req.body) as any,
-      },
-    }).catch(err => console.error('Échec de journalisation d\'audit :', err));
+    writeEntry(req, res, outcome, labelsBefore).catch(err => logger.error({ err }, 'audit_log_failed'));
   });
 
-  next();
+  if (req.method !== 'DELETE') { next(); return; }
+
+  // Après une suppression, il serait trop tard pour lire le nom de ce qui a disparu.
+  const { refs } = describeRequest({ method: req.method, path: req.originalUrl, body: null, resourceId: null });
+  loadLabels(refs)
+    .then(labels => { labelsBefore = labels; }, err => logger.warn({ err }, 'audit_labels_failed'))
+    .then(() => next());
 }
