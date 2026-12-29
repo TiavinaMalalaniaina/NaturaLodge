@@ -14,6 +14,8 @@ interface ConfirmModalProps {
   cancelLabel?: string;
   variant?: 'danger' | 'warning';
   isPending?: boolean;
+  // Saisie obligatoire de `children` encore vide.
+  confirmDisabled?: boolean;
   zIndexClassName?: string;
   // Contenu optionnel inséré entre le message et les boutons (ex. champ de saisie complémentaire).
   children?: React.ReactNode;
@@ -26,6 +28,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   cancelLabel,
   variant = 'danger',
   isPending = false,
+  confirmDisabled = false,
   zIndexClassName = 'z-[110]',
   children,
 }) => {
@@ -60,7 +63,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           className="flex-1 py-3 bg-stone-100 text-on-surface-variant rounded-xl font-bold text-[10px] tracking-[0.2em] uppercase hover:bg-stone-200 transition-all">
           {cancelLabel ?? t('common.keepIt')}
         </button>
-        <button onClick={onConfirm} disabled={isPending}
+        <button onClick={onConfirm} disabled={isPending || confirmDisabled}
           className={cn(
             'flex-1 py-3 rounded-xl font-bold text-[10px] tracking-[0.2em] uppercase transition-all disabled:opacity-50',
             variant === 'danger'

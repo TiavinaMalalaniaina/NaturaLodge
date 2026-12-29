@@ -119,6 +119,12 @@ const PERMISSIONS: PermissionSeed[] = [
   { key: 'cash.validate',                   domain: 'cash', description: 'Valider une clôture de caisse ou demander un recomptage',                  roles: ADMIN_MANAGER },
   { key: 'cash.view_reports',               domain: 'cash', description: 'Consulter le rapport journalier des caisses et l\'historique importé',     roles: ADMIN_MANAGER },
 
+  // ── tasks (docs/conception/TACHES_LOT1.md) ──
+  // La migration 20261229100000_tasks donne tasks.view à tous les rôles présents en base, y compris ceux créés à la main.
+  { key: 'tasks.view',     domain: 'tasks', description: 'Voir ses tâches et celles de son rôle, les prendre, les terminer et les commenter',            roles: ALL_STAFF },
+  { key: 'tasks.view_all', domain: 'tasks', description: 'Voir les tâches de tout le personnel',                                                       roles: FRONT_DESK },
+  { key: 'tasks.manage',   domain: 'tasks', description: 'Créer, attribuer, modifier et annuler des tâches, les terminer à la place d\'un employé',      roles: FRONT_DESK },
+
   // ── audit ──
   { key: 'auditLogs.view', domain: 'auditLogs', description: 'Consulter le journal d\'audit',                                            roles: ADMIN_ONLY },
 
