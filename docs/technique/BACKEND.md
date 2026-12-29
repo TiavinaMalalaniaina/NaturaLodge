@@ -76,12 +76,21 @@ Les routes plus récentes appellent aussi `schema.parse(...)` directement. Une `
 
 ### Personnel : JWT Bearer
 
-- `POST /api/auth/login` vérifie le mot de passe (bcrypt) et refuse un compte `INACTIVE`. Il renvoie un JWT signé avec `JWT_SECRET`, contenant `{ id, username, role }`, où `role` est le **nom** du rôle. La réponse contient aussi la liste des permissions du rôle.
+- `POST /api/auth/login` vérifie le mot de passe (bcrypt) et refuse un compte `INACTIVE`. Il renvoie un JWT signé avec `JWT_SECRET`, contenant `{ id, username, role, v }`, où `v` est `User.tokenVersion`. La casse du nom d'utilisateur est ignorée. 8 échecs en 15 minutes pour une même adresse IP et un même compte bloquent la connexion (`lib/loginThrottle.ts`, en mémoire). La réponse contient aussi la liste des permissions du rôle.
 - **Première connexion** (`isFirstLogin`) : pas de JWT. Le serveur renvoie `requiresPasswordChange: true` et un jeton de réinitialisation valable 15 minutes. Le client redirige vers `/reset-password`, qui appelle `PATCH /api/auth/reset-password`.
-- `authenticate` (`middleware/auth.ts`) lit `Authorization: Bearer …` et injecte `req.user`. Il répond 401 si le jeton manque, est invalide ou a expiré.
+- `authenticate` (`middleware/auth.ts`) lit `Authorization: Bearer …` et relit le compte en base à chaque requête, puis injecte `req.user`. Il répond 401 si le jeton manque, est invalide ou a expiré, si le compte est `INACTIVE`, ou si `v` n'est plus la version courante. Il met aussi à jour `User.lastActiveAt`, au plus une fois toutes les 5 minutes.
 - Le client stocke le jeton dans `localStorage` (`naturalodge_token`). Sur tout 401, sauf `/auth/login`, il vide le jeton et renvoie vers `/login`.
 
-Limite à connaître : le rôle est lu dans le jeton. Désactiver un compte ou changer son rôle ne prend effet qu'à l'expiration du jeton (`JWT_EXPIRES_IN`). Exception : le routeur `/api/website-requests` relit l'utilisateur en base à chaque requête et refuse un compte inactif.
+Le rôle vient toujours de la base, jamais du jeton : désactiver un compte ou changer son rôle prend effet à la requête suivante. Augmenter `tokenVersion` ferme toutes les sessions du compte (désactivation, réinitialisation ou changement de mot de passe, déconnexion à distance).
+
+### Gestion des comptes
+
+`staff.service.ts: actionsFor` centralise les règles ; le client affiche `actions` sans les rejouer.
+
+- Un compte dont le rôle a `permissions.manage` n'est modifiable, et un tel rôle attribuable, que par quelqu'un qui a aussi cette permission.
+- Personne ne change son propre rôle ou statut, ni ne supprime son compte.
+- Il reste toujours au moins un administrateur actif, même si deux se désactivent en même temps (`LOCK_KEYS.staff`).
+- Un compte qui s'est déjà connecté ne se supprime pas : ses saisies perdraient leur auteur. Il se désactive.
 
 ### Clients du site : session par cookie
 
@@ -97,7 +106,7 @@ Limite à connaître : le rôle est lu dans le jeton. Désactiver un compte ou c
 
 - `can(permissionKey)` (`middleware/can.ts`) vérifie que le rôle de `req.user` possède la permission. Sinon : 403.
 - La matrice vit en base (`Permission`, `RolePermission`, `Role`). Elle est mise en cache en mémoire dans le process (`lib/permissions.ts`). `invalidatePermissionCache()` est appelé à chaque modification depuis l'écran `/permissions`.
-- Le cache est indexé par nom de rôle. Un jeton émis avant le renommage d'un rôle cesse d'être autorisé jusqu'à la reconnexion : c'est un échec fermé, assumé.
+- Le cache est indexé par nom de rôle. Le nom étant relu en base à chaque requête, renommer un rôle ne déconnecte personne.
 - Le client reçoit la liste des permissions au login et sur `GET /api/auth/me`. Il masque les actions avec `can()` du contexte d'authentification, mais **le serveur reste la seule autorité**.
 
 Quatre rôles sont créés par le seed. D'autres peuvent être créés depuis l'interface.
@@ -199,7 +208,7 @@ Le planificateur tourne dans le process API. Avec plusieurs instances du serveur
 
 ## Journal d'audit
 
-`middleware/auditLog.ts` enregistre chaque requête `POST`, `PATCH`, `PUT` ou `DELETE` dans `AuditLog` : utilisateur, méthode, chemin, type et id de ressource déduits de l'URL, code de réponse, corps de la requête. Les champs `password`, `newPassword` et `currentPassword` sont masqués. L'écriture a lieu après la réponse (`res.on('finish')`) : un échec d'audit ne fait jamais échouer la requête. Consultation : `GET /api/audit-logs` (`auditLogs.view`).
+`middleware/auditLog.ts` enregistre chaque requête `POST`, `PATCH`, `PUT` ou `DELETE` dans `AuditLog` : utilisateur, méthode, chemin, type et id de ressource déduits de l'URL, code de réponse, corps de la requête. Les champs `password`, `newPassword`, `currentPassword` et `token` sont masqués, à tous les niveaux du corps. L'écriture a lieu après la réponse (`res.on('finish')`) : un échec d'audit ne fait jamais échouer la requête. Consultation : `GET /api/audit-logs` (`auditLogs.view`).
 
 ## Site public : protections
 

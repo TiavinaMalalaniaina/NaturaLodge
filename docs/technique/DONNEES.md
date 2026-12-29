@@ -34,7 +34,7 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 
 | Modèle | Rôle |
 | --- | --- |
-| `User` | Membre du personnel : identifiant, email facultatif, mot de passe bcrypt, statut `ACTIVE`/`INACTIVE`, `isFirstLogin` (vrai à la création), jeton de réinitialisation |
+| `User` | Membre du personnel : identifiant, email facultatif, mot de passe bcrypt, statut `ACTIVE`/`INACTIVE`, `isFirstLogin` (vrai à la création), jeton de réinitialisation, `tokenVersion` (version des sessions), `lastLogin` (dernière connexion par mot de passe), `lastActiveAt` (dernière utilisation) |
 | `Role` | Rôle configurable. Seed : ADMIN, MANAGER, GERANT, HOUSEKEEPING |
 | `Permission` | Catalogue des actions protégées (`key`, `domain`, `description`) |
 | `RolePermission` | Matrice rôle × permission |

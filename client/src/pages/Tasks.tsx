@@ -30,10 +30,10 @@ export const Tasks: React.FC = () => {
       </div>
 
       {canViewAll && (
-        <div className="flex gap-6 border-b border-stone-200">
+        <div role="group" aria-label={t('tasks.title')} className="grid grid-cols-2 gap-1 p-1 bg-stone-200/70 rounded-xl sm:max-w-sm">
           {TABS.map(key => (
             <button key={key} type="button" onClick={() => setParams(key === 'mine' ? { tab: 'mine' } : {}, { replace: true })} aria-pressed={tab === key}
-              className={cn('min-h-11 text-xs font-bold border-b-2 -mb-px transition-colors', tab === key ? 'border-primary text-primary' : 'border-transparent text-on-surface-variant/60')}>
+              className={cn('min-h-11 px-4 rounded-lg text-sm font-bold transition-colors', tab === key ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:bg-white/60')}>
               {t(`tasks.${key}`)}
             </button>
           ))}

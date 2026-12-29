@@ -1,9 +1,10 @@
 import { z } from 'zod';
+import { passwordSchema } from './staff.schema';
 
 // Validation schema for resetting password
 export const resetPasswordSchema = z.object({
   token: z.string().min(1, 'Token de réinitialisation invalide'),
-  password: z.string().min(8, 'Le mot de passe doit contenir au moins 8 caractères'),
+  password: passwordSchema,
 });
 
 export type ResetPasswordInput = z.infer<typeof resetPasswordSchema>;

@@ -20,8 +20,10 @@ Conventions :
 
 | Méthode | Chemin | Auth | Rôle |
 | --- | --- | --- | --- |
-| POST | `/login` | — | `{ username, password }` → `{ token, user, requiresPasswordChange }` |
+| POST | `/login` | — | `{ username, password }` → `{ token, user, requiresPasswordChange }`. 403 : compte désactivé. 429 : 8 échecs en 15 minutes |
 | GET | `/me` | JWT | Utilisateur courant et ses permissions |
+| PATCH | `/me` | JWT | Modifie son nom et son email |
+| POST | `/me/password` | JWT | Change son mot de passe (`currentPassword`, `newPassword`). Ferme les autres sessions et renvoie un nouveau `token` |
 | PATCH | `/reset-password` | — | Nouveau mot de passe avec jeton de réinitialisation (première connexion, réinitialisation) |
 | GET | `/verify-reset-token` | — | Validité d'un jeton de réinitialisation |
 
@@ -199,11 +201,13 @@ Une tâche hors de portée renvoie 404. Chaque tâche est renvoyée avec `action
 
 | Méthode | Chemin | Permission | Rôle |
 | --- | --- | --- | --- |
-| GET | `/staff`, `/staff/:id` | `staff.view` | Annuaire |
+| GET | `/staff`, `/staff/:id` | `staff.view` | Annuaire. Chaque membre porte `actions`, les actions permises au demandeur |
+| GET | `/staff/roles` | `staff.view` | Rôles, avec `assignable` |
 | POST | `/staff` | `staff.create` | Crée un compte (première connexion avec changement de mot de passe) |
-| PATCH | `/staff/:id` | `staff.update` | Modifie. Rôle et statut : `staff.assign_role` |
-| PATCH | `/staff/:id/password` | `staff.manage_password` | Réinitialise le mot de passe |
-| DELETE | `/staff/:id` | `staff.delete` | Supprime |
+| PATCH | `/staff/:id` | `staff.update` | Modifie. Rôle et statut : `staff.assign_role`, jamais les siens |
+| PATCH | `/staff/:id/password` | `staff.manage_password` | Mot de passe provisoire, à changer à la connexion suivante. Ferme les sessions |
+| POST | `/staff/:id/revoke-sessions` | `staff.manage_password` | Déconnecte le compte de tous ses appareils |
+| DELETE | `/staff/:id` | `staff.delete` | Supprime un compte jamais utilisé (409 sinon : le désactiver) |
 | GET, POST, PATCH | `/roles[/:id]` | `permissions.manage` | Rôles configurables |
 | GET, PATCH | `/permissions` | `permissions.manage` | Matrice des permissions. Le PATCH vide le cache |
 | GET | `/audit-logs`, `/audit-logs/resource-types` | `auditLogs.view` | Journal d'audit |
@@ -212,7 +216,7 @@ Une tâche hors de portée renvoie 404. Chaque tâche est renvoyée avec `action
 
 ## Demandes du site, côté personnel — `/api/website-requests`
 
-JWT. Le compte est relu en base à chaque requête : un compte inactif est refusé. Toutes les routes, sauf `/push/unsubscribe`, exigent `websiteRequests.view`.
+JWT. Toutes les routes, sauf `/push/unsubscribe`, exigent `websiteRequests.view`.
 
 | Méthode | Chemin | Permission en plus | Rôle |
 | --- | --- | --- | --- |

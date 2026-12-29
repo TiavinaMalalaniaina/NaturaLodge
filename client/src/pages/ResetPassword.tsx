@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Lock, Eye, EyeOff, ArrowRight, CheckCircle2 } from 'lucide-react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
+import { isAxiosError } from 'axios';
 import { useTranslation } from 'react-i18next';
+import { getApiErrorMessage } from '../lib/apiError';
 import { useResetPasswordMutation, useVerifyResetPasswordToken } from '../hooks/useResetPassword';
 
 export const ResetPassword: React.FC = () => {
@@ -39,10 +41,8 @@ export const ResetPassword: React.FC = () => {
       }, 2000);
 
     } catch (err: unknown) {
-      const message =
-        err instanceof Error
-          ? err.message
-          : t("resetPassword.resetFailed");
+      const fallback = err instanceof Error && !isAxiosError(err) ? err.message : t('resetPassword.resetFailed');
+      const message = getApiErrorMessage(err, fallback);
 
       setError(message);
     } finally {

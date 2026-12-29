@@ -21,9 +21,13 @@ model User {
   avatar            String?
   joinedDate        DateTime      @default(now())
   lastLogin         DateTime?
+  // Écrite par `authenticate`, au plus une fois toutes les 5 minutes.
+  lastActiveAt      DateTime?
   isFirstLogin        Boolean  @default(true) 
   resetPasswordToken  String?
   resetPasswordExpires DateTime?
+  // Portée par le JWT (`v`) : l'augmenter ferme toutes les sessions du compte.
+  tokenVersion        Int      @default(0)
   guestNotes        GuestNote[]
   createdBookings   Booking[]
   issuedInvoices    Invoice[]

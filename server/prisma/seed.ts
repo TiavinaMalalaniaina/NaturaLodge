@@ -7,6 +7,7 @@ import { seedChartOfAccounts } from './seedChartOfAccounts'
 import { seedExpenseCategories } from './seedExpenseCategories'
 import { seedInventoryCategories } from './seedInventoryCategories'
 import { seedInventoryDemo, seedInventoryCountsDemo } from './seedInventoryDemo'
+import { seedTasksDemo } from './seedTasksDemo'
 import { seedRoles } from './seedRoles'
 import { seedPermissions } from './seedPermissions'
 
@@ -250,6 +251,8 @@ async function main() {
     }),
   )
   console.log(`✅ ${STAFF_DATA.length} staff`)
+
+  await seedTasksDemo(prisma)
 
   // ── Guests + Bookings : skip if already seeded ────────────────────────────
   const existingGuests = await prisma.guest.count()

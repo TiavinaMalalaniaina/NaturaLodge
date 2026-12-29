@@ -7,5 +7,7 @@ export const logger = pino({
   level: process.env.LOG_LEVEL ?? 'info',
   // Preprod et prod partagent le même Loki : ce champ permet de filtrer par environnement dans Grafana.
   base: { env: process.env.APP_ENV ?? 'development' },
+  // pino-http journalise les en-têtes : sans ce masque, les jetons de session partiraient dans Loki.
+  redact: ['req.headers.authorization', 'req.headers.cookie'],
   transport: process.env.NODE_ENV === 'production' ? undefined : { target: 'pino-pretty' },
 });

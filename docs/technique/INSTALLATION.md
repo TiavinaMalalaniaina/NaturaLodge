@@ -117,6 +117,7 @@ Tous se lancent depuis `server/`.
 | `npm run db:seed:init` | Base neuve de production : rôles, permissions, plan comptable, catégories, premier compte ADMIN (`INIT_ADMIN_*`) |
 | `npm run db:seed:inventory` | Catégories d'inventaire |
 | `npm run db:seed:inventory-demo` | Articles d'inventaire de démonstration |
+| `npm run db:seed:tasks-demo` | Tâches de démonstration, échéances autour d'aujourd'hui. Rejouer les remet à neuf ; `-- --clean` les supprime. Refuse une base distante hors préprod |
 | `npm run db:backfill:stay-invoices` | Rattrapage : crée la facture de séjour des réservations qui n'en ont pas |
 | `npm run db:studio` | Prisma Studio, http://localhost:5555 |
 

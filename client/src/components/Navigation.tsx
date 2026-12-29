@@ -191,7 +191,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       </nav>
 
       <div className="p-4 mt-auto space-y-2">
-        <div className="bg-stone-50 rounded-xl border border-outline-variant/30 p-4 flex items-center gap-3">
+        <button onClick={() => handleNavigate('/account')} aria-label={t('account.title')} title={t('account.title')}
+          className="w-full text-left bg-stone-50 hover:bg-teal-50 transition-colors rounded-xl border border-outline-variant/30 p-4 flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-teal-100 border border-outline-variant flex items-center justify-center shrink-0">
             {user?.avatar ? (
               <img src={user.avatar} className="w-full h-full object-cover rounded-full" alt={t('topbar.profile')} />
@@ -203,7 +204,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
             <p className="text-xs font-bold text-on-surface truncate">{user?.name ?? '—'}</p>
             <p className="text-[10px] text-primary uppercase font-semibold truncate">{user?.role ?? ''}</p>
           </div>
-        </div>
+        </button>
         <button
           onClick={handleLogout}
           className="w-full flex items-center gap-3 px-4 py-3 rounded-lg text-on-surface-variant hover:bg-red-50 hover:text-red-500 transition-all font-sans text-sm"

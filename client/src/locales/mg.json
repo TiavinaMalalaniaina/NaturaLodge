@@ -131,7 +131,11 @@
     "orAccessVia": "NA HIDITRA AMIN'NY",
     "usernamePlaceholder": "oh. john.doe",
     "passwordPlaceholder": "Teny miafina azo antoka",
-    "demoCredentials": "Kaonty fanandramana — anarana : admin\nTeny miafina : Admin@1234"
+    "demoCredentials": "Kaonty fanandramana — anarana : admin\nTeny miafina : Admin@1234",
+    "disabled": "Najanona ity kaonty ity. Lazao amin'ny tompon'andraikitra.",
+    "tooManyAttempts": "Be loatra ny andrana. Andramo indray afaka 15 minitra.",
+    "unreachable": "Tsy afaka miditra amin'izao. Jereo ny tambajotra dia andramo indray.",
+    "forgotHint": "Adino ny teny miafina? Mangataha teny miafina vonjimaika amin'ny mpitantana."
   },
   "resetPassword": {
     "title": "Teny miafina vaovao",
@@ -765,24 +769,94 @@
   },
   "staff": {
     "title": "Mpiasa",
-    "subtitle": "Tantano ny fahazoan-dalana hiditra sy ny andraikitry ny mpiasa",
-    "grantAccess": "Omeo alalana hiditra",
-    "totalPersonnel": "Fitambaran'ny mpiasa",
-    "active": "Mavitrika",
-    "onLeave": "Amin'ny fialan-tsasatra",
+    "grantAccess": "Hanampy mpiasa",
+    "summary": "{{active}} miasa · {{onLeave}} miala sasatra",
     "searchPlaceholder": "Mitadiava araka ny anarana, mailaka na andraikitra…",
-    "showMemberLength": "Mpiasa {{count}} no aseho",
-    "name": "Anarana",
-    "authorization": "Fahazoan-dalana",
+    "all": "Rehetra",
+    "showInactive": "Najanona ({{count}})",
+    "empty": "Tsy misy mpiasa haseho.",
     "condition": "Sata",
-    "activity": "Asa atao",
     "joinedDate": "Niditra tamin'ny {{date}}",
-    "modify": "Ovay",
-    "resetPassword": "Ovay ny tenimiafina",
-    "revokeAccess": "Esory ny fahazoan-dalana hiditra",
-    "changeRole": "Hiova anjara?",
-    "roleChangeConfirmation": "Homena alalana hiditra miaraka amin'ny andraikitra {{roleName}} i {{name}}.",
-    "all": "Rehetra"
+    "lastSeen": "Hita {{when}}",
+    "neverLoggedIn": "Mbola tsy niditra",
+    "resetPassword": "Hamerina ny teny miafina",
+    "saved": "Voatahiry",
+    "notFound": "Tsy hita ny mpiasa",
+    "revoked": "Tapaka ny fidirana amin'ny fitaovana rehetra.",
+    "mustChangePassword": "Mbola mampiasa teny miafina vonjimaika: hovaina amin'ny fidirana manaraka.",
+    "selfHint": "Kaontinao ity. Ao amin'ny « Kaontiko » no anovana ny teny miafinao. Mpitantana hafa no manova ny andraikitrao sy ny satanao.",
+    "readOnly": "Azonao jerena ity kaonty ity fa tsy azonao ovaina.",
+    "statusHint": "Mbola afaka miditra ny olona miala sasatra. Raha ajanona ny kaonty dia tapaka avy hatrany ny fidirany; voatahiry ny tantarany.",
+    "openTasks_one": "Asa {{count}} mbola misokatra no nomena azy.",
+    "openTasks_other": "Asa {{count}} mbola misokatra no nomena azy.",
+    "status": {
+      "active": "Miasa",
+      "onLeave": "Miala sasatra",
+      "inactive": "Najanona"
+    },
+    "section": {
+      "identity": "Mombamomba",
+      "access": "Andraikitra sy sata",
+      "security": "Fiarovana"
+    },
+    "action": {
+      "reactivate": "Hamerina hampiasa",
+      "backFromLeave": "Tafaverina",
+      "onLeave": "Hampiala sasatra",
+      "deactivate": "Hampiato ny kaonty",
+      "revoke": "Hanapaka ny fitaovana rehetra",
+      "delete": "Hamafa"
+    },
+    "confirm": {
+      "role": {
+        "title": "Hanova andraikitra?",
+        "message": "Hahazo avy hatrany ny zon'ny andraikitra {{role}} i {{name}}."
+      },
+      "deactivate": {
+        "title": "Hampiato ity kaonty ity?",
+        "message": "Ho tapaka avy hatrany ny fidiran'i {{name}} ary tsy ho afaka hiditra intsony izy."
+      },
+      "reset": {
+        "title": "Hamerina ny teny miafina?",
+        "message": "Ho tapaka ny fidiran'i {{name}}. Hiseho ny teny miafina vonjimaika homena azy. Atao koa izany raha very na nangalarina ny finday."
+      },
+      "revoke": {
+        "title": "Hanapaka ny rehetra?",
+        "message": "Tsy maintsy hiditra indray amin'ny fitaovana tsirairay i {{name}}. Tsy miova ny teny miafina: raha very na nangalarina ny finday dia avereno kosa ny teny miafina."
+      },
+      "delete": {
+        "title": "Hamafa ity kaonty ity?",
+        "message": "Mbola tsy nampiasaina ny kaontin'i {{name}}. Ho voafafa tanteraka izy io."
+      }
+    },
+    "credentials": {
+      "title": "Fampahalalana hidirana homena azy",
+      "hint": "Tsy hiseho intsony ity teny miafina ity. Hisafidy vaovao ilay olona rehefa miditra voalohany.",
+      "copy": "Adikao",
+      "copied": "Voadika"
+    },
+    "form": {
+      "createTitle": "Mpiasa vaovao",
+      "createdTitle": "Voaforona ny kaonty",
+      "name": "Anarana feno",
+      "email": "Mailaka (tsy voatery)",
+      "role": "Andraikitra",
+      "rolePlaceholder": "Misafidiana andraikitra",
+      "roleEmpty": "Tsy misy andraikitra hita",
+      "usernameHint": "3 farafahakeliny: litera tsy misy tsindrim-peo, isa, teboka ary tsipika.",
+      "passwordHint": "Hisy teny miafina vonjimaika hoforonina sy haseho avy eo.",
+      "create": "Hamorona kaonty",
+      "openMember": "Hijery ny mombamomba",
+      "another": "Hanampy mpiasa hafa"
+    }
+  },
+  "account": {
+    "title": "Kaontiko",
+    "role": "Andraikitra: {{role}}",
+    "currentPassword": "Teny miafina ankehitriny",
+    "changePassword": "Hanova teny miafina",
+    "passwordHint": "8 farafahakeliny. Ho tapaka ny fidirana amin'ny fitaovanao hafa.",
+    "passwordChanged": "Voaova ny teny miafina"
   },
   "websiteRequests": {
     "title": "Demandes du site",
@@ -947,23 +1021,6 @@
     "totalDecrease": "Fihenan'ny totaly {{amount}}",
     "noChanges": "Tsy misy fiovana aloha",
     "confirm": "Hamafiso ny fanovana efitrano"
-  },
-  "addStaff": {
-    "title": "Mpiasa vaovao",
-    "subtitle": "Fitantanana ny fidirana ho an'ny mpiasa",
-    "securityTitle": "Fiarovana",
-    "securityText": "Omeo am-pitandremana ny andraikitra : ny andraikitra tsirairay no mamaritra izay azon'ilay mpiasa jerena sy ovaina.",
-    "identification": "Mombamomba ilay mpiasa",
-    "fullName": "Anarana feno",
-    "fullNamePlaceholder": "oh. Rasoa Rakoto",
-    "usernamePlaceholder": "oh. rasoa",
-    "email": "Adiresy mailaka ho an'ny asa",
-    "emailPlaceholder": "oh. rasoa@naturalodge.mg",
-    "tempPassword": "Teny miafina vonjimaika",
-    "passwordPlaceholder": "Litera 8 farafahakeliny",
-    "confirmPlaceholder": "Avereno ny teny miafina",
-    "role": "Andraikitra",
-    "submit": "Hamorona ilay mpiasa"
   },
   "addRoom": {
     "existingTypes": "Karazana efa misy ({{count}})",
@@ -1298,12 +1355,9 @@
     "new": "Asa vaovao",
     "back": "Hiverina amin'ny asa",
     "notFound": "Tsy misy io asa io na tsy azonao jerena.",
-    "openCount_one": "Asa {{count}} hatao",
-    "openCount_other": "Asa {{count}} hatao",
-    "overdueCount_one": "{{count}} tara",
-    "overdueCount_other": "{{count}} tara",
     "total_one": "Asa {{count}}",
     "total_other": "Asa {{count}}",
+    "emptyGroup": "Tsy misy asa eto.",
     "emptyMine": "Tsy misy asa ho anao.",
     "emptyAll": "Tsy misy asa mifanaraka.",
     "offline": "Tsy voatahiry: jereo ny fifandraisana dia andramo indray.",
@@ -1322,8 +1376,8 @@
       "overdue": "Tara",
       "today": "Androany",
       "upcoming": "Ho avy",
-      "undated": "Tsy misy fe-potoana",
-      "done": "Vita androany"
+      "undated": "Tsy misy daty",
+      "done": "Vita"
     },
     "status": {
       "todo": "Hatao",

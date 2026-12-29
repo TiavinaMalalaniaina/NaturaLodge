@@ -178,7 +178,7 @@ src/
 Toutes les routes sont protégées par `authenticate`. La plupart nécessitent en plus `can(permissionKey)`.
 
 ```
-/api/auth        # POST /login, GET /me
+/api/auth        # POST /login, GET + PATCH /me, POST /me/password
 /api/rooms       # CRUD chambres
 /api/room-types  # CRUD types de chambre
 /api/bookings    # CRUD réservations + PATCH /:id/status + PATCH /:id/reassign
@@ -192,7 +192,7 @@ Toutes les routes sont protégées par `authenticate`. La plupart nécessitent e
 ```
 
 ### Middleware auth
-- `authenticate` — vérifie le token JWT Bearer, injecte `req.user`
+- `authenticate` — vérifie le token JWT Bearer, relit le compte en base (statut, rôle, `tokenVersion`), injecte `req.user`. Le rôle ne vient jamais du jeton ; incrémenter `User.tokenVersion` ferme toutes les sessions du compte
 - `can(permissionKey)` — vérifie que le rôle de `req.user` a la permission demandée, via la matrice `Permission`/`RolePermission` en base (cache mémoire, voir `lib/permissions.ts`) — remplace l'ancien `authorize(...roles)` codé en dur, configurable sans redéploiement depuis l'écran `/permissions` (ADMIN uniquement)
 - **Nouvelle permission** : la déclarer dans `prisma/seedPermissions.ts` **et** ajouter une migration SQL idempotente (`INSERT ... ON CONFLICT DO NOTHING` sur `Permission` + `RolePermission`, voir `20261109110000_add_website_requests_view_permission`). Le seed n'est jamais rejoué en prod ; seule la migration (`migrate deploy` au démarrage du conteneur) l'y fait arriver.
 
@@ -312,6 +312,13 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 - Validation (`cash.validate`) : montants figés, écart passé en `CASH_ADJUSTMENT` daté de `cutoffAt` (658000 manquant / 758000 excédent). Une clôture validée n'est jamais rouverte.
 - Une clôture par caisse et par jour (`@@unique([accountId, businessDate])`), date de journée calculée en heure d'Antananarivo (`lib/businessDay.ts`), jamais en UTC.
 - Clôtures `source = IMPORT` (rapports Messenger, `scripts/gerance/`) : **indicatives**, lecture seule, aucune écriture comptable, jamais prises comme arrêt précédent d'une clôture `APP`. Les données réelles de gérance ne sont jamais versionnées.
+
+### Comptes du personnel
+`staff.service.ts`, pages `Staff.tsx`, `StaffDetail.tsx`, `NewStaff.tsx` et `Account.tsx` (`/account`, son propre compte via `/api/auth/me`).
+- Règles centralisées dans `actionsFor` ; chaque membre est renvoyé avec `actions`, que le client affiche sans rejouer les règles.
+- Seul un rôle qui a `permissions.manage` modifie un compte d'un tel rôle, ou attribue ce rôle. Personne ne change son propre rôle ou statut. Il reste toujours un administrateur actif (`LOCK_KEYS.staff`).
+- Un compte qui a déjà servi ne se supprime pas, il se désactive (les clés étrangères en `SET NULL` effaceraient l'auteur de ses saisies).
+- Mot de passe provisoire généré côté client, affiché une seule fois, à changer à la connexion suivante (`isFirstLogin`).
 
 ### Tâches
 Conception dans `docs/conception/TACHES_LOT1.md` ; `task.service.ts`, pages `Tasks.tsx` (`/tasks`) et `TaskDetail.tsx`.
