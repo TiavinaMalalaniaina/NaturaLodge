@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchInvoiceByBooking, fetchInvoice, fetchInvoices, fetchOutstandingDeposits, fetchDepositStatus,
-  generateInvoice, recordPayment, voidPayment, updateInvoice, deleteDraftInvoice,
+  generateInvoice, recordPayment, voidPayment, transferDeposits, updateInvoice, deleteDraftInvoice,
   validateInvoice, cancelInvoice,
   refundOverpayment,
   addInvoiceItem, updateInvoiceItem, deleteInvoiceItem, addInvoiceDiscount,
@@ -77,6 +77,17 @@ export function useVoidPayment() {
   });
 }
 
+export function useTransferDeposits() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (stayInvoiceId: string) => transferDeposits(stayInvoiceId),
+    onSuccess: (inv) => {
+      writeInvoiceCaches(qc, inv);
+      qc.invalidateQueries({ queryKey: depositStatusKey(inv.bookingId) });
+    },
+  });
+}
+
 export function useUpdateInvoice() {
   const qc = useQueryClient();
   return useMutation({
@@ -137,10 +148,13 @@ export function useAddInvoiceDiscount() {
   });
 }
 
-export function useInvoices(params?: Parameters<typeof fetchInvoices>[0]) {
+// `keepPrevious` : garde la liste affichée pendant une recherche ou un changement de page. À ne pas
+// activer pour les documents d'une réservation, qui montreraient un instant ceux d'une autre.
+export function useInvoices(params?: Parameters<typeof fetchInvoices>[0], { keepPrevious = false } = {}) {
   return useQuery({
     queryKey: [...INVOICES_KEY, 'list', params],
     queryFn:  () => fetchInvoices(params),
+    placeholderData: keepPrevious ? (prev) => prev : undefined,
   });
 }
 

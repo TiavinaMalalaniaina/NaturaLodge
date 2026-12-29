@@ -80,6 +80,8 @@ export interface Invoice {
   creditedBy?:       (RelatedInvoiceRef & { totalAmount: number; validatedAt: string | null })[];
   // Acompte uniquement : facture sur laquelle il a été imputé (null = pas encore imputé).
   appliedToInvoice?: { id: string; number: string | null } | null;
+  // Acompte uniquement : brouillon du séjour qui a repris ses encaissements (null = pas transféré).
+  transferredToInvoiceId?: string | null;
   booking: {
     id:        string;
     arrival:   string;
@@ -408,6 +410,12 @@ export const voidPayment = async (invoiceId: string, paymentId: string): Promise
   return normalizeInvoice(data);
 };
 
+// Change les anciens acomptes de la réservation en paiements du brouillon de facture du séjour.
+export const transferDeposits = async (stayInvoiceId: string): Promise<Invoice> => {
+  const { data } = await api.post<RawInvoice>(`/invoices/${stayInvoiceId}/deposits/transfer`);
+  return normalizeInvoice(data);
+};
+
 export const updateInvoice = async (id: string, payload: { notes?: string; taxAmount?: number; dueAt?: string | null; amount?: number }): Promise<Invoice> => {
   const { data } = await api.patch<RawInvoice>(`/invoices/${id}`, payload);
   return normalizeInvoice(data);
@@ -504,6 +512,8 @@ export interface InvoicesListParams {
   kind?:      InvoiceKind;
   // true = brouillons uniquement, false = documents visés uniquement, omis = pas de filtre.
   draft?:     boolean;
+  // Numéro de document ou nom du client.
+  search?:    string;
   page?:      number;
   limit?:     number;
 }
