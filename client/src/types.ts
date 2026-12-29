@@ -44,7 +44,11 @@ export interface StaffMember {
   status: 'active' | 'on-leave' | 'inactive';
   avatar?: string;
   joinedDate: string;
-  lastLogin: string;
+  lastSeen: string | null;
+  mustChangePassword: boolean;
+  // Calculées par le serveur : le client les affiche sans rejouer les règles.
+  actions: ('edit' | 'assign' | 'reset_password' | 'revoke_sessions' | 'delete')[];
+  openTasks: number;
 }
 
 export interface RoomFeature {

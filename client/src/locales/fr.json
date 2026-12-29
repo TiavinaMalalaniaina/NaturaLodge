@@ -131,7 +131,11 @@
     "orAccessVia": "OU ACCÉDER VIA",
     "usernamePlaceholder": "e.g. john.doe",
     "passwordPlaceholder": "Votre mot de passe sécurisé",
-    "demoCredentials": "Compte de démonstration — identifiant : admin\nMot de passe : Admin@1234"
+    "demoCredentials": "Compte de démonstration — identifiant : admin\nMot de passe : Admin@1234",
+    "disabled": "Ce compte est désactivé. Contactez votre responsable.",
+    "tooManyAttempts": "Trop de tentatives. Réessayez dans 15 minutes.",
+    "unreachable": "Connexion impossible pour le moment. Vérifiez votre réseau et réessayez.",
+    "forgotHint": "Mot de passe oublié ? Demandez un mot de passe provisoire à votre administrateur."
   },
   "resetPassword": {
     "title": "Nouveau mot de passe",
@@ -765,24 +769,94 @@
   },
   "staff": {
     "title": "Personnel",
-    "subtitle": "Gérer les accès et les rôles du personnel",
-    "grantAccess": "Accorder un accès",
-    "totalPersonnel": "Effectif total",
-    "active": "Actifs",
-    "onLeave": "En congé",
+    "grantAccess": "Ajouter un membre",
+    "summary": "{{active}} en activité · {{onLeave}} en congé",
     "searchPlaceholder": "Rechercher par nom, e-mail ou rôle…",
-    "showMemberLength": "{{count}} membre(s) affiché(s)",
-    "name": "Nom",
-    "authorization": "Autorisations",
+    "all": "Tout",
+    "showInactive": "Désactivés ({{count}})",
+    "empty": "Aucun membre à afficher.",
     "condition": "Statut",
-    "activity": "Activité",
-    "joinedDate": "Arrivé le {{date}}",
-    "modify": "Modifier",
+    "joinedDate": "Arrivé en {{date}}",
+    "lastSeen": "Vu {{when}}",
+    "neverLoggedIn": "Jamais connecté",
     "resetPassword": "Réinitialiser le mot de passe",
-    "revokeAccess": "Révoquer l’accès",
-    "changeRole": "Changer de rôle?",
-    "roleChangeConfirmation": "{{name}} recevra un accès avec le rôle {{roleName}}.",
-    "all": "Tout"
+    "saved": "Enregistré",
+    "notFound": "Membre introuvable",
+    "revoked": "Tous les appareils sont déconnectés.",
+    "mustChangePassword": "Utilise encore un mot de passe provisoire : à changer à la prochaine connexion.",
+    "selfHint": "C'est votre compte. Votre mot de passe se change dans « Mon compte ». Votre rôle et votre statut se modifient par un autre administrateur.",
+    "readOnly": "Vous pouvez consulter ce compte, pas le modifier.",
+    "statusHint": "En congé, la personne peut encore se connecter. Désactivée, elle est déconnectée tout de suite ; son historique est conservé.",
+    "openTasks_one": "{{count}} tâche ouverte lui est encore attribuée.",
+    "openTasks_other": "{{count}} tâches ouvertes lui sont encore attribuées.",
+    "status": {
+      "active": "Actif",
+      "onLeave": "En congé",
+      "inactive": "Désactivé"
+    },
+    "section": {
+      "identity": "Identité",
+      "access": "Rôle et statut",
+      "security": "Sécurité"
+    },
+    "action": {
+      "reactivate": "Réactiver",
+      "backFromLeave": "De retour",
+      "onLeave": "Mettre en congé",
+      "deactivate": "Désactiver le compte",
+      "revoke": "Déconnecter de tous les appareils",
+      "delete": "Supprimer"
+    },
+    "confirm": {
+      "role": {
+        "title": "Changer de rôle ?",
+        "message": "{{name}} aura tout de suite les droits du rôle {{role}}."
+      },
+      "deactivate": {
+        "title": "Désactiver ce compte ?",
+        "message": "{{name}} perdra l'accès tout de suite et ne pourra plus se connecter."
+      },
+      "reset": {
+        "title": "Réinitialiser le mot de passe ?",
+        "message": "Les appareils de {{name}} seront déconnectés. Un mot de passe provisoire s'affichera, à lui transmettre. À faire aussi si un téléphone est perdu ou volé."
+      },
+      "revoke": {
+        "title": "Déconnecter partout ?",
+        "message": "{{name}} devra se reconnecter sur chaque appareil. Son mot de passe ne change pas : si un téléphone est perdu ou volé, réinitialisez plutôt le mot de passe."
+      },
+      "delete": {
+        "title": "Supprimer ce compte ?",
+        "message": "Le compte de {{name}} n'a jamais servi. Il sera supprimé définitivement."
+      }
+    },
+    "credentials": {
+      "title": "Identifiants à transmettre",
+      "hint": "Ce mot de passe ne sera plus affiché. La personne en choisira un nouveau à sa première connexion.",
+      "copy": "Copier",
+      "copied": "Copié"
+    },
+    "form": {
+      "createTitle": "Nouveau membre",
+      "createdTitle": "Compte créé",
+      "name": "Nom complet",
+      "email": "E-mail (facultatif)",
+      "role": "Rôle",
+      "rolePlaceholder": "Choisir un rôle",
+      "roleEmpty": "Aucun rôle trouvé",
+      "usernameHint": "3 caractères minimum : lettres sans accent, chiffres, points et tirets.",
+      "passwordHint": "Un mot de passe provisoire sera créé et affiché ensuite.",
+      "create": "Créer le compte",
+      "openMember": "Voir la fiche",
+      "another": "Ajouter un autre membre"
+    }
+  },
+  "account": {
+    "title": "Mon compte",
+    "role": "Rôle : {{role}}",
+    "currentPassword": "Mot de passe actuel",
+    "changePassword": "Changer le mot de passe",
+    "passwordHint": "8 caractères minimum. Vos autres appareils seront déconnectés.",
+    "passwordChanged": "Mot de passe changé"
   },
   "websiteRequests": {
     "title": "Demandes du site",
@@ -947,23 +1021,6 @@
     "totalDecrease": "Baisse du total de {{amount}}",
     "noChanges": "Aucun changement pour l’instant",
     "confirm": "Confirmer la réassignation"
-  },
-  "addStaff": {
-    "title": "Nouveau membre",
-    "subtitle": "Contrôle des accès du personnel",
-    "securityTitle": "Sécurité",
-    "securityText": "Attribuez les rôles avec soin : chaque rôle détermine précisément ce que le membre peut consulter et modifier.",
-    "identification": "Identification du membre",
-    "fullName": "Nom complet",
-    "fullNamePlaceholder": "ex. Rasoa Rakoto",
-    "usernamePlaceholder": "ex. rasoa",
-    "email": "Adresse e-mail professionnelle",
-    "emailPlaceholder": "ex. rasoa@naturalodge.mg",
-    "tempPassword": "Mot de passe provisoire",
-    "passwordPlaceholder": "8 caractères minimum",
-    "confirmPlaceholder": "Saisir à nouveau le mot de passe",
-    "role": "Rôle",
-    "submit": "Créer le membre"
   },
   "addRoom": {
     "existingTypes": "Types existants ({{count}})",
@@ -1298,12 +1355,9 @@
     "new": "Nouvelle tâche",
     "back": "Retour aux tâches",
     "notFound": "Cette tâche n'existe pas ou ne vous est pas accessible.",
-    "openCount_one": "{{count}} tâche à faire",
-    "openCount_other": "{{count}} tâches à faire",
-    "overdueCount_one": "{{count}} en retard",
-    "overdueCount_other": "{{count}} en retard",
     "total_one": "{{count}} tâche",
     "total_other": "{{count}} tâches",
+    "emptyGroup": "Aucune tâche ici.",
     "emptyMine": "Aucune tâche pour vous.",
     "emptyAll": "Aucune tâche ne correspond.",
     "offline": "Non enregistré : vérifiez la connexion et réessayez.",
@@ -1322,8 +1376,8 @@
       "overdue": "En retard",
       "today": "Aujourd'hui",
       "upcoming": "À venir",
-      "undated": "Sans échéance",
-      "done": "Terminées aujourd'hui"
+      "undated": "Sans date",
+      "done": "Terminées"
     },
     "status": {
       "todo": "À faire",

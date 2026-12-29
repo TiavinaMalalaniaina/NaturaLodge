@@ -19,6 +19,9 @@ const RoomTypes       = lazy(() => import('./pages/RoomTypes').then(m => ({ defa
 const RoomDetail      = lazy(() => import('./pages/RoomDetail').then(m => ({ default: m.RoomDetail })));
 const BookingDetail   = lazy(() => import('./pages/BookingDetail').then(m => ({ default: m.BookingDetail })));
 const Staff          = lazy(() => import('./pages/Staff').then(m => ({ default: m.Staff })));
+const NewStaff       = lazy(() => import('./pages/NewStaff').then(m => ({ default: m.NewStaff })));
+const StaffDetail    = lazy(() => import('./pages/StaffDetail').then(m => ({ default: m.StaffDetail })));
+const Account        = lazy(() => import('./pages/Account').then(m => ({ default: m.Account })));
 const Invoices        = lazy(() => import('./pages/Invoices').then(m => ({ default: m.Invoices })));
 const Payments        = lazy(() => import('./pages/Payments').then(m => ({ default: m.Payments })));
 const InvoiceView     = lazy(() => import('./pages/InvoiceView').then(m => ({ default: m.InvoiceView })));
@@ -86,7 +89,12 @@ const App: React.FC = () => {
 
                   <Route element={<ProtectedRoute permission="staff.view" />}>
                     <Route path="staff" element={<Staff />} />
+                    <Route path="staff/:id" element={<StaffDetail />} />
                   </Route>
+                  <Route element={<ProtectedRoute permission="staff.create" />}>
+                    <Route path="staff/new" element={<NewStaff />} />
+                  </Route>
+                  <Route path="account" element={<Account />} />
                   <Route element={<ProtectedRoute permission="expenses.view" />}>
                     <Route path="expenses" element={<Expenses />} />
                   </Route>

@@ -56,7 +56,9 @@ client/src/
 | `/invoices`, `/invoices/:bookingId`, `/invoices/document/:invoiceId` | `Invoices`, `InvoiceView`, `InvoiceDocument` | session |
 | `/payments` | `Payments` | session |
 | `/settings` | `Settings` | session |
-| `/staff` | `Staff` | `staff.view` |
+| `/staff`, `/staff/:id` | `Staff`, `StaffDetail` | `staff.view` |
+| `/staff/new` | `NewStaff` | `staff.create` |
+| `/account` | `Account` | — |
 | `/expenses` | `Expenses` | `expenses.view` |
 | `/inventory`, `/inventory/counts/:id` | `Inventory`, `InventoryCount` | `inventory.view`, `inventory.count` |
 | `/tasks`, `/tasks/:id` | `Tasks`, `TaskDetail` | `tasks.view` |

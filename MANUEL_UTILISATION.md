@@ -148,11 +148,11 @@ Vous disposez des permissions initiales du [parcours MANAGER](#manager--supervis
 
 1. Dans **Permissions**, vérifiez les rôles existants et leurs autorisations.
 2. Si nécessaire, créez un rôle et accordez-lui les permissions utiles. Un nouveau rôle personnalisé démarre sans permission associée.
-3. Dans **Personnel → Accorder un accès**, créez le compte avec son nom d’utilisateur, son mot de passe initial et le rôle voulu.
+3. Dans **Personnel → Ajouter un membre**, créez le compte avec son nom d’utilisateur et le rôle voulu. Un mot de passe provisoire s’affiche une seule fois.
 4. Vérifiez le rôle affecté avant de communiquer les informations de connexion à la personne concernée.
-5. Pour changer un rôle, sélectionnez le nouveau rôle sur la ligne du membre et confirmez.
+5. Pour changer un rôle, ouvrez la fiche du membre, choisissez le nouveau rôle et confirmez.
 
-Les commandes **Modifier**, **Réinitialiser le mot de passe** et **Révoquer l’accès** du menu d’un membre restent inactives dans cette version ; faites intervenir le support pour ces besoins. Voir [Personnel et droits d’accès](#10-personnel-et-droits-daccès).
+La fiche d’un membre sert aussi à le modifier, réinitialiser son mot de passe ou désactiver son compte. Voir [Personnel et droits d’accès](#10-personnel-et-droits-daccès).
 
 ### Configurer la comptabilité et les comptes autorisés
 
@@ -233,7 +233,11 @@ Les fiches suivantes complètent les parcours par rôle. N’exécutez une proc�
 3. Cliquez sur **Se connecter**.
 4. Si l’application demande un changement de mot de passe, saisissez et confirmez le nouveau mot de passe, puis enregistrez-le. Reconnectez-vous après la redirection.
 
-En cas d’oubli du mot de passe, contactez votre administrateur ou le support. Le menu de réinitialisation de l’écran Personnel n’est pas encore opérationnel dans cette version. Si un lien de réinitialisation est invalide ou expiré, contactez également le support.
+En cas d’oubli du mot de passe, demandez à votre administrateur un mot de passe provisoire. Après 8 essais ratés, la connexion est bloquée 15 minutes.
+
+### Mon compte
+
+Cliquez sur votre nom en bas du menu pour modifier votre nom ou votre e-mail, ou changer votre mot de passe. Changer le mot de passe déconnecte vos autres appareils.
 
 ### Se repérer
 
@@ -533,12 +537,26 @@ Les chambres disponibles excluent les chambres actuellement en maintenance, sans
 
 ### Accorder un accès
 
-1. Ouvrez **Personnel**, puis **Accorder un accès**.
-2. Renseignez le nom, le nom d’utilisateur, l’e-mail si nécessaire, le mot de passe et sa confirmation.
-3. Choisissez soigneusement le rôle attribué.
-4. Validez et vérifiez la présence du membre dans la liste.
+1. Ouvrez **Personnel**, puis **Ajouter un membre**.
+2. Renseignez le nom, le nom d’utilisateur et, si besoin, l’e-mail.
+3. Choisissez soigneusement le rôle attribué, puis validez.
+4. Transmettez à la personne le mot de passe provisoire affiché. Il ne sera plus visible ensuite ; elle en choisira un nouveau à sa première connexion.
 
-Le changement de rôle est disponible selon vos permissions. Confirmez-le après avoir vérifié la personne concernée. Les entrées **Modifier**, **Réinitialiser le mot de passe** et **Révoquer l’accès** du menu d’un membre ne déclenchent actuellement aucune opération ; contactez le support pour ces besoins.
+### Gérer un compte existant
+
+Cliquez sur un membre dans la liste pour ouvrir sa fiche. Selon vos permissions, vous pouvez :
+
+- modifier son nom, son nom d’utilisateur ou son e-mail ;
+- changer son rôle : ses droits changent tout de suite ;
+- le mettre en congé : il peut encore se connecter ;
+- **désactiver le compte** quand la personne quitte l’hôtel : elle est déconnectée tout de suite et son historique est conservé. Le filtre **Désactivés** permet de la retrouver et de la réactiver ;
+- **réinitialiser le mot de passe** en cas d’oubli, **ou si un téléphone est perdu ou volé** : tous les appareils sont déconnectés et un mot de passe provisoire s’affiche, à transmettre ;
+- **déconnecter de tous les appareils** sans changer le mot de passe, par exemple après l’utilisation d’un ordinateur partagé ;
+- supprimer un compte créé par erreur, s’il n’a jamais servi.
+
+« Vu il y a… » indique la dernière utilisation de l’application, à 5 minutes près. Une application laissée ouverte à l’écran compte comme utilisée.
+
+Seul un administrateur peut modifier le compte d’un autre administrateur. Personne ne peut changer son propre rôle ou statut.
 
 ### Configurer les permissions
 
@@ -574,7 +592,6 @@ Les autres éléments suivants restent des interfaces de démonstration ou des f
 - **Identité propriété** : les champs sont affichés, mais **Enregistrer la configuration** simule l’enregistrement sans sauvegarde des informations de l’hôtel.
 - Les sections **Notifications**, **Sécurité & Accès** et **Design interface** des paramètres affichent un contenu d’attente.
 - La page **Équipements / Amenity Operations** présente des données de démonstration et n’est pas proposée dans le menu principal. Elle ne doit pas servir de registre opérationnel.
-- Dans **Personnel**, les entrées **Modifier**, **Réinitialiser le mot de passe** et **Révoquer l’accès** du menu d’un membre ne sont pas encore raccordées à une opération.
 
 Pour gérer les accès, utilisez les écrans **Personnel**, **Permissions** et **Accès trésorerie**. Pour les équipements des chambres et les extras facturables, utilisez **Chambres → Caractéristiques / Suppléments**.
 
@@ -647,7 +664,7 @@ Document établi à partir des écrans, traductions et règles du code présent 
 
 ### Faire ses tâches
 
-1. Ouvrez **Tâches** dans le menu. Vos tâches sont classées : en retard, aujourd’hui, sans échéance, à venir.
+1. Ouvrez **Tâches** dans le menu. En haut, des boutons classent vos tâches, avec leur nombre : en retard, aujourd’hui, à venir, sans date, terminées aujourd’hui. Appuyez sur l’un d’eux pour afficher ses tâches. La page s’ouvre sur les plus pressantes.
 2. Touchez **Commencer** pour indiquer que vous travaillez dessus (facultatif).
 3. Pour une tâche **Pour l’équipe**, touchez **Je m’en occupe** : elle devient la vôtre. Pour y renoncer, ouvrez-la puis touchez **Rendre à l’équipe**.
 4. Touchez **Terminer**, ajoutez un commentaire si nécessaire, puis confirmez.

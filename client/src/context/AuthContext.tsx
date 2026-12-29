@@ -21,6 +21,8 @@ interface AuthContextProps {
   isLoading: boolean;
   login: (username: string, password: string) => Promise<{ requiresPasswordChange: boolean; token: string; user: AuthUser }>;
   logout: () => void;
+  setUser: (user: AuthUser) => void;
+  replaceToken: (token: string) => void;
   can: (permissionKey: string) => boolean;
 }
 
@@ -67,14 +69,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       .finally(() => localStorage.removeItem('naturalodge_token'));
   }, []);
 
+  const replaceToken = useCallback((token: string) => localStorage.setItem('naturalodge_token', token), []);
+
   const can = useCallback(
     (permissionKey: string) => user?.permissions.includes(permissionKey) ?? false,
     [user]
   );
 
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, isLoading, login, logout, can }),
-    [user, isLoading, login, logout, can]
+    () => ({ user, isAuthenticated: !!user, isLoading, login, logout, setUser, replaceToken, can }),
+    [user, isLoading, login, logout, replaceToken, can]
   );
 
   return (

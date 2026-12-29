@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { User, Key, ArrowRight } from 'lucide-react';
 import { motion } from 'motion/react';
+import { isAxiosError } from 'axios';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTranslation } from 'react-i18next';
@@ -10,6 +11,16 @@ import { PageLoader } from '../components/QueryLoader';
 const ROUTES = {
   dashboard: "/dashboard",
 } as const;
+const NO_CAPITALS = 'none';
+
+// Un compte désactivé ou bloqué n'est pas un mot de passe faux : le dire évite des essais inutiles.
+function loginErrorKey(err: unknown): string {
+  const status = isAxiosError(err) ? err.response?.status : undefined;
+  if (status === 401 || status === 400) return 'auth.wrongCredentials';
+  if (status === 403) return 'auth.disabled';
+  if (status === 429) return 'auth.tooManyAttempts';
+  return 'auth.unreachable';
+}
 
 export const LoginPage: React.FC = () => {
   const { login, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -32,8 +43,8 @@ export const LoginPage: React.FC = () => {
       } else {
         navigate('/dashboard', { replace: true });
       }
-    } catch {
-      setError(t('auth.wrongCredentials'));
+    } catch (err) {
+      setError(t(loginErrorKey(err)));
     } finally {
       setIsLoading(false);
     }
@@ -84,6 +95,7 @@ export const LoginPage: React.FC = () => {
                 name="username"
                 type="text"
                 autoComplete="username"
+                autoCapitalize={NO_CAPITALS}
                 className="w-full h-14 px-5 bg-stone-50 border border-stone-200 rounded-xl text-on-surface focus:border-primary-container focus:ring-4 focus:ring-primary/5 outline-none transition-all duration-300 placeholder:text-outline-variant font-sans"
                 placeholder={t("auth.usernamePlaceholder")}
                 required
@@ -118,6 +130,8 @@ export const LoginPage: React.FC = () => {
             {isLoading ? t('auth.signingIn') : t('auth.signin')}
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </button>
+
+          <p className="text-xs text-on-surface-variant/70 text-center">{t('auth.forgotHint')}</p>
 
           {APP_ENV !== 'production' && (
             <p className="text-xs text-on-surface-variant/60 text-center whitespace-pre-line">

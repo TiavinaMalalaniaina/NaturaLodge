@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ChevronDown, ListTodo } from 'lucide-react';
+import { ListTodo } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../lib/utils';
@@ -35,52 +35,59 @@ const TaskCard: React.FC<CardProps & { task: Task }> = ({ task, today, onError }
   );
 };
 
-const Section: React.FC<CardProps & { title: string; tasks: Task[]; collapsed?: boolean }> = ({ title, tasks, collapsed, ...card }) => {
-  if (!tasks.length) return null;
-  const heading = 'text-[10px] font-bold uppercase tracking-[0.2em] text-on-surface-variant/60';
-  const list = <ul className="space-y-3 mt-3">{tasks.map(task => <TaskCard key={task.id} task={task} {...card} />)}</ul>;
-  return collapsed ? (
-    <details className="group">
-      <summary className={cn(heading, 'min-h-11 flex items-center gap-2 cursor-pointer')}>
-        {title} ({tasks.length})
-        <ChevronDown aria-hidden className="w-4 h-4 transition-transform group-open:rotate-180" />
-      </summary>
-      {list}
-    </details>
-  ) : <section><h3 className={heading}>{title}</h3>{list}</section>;
-};
+type Group = 'overdue' | 'today' | 'upcoming' | 'undated' | 'done';
+const GROUP_KEYS: Group[] = ['overdue', 'today', 'upcoming', 'undated', 'done'];
 
 export const MyTasks: React.FC = () => {
   const { t } = useTranslation();
   const { data, isLoading } = useMyTasks();
+  const [chosen, setChosen] = useState<Group | null>(null);
   const [error, setError] = useState('');
   if (isLoading) return <PageLoader />;
   if (!data) return <PageError />;
 
   const { today, open, doneToday } = data;
-  const card = { today, onError: setError };
-  const overdue  = open.filter(task => task.isOverdue);
-  const onTime   = open.filter(task => !task.isOverdue);
+  const onTime = open.filter(task => !task.isOverdue);
+  const groups: Record<Group, Task[]> = {
+    overdue:  open.filter(task => task.isOverdue),
+    today:    onTime.filter(task => task.dueDate === today),
+    upcoming: onTime.filter(task => task.dueDate && task.dueDate > today),
+    undated:  onTime.filter(task => !task.dueDate),
+    done:     doneToday,
+  };
+  // Sans choix : le plus pressant d'abord. Le retard vidé, on passe tout seul à aujourd'hui.
+  const active = chosen ?? GROUP_KEYS.find(key => key !== 'done' && groups[key].length > 0) ?? 'today';
+  const tasks = groups[active];
 
   return (
-    <div className="space-y-6 max-w-2xl">
+    <div className="space-y-5 max-w-2xl">
+      <div role="group" aria-label={t('tasks.mine')} className="flex gap-0.5 sm:gap-1 p-1 bg-white border border-stone-200 rounded-2xl">
+        {GROUP_KEYS.map(key => {
+          const count = groups[key].length;
+          const isActive = key === active;
+          const isLate = key === 'overdue' && count > 0;
+          return (
+            <button key={key} type="button" onClick={() => { setChosen(key); setError(''); }} aria-pressed={isActive}
+              className={cn('flex-auto min-w-0 min-h-16 px-0.5 py-2 rounded-xl flex flex-col items-center justify-center gap-0.5 transition-colors',
+                isActive ? (isLate ? 'bg-red-600 text-white' : 'bg-primary text-white')
+                  : isLate ? 'text-red-600 hover:bg-red-50'
+                  : count > 0 ? 'text-on-surface hover:bg-stone-50' : 'text-on-surface-variant/60 hover:bg-stone-50')}>
+              <span className="text-xl font-bold leading-tight">{count}</span>
+              <span className="max-w-full text-[11px] sm:text-xs font-semibold leading-tight text-center break-words">{t(`tasks.section.${key}`)}</span>
+            </button>
+          );
+        })}
+      </div>
+
       <ErrorNote message={error} />
-      {open.length > 0 ? (
-        <p className="text-sm text-on-surface-variant/70">
-          {t('tasks.openCount', { count: open.length })}
-          {overdue.length > 0 && <span className="text-red-600 font-bold"> · {t('tasks.overdueCount', { count: overdue.length })}</span>}
-        </p>
+      {tasks.length > 0 ? (
+        <ul className="space-y-3">{tasks.map(task => <TaskCard key={task.id} task={task} today={today} onError={setError} />)}</ul>
       ) : (
         <div className="bg-white rounded-3xl border border-stone-200 p-12 text-center">
           <ListTodo className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
-          <p className="text-sm font-medium text-on-surface-variant/60">{t('tasks.emptyMine')}</p>
+          <p className="text-sm font-medium text-on-surface-variant/70">{open.length === 0 && active !== 'done' ? t('tasks.emptyMine') : t('tasks.emptyGroup')}</p>
         </div>
       )}
-      <Section title={t('tasks.section.overdue')} {...card} tasks={overdue} />
-      <Section title={t('tasks.section.today')} {...card} tasks={onTime.filter(task => task.dueDate === today)} />
-      <Section title={t('tasks.section.undated')} {...card} tasks={onTime.filter(task => !task.dueDate)} />
-      <Section title={t('tasks.section.upcoming')} {...card} tasks={onTime.filter(task => task.dueDate && task.dueDate > today)} collapsed />
-      <Section title={t('tasks.section.done')} {...card} tasks={doneToday} collapsed />
     </div>
   );
 };

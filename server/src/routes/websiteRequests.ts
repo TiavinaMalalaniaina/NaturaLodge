@@ -11,8 +11,6 @@ import * as push from '../services/staffPush.service';
 import * as service from '../services/websiteRequest.service';
 import * as auth from '../services/websiteAuth.service';
 import { forgotPasswordSchema, googleStartSchema, loginSchema, registerSchema, resetPasswordSchema, verifyEmailSchema } from '../validation/websiteAuth.schema';
-import { prisma } from '../lib/prisma';
-import { UnauthorizedError } from '../errors/AppError';
 
 export const publicRequestsRouter = Router();
 const requests = new Map<string, { count: number; until: number }>();
@@ -107,12 +105,7 @@ publicRequestsRouter.get('/reservation-requests', asyncHandler(async (req, res) 
 }));
 
 export const websiteRequestsRouter = Router();
-websiteRequestsRouter.use(authenticate, asyncHandler(async (req: AuthRequest, _res, next) => {
-  const user = await prisma.user.findUnique({ where: { id: req.user!.id }, include: { role: true } });
-  if (!user || user.status === 'INACTIVE') throw new UnauthorizedError('Compte inactif');
-  req.user!.role = user.role.name;
-  next();
-}));
+websiteRequestsRouter.use(authenticate);
 // Hors garde de permission : un appareil doit toujours pouvoir se désabonner (déconnexion, rôle retiré).
 websiteRequestsRouter.post('/push/unsubscribe', asyncHandler(async (req: AuthRequest, res) => {
   await push.unsubscribe(req.user!.id, z.object({ endpoint: z.string().max(1000) }).parse(req.body).endpoint);

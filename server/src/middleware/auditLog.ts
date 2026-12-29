@@ -3,15 +3,18 @@ import { prisma } from '../lib/prisma';
 import { AuthRequest } from './auth';
 
 const MUTATING_METHODS = new Set(['POST', 'PATCH', 'PUT', 'DELETE']);
-const SENSITIVE_KEYS = ['password', 'newPassword', 'currentPassword'];
+const SENSITIVE_KEYS = new Set(['password', 'newPassword', 'currentPassword', 'token']);
 
 function sanitizeBody(body: unknown): unknown {
   if (!body || typeof body !== 'object') return null;
-  const clone: Record<string, unknown> = { ...(body as Record<string, unknown>) };
-  for (const key of SENSITIVE_KEYS) {
-    if (key in clone) clone[key] = '[REDACTED]';
-  }
-  return clone;
+  return redact(body);
+}
+
+// À tous les niveaux : un mot de passe imbriqué doit être masqué aussi.
+function redact(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(redact);
+  if (!value || typeof value !== 'object') return value;
+  return Object.fromEntries(Object.entries(value).map(([key, v]) => [key, SENSITIVE_KEYS.has(key) ? '[REDACTED]' : redact(v)]));
 }
 
 // Un segment ressemble à un id cuid() (ex: "cmt3d7goo0001gkrk1i42nf96") plutôt qu'à un mot-clé de

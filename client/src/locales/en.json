@@ -131,7 +131,11 @@
     "orAccessVia": "OR ACCESS VIA",
     "usernamePlaceholder": "e.g. john.doe",
     "passwordPlaceholder": "Your secure password",
-    "demoCredentials": "Demo account — username: admin\nPassword: Admin@1234"
+    "demoCredentials": "Demo account — username: admin\nPassword: Admin@1234",
+    "disabled": "This account is deactivated. Contact your manager.",
+    "tooManyAttempts": "Too many attempts. Try again in 15 minutes.",
+    "unreachable": "Cannot sign in right now. Check your network and try again.",
+    "forgotHint": "Forgot your password? Ask your administrator for a temporary one."
   },
   "resetPassword": {
     "title": "New Password",
@@ -764,25 +768,95 @@
     "noData": "No data available"
   },
   "staff": {
-    "title": "Employees",
-    "subtitle": "Manage staff access & roles",
-    "grantAccess": "Grant access",
-    "totalPersonnel": "Total personnel",
-    "active": "Active",
-    "onLeave": "On leave",
+    "title": "Staff",
+    "grantAccess": "Add a member",
+    "summary": "{{active}} active · {{onLeave}} on leave",
     "searchPlaceholder": "Search by name, email or role…",
-    "showMemberLength": "Showing {{count}} member(s)",
-    "name": "Name",
-    "authorization": "Authorization",
-    "condition": "Condition",
-    "activity": "Activity",
+    "all": "All",
+    "showInactive": "Deactivated ({{count}})",
+    "empty": "No member to show.",
+    "condition": "Status",
     "joinedDate": "Joined {{date}}",
-    "modify": "Modify",
+    "lastSeen": "Seen {{when}}",
+    "neverLoggedIn": "Never signed in",
     "resetPassword": "Reset password",
-    "revokeAccess": "Revoke access",
-    "changeRole": "Change role?",
-    "roleChangeConfirmation": "{{name}} will be granted {{roleName}} access.",
-    "all": "All"
+    "saved": "Saved",
+    "notFound": "Member not found",
+    "revoked": "All devices have been signed out.",
+    "mustChangePassword": "Still using a temporary password: to be changed at next sign-in.",
+    "selfHint": "This is your account. Change your password in “My account”. Another administrator can change your role and status.",
+    "readOnly": "You can view this account but not change it.",
+    "statusHint": "On leave, the person can still sign in. Deactivated, they are signed out at once; their history is kept.",
+    "openTasks_one": "{{count}} open task is still assigned to them.",
+    "openTasks_other": "{{count}} open tasks are still assigned to them.",
+    "status": {
+      "active": "Active",
+      "onLeave": "On leave",
+      "inactive": "Deactivated"
+    },
+    "section": {
+      "identity": "Identity",
+      "access": "Role and status",
+      "security": "Security"
+    },
+    "action": {
+      "reactivate": "Reactivate",
+      "backFromLeave": "Back from leave",
+      "onLeave": "Set on leave",
+      "deactivate": "Deactivate account",
+      "revoke": "Sign out of all devices",
+      "delete": "Delete"
+    },
+    "confirm": {
+      "role": {
+        "title": "Change role?",
+        "message": "{{name}} will get the rights of the {{role}} role at once."
+      },
+      "deactivate": {
+        "title": "Deactivate this account?",
+        "message": "{{name}} will be signed out at once and will no longer be able to sign in."
+      },
+      "reset": {
+        "title": "Reset password?",
+        "message": "{{name}} will be signed out. A temporary password will be shown for you to pass on. Do this too if a phone is lost or stolen."
+      },
+      "revoke": {
+        "title": "Sign out everywhere?",
+        "message": "{{name}} will have to sign in again on each device. The password does not change: if a phone is lost or stolen, reset the password instead."
+      },
+      "delete": {
+        "title": "Delete this account?",
+        "message": "The account of {{name}} has never been used. It will be permanently deleted."
+      }
+    },
+    "credentials": {
+      "title": "Sign-in details to pass on",
+      "hint": "This password will not be shown again. The person will choose a new one at first sign-in.",
+      "copy": "Copy",
+      "copied": "Copied"
+    },
+    "form": {
+      "createTitle": "New member",
+      "createdTitle": "Account created",
+      "name": "Full name",
+      "email": "Email (optional)",
+      "role": "Role",
+      "rolePlaceholder": "Choose a role",
+      "roleEmpty": "No role found",
+      "usernameHint": "At least 3 characters: unaccented letters, digits, dots and hyphens.",
+      "passwordHint": "A temporary password will be created and shown next.",
+      "create": "Create account",
+      "openMember": "View profile",
+      "another": "Add another member"
+    }
+  },
+  "account": {
+    "title": "My account",
+    "role": "Role: {{role}}",
+    "currentPassword": "Current password",
+    "changePassword": "Change password",
+    "passwordHint": "At least 8 characters. Your other devices will be signed out.",
+    "passwordChanged": "Password changed"
   },
   "websiteRequests": {
     "title": "Website requests",
@@ -947,23 +1021,6 @@
     "totalDecrease": "Total decrease of {{amount}}",
     "noChanges": "No changes yet",
     "confirm": "Confirm reassignment"
-  },
-  "addStaff": {
-    "title": "New staff member",
-    "subtitle": "Staff access control",
-    "securityTitle": "Security",
-    "securityText": "Assign roles carefully: each role determines exactly what the member can view and change.",
-    "identification": "Member details",
-    "fullName": "Full name",
-    "fullNamePlaceholder": "e.g. Rasoa Rakoto",
-    "usernamePlaceholder": "e.g. rasoa",
-    "email": "Work email address",
-    "emailPlaceholder": "e.g. rasoa@naturalodge.mg",
-    "tempPassword": "Temporary password",
-    "passwordPlaceholder": "At least 8 characters",
-    "confirmPlaceholder": "Re-enter password",
-    "role": "Role",
-    "submit": "Create member"
   },
   "addRoom": {
     "existingTypes": "Existing types ({{count}})",
@@ -1298,12 +1355,9 @@
     "new": "New task",
     "back": "Back to tasks",
     "notFound": "This task does not exist or is not available to you.",
-    "openCount_one": "{{count}} task to do",
-    "openCount_other": "{{count}} tasks to do",
-    "overdueCount_one": "{{count}} overdue",
-    "overdueCount_other": "{{count}} overdue",
     "total_one": "{{count}} task",
     "total_other": "{{count}} tasks",
+    "emptyGroup": "No tasks here.",
     "emptyMine": "No tasks for you.",
     "emptyAll": "No matching tasks.",
     "offline": "Not saved: check your connection and try again.",
@@ -1322,8 +1376,8 @@
       "overdue": "Overdue",
       "today": "Today",
       "upcoming": "Upcoming",
-      "undated": "No due date",
-      "done": "Completed today"
+      "undated": "No date",
+      "done": "Done"
     },
     "status": {
       "todo": "To do",
