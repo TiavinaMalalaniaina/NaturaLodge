@@ -5,6 +5,7 @@ import { motion } from 'motion/react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useInvoices } from '../hooks/useInvoices';
+import { useDebounce } from '../hooks/useDebounce';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { InvoiceStatus } from '../api/invoices';
 import { EFFECTIVE_STATUS_CLASS, EFFECTIVE_STATUS_I18N_KEY } from '../lib/bookingStatus';
@@ -38,21 +39,17 @@ export const Invoices: React.FC = () => {
   const [page,         setPage]         = useState(1);
   const [view,         setView]         = useStoredView('invoices.view');
 
+  const debouncedSearch = useDebounce(search);
+
   const { data, isLoading, isError } = useInvoices({
     status: statusFilter !== 'all' ? statusFilter : undefined,
     draft:  draftOnly || undefined,
+    search: debouncedSearch.trim() || undefined,
     page,
     limit: 20,
-  });
+  }, { keepPrevious: true });
   const invoices = data?.data ?? [];
   const meta     = data?.meta;
-
-  const filtered = search
-    ? invoices.filter(inv =>
-        inv.number.toLowerCase().includes(search.toLowerCase()) ||
-        inv.booking.guest.name.toLowerCase().includes(search.toLowerCase()),
-      )
-    : invoices;
 
   const STATUS_TABS: { key: StatusFilter; label: string }[] = [
     { key: 'all',            label: t('common.all') },
@@ -83,7 +80,7 @@ export const Invoices: React.FC = () => {
         <div>
           <h2 className="font-display italic text-3xl md:text-4xl text-primary leading-none">{t('invoices.title')}</h2>
           <p className="text-[10px] text-on-surface-variant/50 font-bold uppercase tracking-[0.2em] mt-2">
-            {t('invoices.count', { count: meta?.total ?? filtered.length })}
+            {t('invoices.count', { count: meta?.total ?? invoices.length })}
           </p>
         </div>
         <button
@@ -119,12 +116,12 @@ export const Invoices: React.FC = () => {
             <input
               type="text"
               value={search}
-              onChange={e => setSearch(e.target.value)}
+              onChange={e => { setSearch(e.target.value); setPage(1); }}
               placeholder={t('invoices.search')}
               className="w-full pl-11 pr-10 py-3 bg-white border border-stone-200 rounded-2xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none transition-all"
             />
             {search && (
-              <button onClick={() => setSearch('')} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-stone-100">
+              <button onClick={() => { setSearch(''); setPage(1); }} className="absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-full hover:bg-stone-100">
                 <X className="w-3.5 h-3.5 text-on-surface-variant/50" />
               </button>
             )}
@@ -145,7 +142,7 @@ export const Invoices: React.FC = () => {
       </div>
 
       {/* ── List ── */}
-      {filtered.length === 0 ? (
+      {invoices.length === 0 ? (
         <div className="bg-white rounded-3xl border border-stone-200 p-16 text-center">
           <FileText className="w-10 h-10 text-on-surface-variant/20 mx-auto mb-4 stroke-1" />
           <p className="text-sm font-medium text-on-surface-variant/50">{t('invoices.noInvoices')}</p>
@@ -166,7 +163,7 @@ export const Invoices: React.FC = () => {
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
-              {filtered.map(inv => {
+              {invoices.map(inv => {
                 const remaining = remainingOf(inv);
                 return (
                   <tr key={inv.id} onClick={() => handleOpen(inv)} className="hover:bg-teal-50/60 transition-colors cursor-pointer">
@@ -194,7 +191,7 @@ export const Invoices: React.FC = () => {
         </div>
       ) : (
         <div className="space-y-3">
-          {filtered.map((inv, i) => {
+          {invoices.map((inv, i) => {
             const remaining = remainingOf(inv);
 
             return (

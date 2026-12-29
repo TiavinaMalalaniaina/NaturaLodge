@@ -88,6 +88,7 @@ const invoiceInclude = {
     },
   },
   appliedToInvoice:  { select: { id: true, number: true } },
+  transferredToInvoice: { select: { id: true, number: true } },
   booking: {
     select: {
       // `status` : le visa n'est proposé qu'une fois le client parti (voir validateInvoice).
@@ -204,9 +205,11 @@ function openStayInvoice(client: PrismaOrTx, bookingId: string) {
 async function syncInvoiceStatus(invoiceId: string, client: PrismaOrTx = prisma): Promise<void> {
   const invoice = await client.invoice.findUnique({
     where:  { id: invoiceId },
-    select: { id: true, kind: true, totalAmount: true, status: true, relatesToInvoiceId: true, validatedAt: true, bookingId: true },
+    select: { id: true, kind: true, totalAmount: true, status: true, relatesToInvoiceId: true, validatedAt: true, bookingId: true, transferredToInvoiceId: true },
   });
   if (!invoice) return;
+  // Acompte transféré : ses paiements sont sur le brouillon du séjour, son statut reste celui du transfert.
+  if (invoice.transferredToInvoiceId) return;
   // CANCELLED/REFUNDED sont des états terminaux posés explicitement par cancelInvoice() : ne jamais
   // les recalculer à partir des seuls paiements. Sans ce garde, un voidPayment() postérieur sur la
   // facture annulée la ferait repasser en PENDING (« non payée » alors qu'elle est annulée).
@@ -262,7 +265,7 @@ async function taxRatioOf(client: PrismaOrTx, invoiceId: string): Promise<number
 }
 
 export async function list(params: InvoiceListParams) {
-  const { bookingId, guestId, status, kind, draft, page, limit } = params;
+  const { bookingId, guestId, status, kind, draft, search, page, limit } = params;
   const skip = (page - 1) * limit;
 
   const where = {
@@ -271,6 +274,12 @@ export async function list(params: InvoiceListParams) {
     ...(status    ? { status: status.toUpperCase() as InvoiceStatus } : {}),
     ...(kind      ? { kind: kind.toUpperCase() as InvoiceKind } : {}),
     ...(draft !== undefined ? { validatedAt: draft ? null : { not: null } } : {}),
+    ...(search ? {
+      OR: [
+        { number: { contains: search, mode: 'insensitive' as const } },
+        { booking: { guest: { name: { contains: search, mode: 'insensitive' as const } } } },
+      ],
+    } : {}),
   };
 
   const [invoices, total] = await Promise.all([
@@ -321,7 +330,7 @@ export async function getById(id: string) {
 export async function getOutstandingDeposits() {
   const deposits = await prisma.invoice.findMany({
     where: {
-      kind: 'DEPOSIT', validatedAt: { not: null }, appliedToInvoiceId: null,
+      kind: 'DEPOSIT', validatedAt: { not: null }, appliedToInvoiceId: null, transferredToInvoiceId: null,
       creditedBy: { none: { validatedAt: { not: null } } },
     },
     select: {
@@ -638,7 +647,7 @@ export async function validateInvoice(id: string, actingUserId?: string) {
 // passer la facture pour soldée alors que l'argent n'a jamais été reçu.
 async function depositsToApply(tx: Prisma.TransactionClient, bookingId: string) {
   const deposits = await tx.invoice.findMany({
-    where:   { bookingId, kind: 'DEPOSIT', appliedToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
+    where:   { bookingId, kind: 'DEPOSIT', appliedToInvoiceId: null, transferredToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
     include: { payments: { where: { status: 'COMPLETED' }, select: { amount: true } } },
     orderBy: { validatedAt: 'asc' },
   });
@@ -878,6 +887,50 @@ export async function update(id: string, data: UpdateInvoiceInput) {
   });
 }
 
+const TRANSFERRED_MESSAGE = 'Cet acompte a été transféré sur la facture du séjour : tout mouvement se fait sur cette facture.';
+
+// Change les anciens acomptes d'une réservation en paiements du brouillon de facture du séjour :
+// leurs encaissements y sont rattachés tels quels (date, moyen, trésorerie). Aucune écriture : le
+// 411000 du visa de l'acompte est soldé par ces encaissements, l'argent reste en 419100 comme une
+// avance du brouillon, rapprochée au visa du check-out. Un acompte doit être encaissé au centime
+// près, sinon le reste dû (ou le trop-perçu) resterait bloqué sur 411000/419100.
+export async function transferDepositsToStayInvoice(stayInvoiceId: string) {
+  return prisma.$transaction(async (tx) => {
+    const found = await tx.invoice.findUnique({ where: { id: stayInvoiceId }, select: { bookingId: true } });
+    if (!found) throw new NotFoundError('Facture');
+    await lockBooking(tx, found.bookingId);
+    const stay = (await tx.invoice.findUnique({ where: { id: stayInvoiceId } }))!;
+    if (stay.kind !== 'STANDARD' || stay.validatedAt || stay.status === 'CANCELLED' || stay.status === 'REFUNDED') {
+      throw new ConflictError('Un acompte ne se transfère que sur le brouillon de la facture du séjour.');
+    }
+
+    const deposits = await tx.invoice.findMany({
+      where: {
+        bookingId: stay.bookingId, kind: 'DEPOSIT', validatedAt: { not: null },
+        appliedToInvoiceId: null, transferredToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] },
+      },
+      orderBy: { validatedAt: 'asc' },
+    });
+    if (deposits.length === 0) throw new ConflictError('Aucun acompte à transférer sur cette réservation.');
+    for (const d of deposits) {
+      const collected = await sumPayments(tx, { invoiceId: d.id });
+      if (collected !== d.totalAmount) {
+        throw new ConflictError(collected < d.totalAmount
+          ? `L’acompte ${d.number} n’est pas entièrement encaissé : encaissez-le ou annulez-le avant de le transférer.`
+          : `L’acompte ${d.number} a un trop-perçu : remboursez-le avant de le transférer.`);
+      }
+    }
+
+    const now = new Date();
+    for (const d of deposits) {
+      await tx.payment.updateMany({ where: { invoiceId: d.id, status: 'COMPLETED' }, data: { invoiceId: stay.id } });
+      await tx.invoice.update({ where: { id: d.id }, data: { transferredToInvoiceId: stay.id, transferredAt: now } });
+    }
+    await syncInvoiceStatus(stay.id, tx);
+    return tx.invoice.findUnique({ where: { id: stay.id }, include: invoiceInclude });
+  });
+}
+
 export type CancelInvoiceResult =
   | { deleted: true }
   | { deleted: false; creditNote: Awaited<ReturnType<typeof getById>> };
@@ -915,6 +968,9 @@ export async function cancelInvoice(
     }
     if (invoice.appliedToInvoiceId) {
       throw new ConflictError('Cet acompte est imputé sur la facture de la réservation : c’est elle qu’il faut annuler.');
+    }
+    if (invoice.transferredToInvoiceId) {
+      throw new ConflictError(TRANSFERRED_MESSAGE);
     }
 
     // Une facture dont des acomptes ont été déduits porte un net à payer ; l'annulation porte sur
@@ -1003,7 +1059,7 @@ export async function cancelInvoiceForBooking(
       }
     }
     const invoices = await tx.invoice.findMany({
-      where: { bookingId, kind: { not: 'CREDIT_NOTE' }, appliedToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
+      where: { bookingId, kind: { not: 'CREDIT_NOTE' }, appliedToInvoiceId: null, transferredToInvoiceId: null, status: { notIn: ['CANCELLED', 'REFUNDED'] } },
     });
     const results: CancelInvoiceResult[] = [];
     for (const invoice of invoices) {
@@ -1090,6 +1146,9 @@ async function recordPaymentInTx(
   }
   if (invoice.appliedToInvoiceId) {
     throw new ConflictError('Cet acompte est imputé sur la facture de la réservation : enregistrez le paiement sur la facture.');
+  }
+  if (invoice.transferredToInvoiceId) {
+    throw new ConflictError(TRANSFERRED_MESSAGE);
   }
 
   await assertPaymentAccount(tx, data.accountId, data.method);
@@ -1178,6 +1237,7 @@ export async function refundOverpayment(invoiceId: string, data: PaymentInput, p
     if (invoice.appliedToInvoiceId) {
       throw new ConflictError('Cet acompte est imputé sur la facture de la réservation : le trop-perçu se rembourse depuis la facture.');
     }
+    if (invoice.transferredToInvoiceId) throw new ConflictError(TRANSFERRED_MESSAGE);
     await assertPaymentAccount(tx, data.accountId, data.method);
 
     const balance  = await balanceOf(tx, invoiceId);

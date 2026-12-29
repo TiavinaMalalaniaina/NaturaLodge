@@ -459,6 +459,12 @@ model Invoice {
   appliedToInvoiceId String?
   appliedToInvoice   Invoice?  @relation("DepositApplications", fields: [appliedToInvoiceId], references: [id])
   appliedDeposits    Invoice[] @relation("DepositApplications")
+  // DEPOSIT uniquement : brouillon de facture du séjour auquel ses encaissements ont été rattachés.
+  // L'acompte n'a alors plus de paiement ; il n'est ni imputé au visa, ni annulé, ni encaissé.
+  transferredToInvoiceId String?
+  transferredToInvoice   Invoice?  @relation("DepositTransfers", fields: [transferredToInvoiceId], references: [id])
+  transferredDeposits    Invoice[] @relation("DepositTransfers")
+  transferredAt          DateTime?
   dueAt       DateTime?
   paidAt      DateTime?
   totalAmount Int

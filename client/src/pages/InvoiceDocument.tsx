@@ -91,7 +91,8 @@ export const InvoiceDocument: React.FC = () => {
   // Un acompte s'encaisse directement ; un avoir, une fois visé, se rembourse (mouvement de sens
   // inverse — voir invoice.service.ts: addPayment). Dans les deux cas le document doit être visé.
   const appliedTo = invoice.kind === 'deposit' ? invoice.appliedToInvoice : null;
-  const canReceivePayment = (invoice.kind === 'deposit' || isRefundDoc) && !isDraft && !appliedTo
+  const transferred = invoice.kind === 'deposit' && !!invoice.transferredToInvoiceId;
+  const canReceivePayment = (invoice.kind === 'deposit' || isRefundDoc) && !isDraft && !appliedTo && !transferred
     && invoice.status !== 'paid' && invoice.status !== 'cancelled'
     && (!isRefundDoc || remaining > 0);
 
@@ -157,7 +158,7 @@ export const InvoiceDocument: React.FC = () => {
 
   const canEditDeposit = invoice.kind === 'deposit' && isDraft && canUpdate;
   // Un acompte imputé s'annule avec la facture ; un acompte déjà annulé n'a plus rien à défaire.
-  const canCancelDeposit = canCancel && invoice.kind === 'deposit' && !isDraft && !appliedTo
+  const canCancelDeposit = canCancel && invoice.kind === 'deposit' && !isDraft && !appliedTo && !transferred
     && invoice.status !== 'cancelled' && invoice.status !== 'refunded';
   // Même calcul que le serveur (invoice.service.ts: cancelInvoice) : pas de frais retenus sur de
   // l'argent jamais reçu.
@@ -274,6 +275,18 @@ export const InvoiceDocument: React.FC = () => {
           <AlertCircle className="w-4 h-4 shrink-0" />
           <p className="text-xs font-medium">
             {t('invoice.depositApplied', { number: appliedTo.number })}{' '}
+            <button onClick={() => navigate(`/invoices/${invoice.bookingId}`)} className="underline font-semibold">
+              {t('invoice.viewInvoice')}
+            </button>
+          </p>
+        </div>
+      )}
+
+      {transferred && (
+        <div className="no-print flex items-center gap-3 p-3 bg-stone-50 border border-stone-200 rounded-xl text-on-surface-variant">
+          <AlertCircle className="w-4 h-4 shrink-0" />
+          <p className="text-xs font-medium">
+            {t('invoice.depositTransferred')}{' '}
             <button onClick={() => navigate(`/invoices/${invoice.bookingId}`)} className="underline font-semibold">
               {t('invoice.viewInvoice')}
             </button>

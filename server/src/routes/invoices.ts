@@ -116,6 +116,11 @@ invoicesRouter.post('/:id/refunds', can('invoices.record_payment'), asyncHandler
   res.status(201).json(await invoiceService.refundOverpayment(req.params.id, parsed.data, req.user!.id, req.user!.role));
 }));
 
+// POST /invoices/:id/deposits/transfer  ──  changer les anciens acomptes en paiements du brouillon du séjour
+invoicesRouter.post('/:id/deposits/transfer', can('invoices.record_payment'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  res.json(await invoiceService.transferDepositsToStayInvoice(req.params.id));
+}));
+
 // DELETE /invoices/:id/payments/:paymentId  ──  annuler un paiement
 invoicesRouter.delete('/:id/payments/:paymentId', can('invoices.void_payment'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   res.json(await invoiceService.voidPayment(req.params.id, req.params.paymentId, req.user!.id));

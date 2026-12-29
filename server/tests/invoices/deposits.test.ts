@@ -344,3 +344,105 @@ describe('Demande du site', () => {
     expect((await prisma.booking.findUniqueOrThrow({ where: { id: bookingId } })).status).toBe('CONFIRMED');
   });
 });
+
+describe('Transfert d’un acompte sur la facture du séjour', () => {
+  beforeEach(resetDb);
+
+  const transfer = (auth: Auth, invoiceId: string) =>
+    request(app).post(`/api/invoices/${invoiceId}/deposits/transfer`).set(auth);
+
+  it('rattache ses encaissements au brouillon sans toucher au grand livre', async () => {
+    const { gerant } = await staff();
+    const bookingId = await bookedStay(gerant);
+    const deposit = (await receiveDeposit(gerant, bookingId)).body;
+    const invoiceId = await draftInvoice(gerant, bookingId);
+    const before = await totals();
+
+    const res = await transfer(gerant, invoiceId).expect(200);
+
+    expect(res.body.payments.map((p: { id: string }) => p.id)).toEqual([deposit.payments[0].id]);
+    expect(res.body.status).toBe('PARTIALLY_PAID');
+    expect(await invoice(deposit.id)).toMatchObject({ transferredToInvoiceId: invoiceId, status: 'PAID' });
+    expect(await totals()).toEqual(before);
+    expect(await balance('419100')).toBe(-DEPOSIT);
+    const outstanding = (await request(app).get('/api/invoices/deposits/outstanding').set((await createStaff('ADMIN')).auth).expect(200)).body;
+    expect(outstanding.map((d: { id: string }) => d.id)).toEqual([invoiceId]);
+  });
+
+  it('au visa du check-out, l’argent est rapproché comme une avance, sans ligne de déduction', async () => {
+    const { gerant, manager } = await staff();
+    const bookingId = await bookedStay(gerant);
+    await receiveDeposit(gerant, bookingId);
+    const invoiceId = await draftInvoice(gerant, bookingId);
+    await transfer(gerant, invoiceId).expect(200);
+
+    const res = await validate(manager, invoiceId, 200);
+
+    expect(res.body.totalAmount).toBe(TOTAL);
+    expect(res.body.items.some((i: { total: number }) => i.total < 0)).toBe(false);
+    expect(await balance('419100')).toBe(0);
+    expect(await balance('411000')).toBe(TOTAL - DEPOSIT);
+    expect((await pay(gerant, invoiceId, TOTAL - DEPOSIT)).status).toBe(201);
+    expect(await balance('411000')).toBe(0);
+  });
+
+  it('un paiement transféré annulé avant le visa ramène tous les comptes à zéro', async () => {
+    const { gerant, manager } = await staff();
+    const bookingId = await bookedStay(gerant);
+    const deposit = (await receiveDeposit(gerant, bookingId)).body;
+    const invoiceId = await draftInvoice(gerant, bookingId);
+    await transfer(gerant, invoiceId).expect(200);
+
+    await request(app).delete(`/api/invoices/${invoiceId}/payments/${deposit.payments[0].id}`).set(manager).expect(200);
+
+    expect(await balance('530000')).toBe(0);
+    expect(await balance('419100')).toBe(0);
+    expect(await balance('411000')).toBe(0);
+  });
+
+  it('l’acompte transféré ne s’encaisse, ne s’annule ni ne se transfère plus', async () => {
+    const { gerant, manager } = await staff();
+    const bookingId = await bookedStay(gerant);
+    const deposit = (await receiveDeposit(gerant, bookingId)).body;
+    const invoiceId = await draftInvoice(gerant, bookingId);
+    await transfer(gerant, invoiceId).expect(200);
+
+    expect((await pay(gerant, deposit.id, 1_000)).status).toBe(409);
+    await request(app).post(`/api/invoices/${deposit.id}/cancel`).set(manager).send({}).expect(409);
+    await transfer(gerant, invoiceId).expect(409);
+  });
+
+  it('refuse un acompte dont l’encaissement a été annulé', async () => {
+    const { gerant, manager } = await staff();
+    const bookingId = await bookedStay(gerant);
+    const deposit = (await receiveDeposit(gerant, bookingId)).body;
+    await request(app).delete(`/api/invoices/${deposit.id}/payments/${deposit.payments[0].id}`).set(manager).expect(200);
+
+    await transfer(gerant, await draftInvoice(gerant, bookingId)).expect(409);
+    expect((await invoice(deposit.id)).transferredToInvoiceId).toBeNull();
+  });
+
+  it('refuse une facture de séjour déjà visée', async () => {
+    const { gerant, manager } = await staff();
+    const bookingId = await bookedStay(gerant);
+    await receiveDeposit(gerant, bookingId);
+    const invoiceId = await draftInvoice(gerant, bookingId);
+    await validate(manager, invoiceId, 200);
+
+    await transfer(gerant, invoiceId).expect(409);
+  });
+
+  it('annulation de la réservation après transfert : un seul avoir, sur la facture du séjour', async () => {
+    const { gerant, manager } = await staff();
+    const bookingId = await bookedStay(gerant);
+    const deposit = (await receiveDeposit(gerant, bookingId)).body;
+    const invoiceId = await draftInvoice(gerant, bookingId);
+    await transfer(gerant, invoiceId).expect(200);
+
+    await request(app).patch(`/api/bookings/${bookingId}/status`).set(manager).send({ status: 'CANCELLED' }).expect(200);
+
+    const credits = await prisma.invoice.findMany({ where: { bookingId, kind: 'CREDIT_NOTE' } });
+    expect(credits.map(c => c.relatesToInvoiceId)).toEqual([invoiceId]);
+    expect((await invoice(deposit.id)).status).toBe('PAID');
+  });
+});

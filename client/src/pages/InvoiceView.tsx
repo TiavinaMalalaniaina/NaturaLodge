@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { motion } from 'motion/react';
-import { ArrowLeft, Printer, Plus, AlertCircle, Trash2, ShieldCheck, PiggyBank, FileText, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Printer, Plus, AlertCircle, Trash2, ShieldCheck, PiggyBank, FileText, ChevronRight, ArrowRightLeft } from 'lucide-react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import {
   useInvoiceByBooking, useGenerateInvoice, useRecordPayment, useVoidPayment,
   useValidateInvoice, useDeleteDraftInvoice, useInvoices, useDepositStatus,
-  useAddInvoiceItem, useDeleteInvoiceItem, useAddInvoiceDiscount,
+  useAddInvoiceItem, useDeleteInvoiceItem, useAddInvoiceDiscount, useTransferDeposits,
 } from '../hooks/useInvoices';
 import { useCashAccounts } from '../hooks/useLedger';
 import { useSettings } from '../hooks/useSettings';
@@ -47,6 +47,8 @@ export const InvoiceView: React.FC = () => {
   const addInvoiceItem = useAddInvoiceItem();
   const deleteInvoiceItem = useDeleteInvoiceItem();
   const addInvoiceDiscount = useAddInvoiceDiscount();
+  const transferDeposits = useTransferDeposits();
+  const [confirmTransfer, setConfirmTransfer] = useState(false);
 
   // null : taux par défaut des réglages, appliqué par le serveur.
   const [taxRate, setTaxRate] = useState<number | null>(null);
@@ -208,7 +210,7 @@ export const InvoiceView: React.FC = () => {
   // Acomptes que le visa déduira (voir invoice.service.ts: depositsToApply). Sur le brouillon, leur
   // argent compte déjà comme reçu ; rien n'est écrit sur la facture avant le visa.
   const previewDeposits = isDraft
-    ? (documentsList?.data ?? []).filter(d => d.kind === 'deposit' && d.validatedAt && !d.appliedToInvoice && d.status !== 'cancelled' && d.status !== 'refunded')
+    ? (documentsList?.data ?? []).filter(d => d.kind === 'deposit' && d.validatedAt && !d.appliedToInvoice && !d.transferredToInvoiceId && d.status !== 'cancelled' && d.status !== 'refunded')
     : [];
   const previewDepositCollected = previewDeposits.reduce(
     (s, d) => s + d.payments.filter(p => p.status === 'completed').reduce((a, p) => a + p.amount, 0), 0);
@@ -217,6 +219,19 @@ export const InvoiceView: React.FC = () => {
     value: `-${fmtAmount(d.totalAmount)}`,
     accent: 'pos' as const,
   }));
+
+  // Seul un acompte encaissé au centime près se transfère (invoice.service.ts: transferDepositsToStayInvoice).
+  const canTransferDeposits = isDraft && previewDeposits.length > 0 && can('invoices.record_payment')
+    && previewDeposits.every(d => d.payments.filter(p => p.status === 'completed').reduce((a, p) => a + p.amount, 0) === d.totalAmount);
+
+  const handleTransferDeposits = () => {
+    if (!invoice) return;
+    setApiError('');
+    transferDeposits.mutate(invoice.id, {
+      onSuccess: () => setConfirmTransfer(false),
+      onError: (err) => { setConfirmTransfer(false); setApiError(getApiErrorMessage(err, t('common.error'))); },
+    });
+  };
 
   const balance = invoice ? invoiceBalance(invoice, previewDepositCollected) : null;
   const totalPaid = balance?.paid ?? 0;
@@ -364,6 +379,25 @@ export const InvoiceView: React.FC = () => {
       )}
 
       {/* Acompte attendu + liste des documents de la réservation. */}
+      {canTransferDeposits && (
+        <div className="no-print flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-5 bg-teal-50 border border-teal-200 rounded-3xl">
+          <div className="flex items-start gap-3">
+            <PiggyBank className="w-5 h-5 text-teal-700 shrink-0 mt-0.5" />
+            <p className="text-sm text-teal-900">
+              {t('invoice.transferDepositHint', { count: previewDeposits.length, numbers: previewDeposits.map(d => d.number).join(', ') })}
+            </p>
+          </div>
+          <button
+            onClick={() => setConfirmTransfer(true)}
+            disabled={transferDeposits.isPending}
+            className="flex items-center justify-center gap-2 px-5 py-3 bg-teal-700 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-teal-800 transition-colors disabled:opacity-50 shrink-0"
+          >
+            <ArrowRightLeft className="w-4 h-4" />
+            {t('invoice.transferDeposit', { count: previewDeposits.length })}
+          </button>
+        </div>
+      )}
+
       {(showDepositStatus || (documentsList?.data.length ?? 0) > 0) && (
         <div className="no-print grid grid-cols-1 lg:grid-cols-2 gap-6">
           {showDepositStatus && (
@@ -664,6 +698,16 @@ export const InvoiceView: React.FC = () => {
         message={t('invoice.deleteDraftMessage')}
         confirmLabel={t('invoice.deleteDraft')}
         isPending={deleteDraftInvoice.isPending}
+      />
+      <ConfirmModal
+        isOpen={confirmTransfer}
+        onClose={() => setConfirmTransfer(false)}
+        onConfirm={handleTransferDeposits}
+        title={t('invoice.transferDepositTitle', { count: previewDeposits.length })}
+        message={t('invoice.transferDepositMessage', { count: previewDeposits.length })}
+        confirmLabel={t('invoice.transferDeposit', { count: previewDeposits.length })}
+        variant="warning"
+        isPending={transferDeposits.isPending}
       />
       <ConfirmWebsiteRequestModal request={requestToConfirm} onClose={() => setRequestToConfirm(null)} />
     </motion.div>
