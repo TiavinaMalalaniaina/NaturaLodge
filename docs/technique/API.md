@@ -210,7 +210,7 @@ Une tâche hors de portée renvoie 404. Chaque tâche est renvoyée avec `action
 | DELETE | `/staff/:id` | `staff.delete` | Supprime un compte jamais utilisé (409 sinon : le désactiver) |
 | GET, POST, PATCH | `/roles[/:id]` | `permissions.manage` | Rôles configurables |
 | GET, PATCH | `/permissions` | `permissions.manage` | Matrice des permissions. Le PATCH vide le cache |
-| GET | `/audit-logs`, `/audit-logs/resource-types` | `auditLogs.view` | Journal d'audit |
+| GET | `/audit-logs`, `/audit-logs/resource-types`, `/audit-logs/users` | `auditLogs.view` | Journal d'audit (filtres `userId`, `resourceType`, `failed`, `dateFrom`, `dateTo`), domaines et auteurs présents |
 | GET | `/settings` | JWT seul | Réglages de l'hôtel (taux de TVA par défaut) |
 | PATCH | `/settings` | `settings.manage` | Modifie les réglages |
 

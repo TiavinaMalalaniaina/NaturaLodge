@@ -1,14 +1,17 @@
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { AuditLogQueryParams } from '../validation/auditLog.schema';
+import { describeRequest } from '../lib/auditActions';
+import { loadLabels } from '../lib/auditLabels';
 
 export async function list(params: AuditLogQueryParams) {
-  const { page, limit, userId, resourceType, dateFrom, dateTo } = params;
+  const { page, limit, userId, resourceType, failed, dateFrom, dateTo } = params;
   const skip = (page - 1) * limit;
 
   const where: Prisma.AuditLogWhereInput = {
     ...(userId       ? { userId }       : {}),
     ...(resourceType ? { resourceType } : {}),
+    ...(failed       ? { statusCode: { gte: 400 } } : {}),
     ...(dateFrom || dateTo ? {
       createdAt: {
         ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
@@ -26,11 +29,22 @@ export async function list(params: AuditLogQueryParams) {
     prisma.auditLog.count({ where }),
   ]);
 
-  // Le rôle est une table : le client attend son nom, pas l'objet.
-  const data = rows.map(({ user, ...row }) => ({
-    ...row,
-    user: user ? { id: user.id, name: user.name, role: user.role.name } : null,
-  }));
+  const described = rows.map(row => ({ row, ...describeRequest(row) }));
+  const current = await loadLabels(described.flatMap(d => d.refs));
+
+  const data = described.map(({ row: { user, labels: saved, ...row }, action, target, params, refs }) => {
+    // Le nom enregistré au moment de l'action l'emporte ; les lignes plus anciennes prennent l'actuel.
+    const names = { ...current, ...(saved as Record<string, string> | null) };
+    return {
+      ...row,
+      // Le rôle est une table : le client attend son nom, pas l'objet.
+      user:   user ? { id: user.id, name: user.name, role: user.role.name } : null,
+      action,
+      params,
+      target: target ? { ...target, label: names[target.id] ?? null, exists: target.id in current } : null,
+      labels: Object.fromEntries(refs.filter(r => names[r.id]).map(r => [r.id, names[r.id]])),
+    };
+  });
 
   return {
     data,
@@ -51,4 +65,9 @@ export async function listResourceTypes(): Promise<string[]> {
     orderBy:  { resourceType: 'asc' },
   });
   return rows.map(r => r.resourceType!);
+}
+
+/** Auteurs présents dans le journal, pour le filtre : lire le journal n'exige pas `staff.view`. */
+export async function listAuthors() {
+  return prisma.user.findMany({ where: { auditLogs: { some: {} } }, select: { id: true, name: true }, orderBy: { name: 'asc' } });
 }

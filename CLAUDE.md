@@ -320,6 +320,9 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 - Un compte qui a déjà servi ne se supprime pas, il se désactive (les clés étrangères en `SET NULL` effaceraient l'auteur de ses saisies).
 - Mot de passe provisoire généré côté client, affiché une seule fois, à changer à la connexion suivante (`isFirstLogin`).
 
+### Journal d'audit
+`middleware/auditLog.ts` enregistre toute requête qui modifie des données ; `lib/auditActions.ts` la traduit en action lisible **à la lecture**. Toute nouvelle route `POST`/`PATCH`/`PUT`/`DELETE` doit y avoir sa règle, et son libellé `auditLog.actions.*` en fr/en/mg (test `auditActions.test.ts`). Un nouveau champ de formulaire s'affiche une fois ajouté à `client/src/lib/auditEntry.ts`. Un nouveau champ secret doit être ajouté à `SENSITIVE_KEYS`.
+
 ### Tâches
 Conception dans `docs/conception/TACHES_LOT1.md` ; `task.service.ts`, pages `Tasks.tsx` (`/tasks`) et `TaskDetail.tsx`.
 - `task.service.ts` est le **seul** point qui écrit `Task` et `TaskEvent` : `SELECT ... FOR UPDATE`, contrôle de portée (404) puis d'état (409) ou de droit (403), et exactement un événement par action.

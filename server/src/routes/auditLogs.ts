@@ -20,3 +20,8 @@ auditLogsRouter.get('/', asyncHandler(async (req: AuthRequest, res: Response): P
 auditLogsRouter.get('/resource-types', asyncHandler(async (_req: AuthRequest, res: Response): Promise<void> => {
   res.json(await auditLogService.listResourceTypes());
 }));
+
+// GET /audit-logs/users  ──  auteurs présents dans le journal, pour peupler un filtre
+auditLogsRouter.get('/users', asyncHandler(async (_req: AuthRequest, res: Response): Promise<void> => {
+  res.json(await auditLogService.listAuthors());
+}));

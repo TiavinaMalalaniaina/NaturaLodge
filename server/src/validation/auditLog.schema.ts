@@ -5,6 +5,8 @@ export const auditLogQuerySchema = z.object({
   limit:        z.coerce.number().int().min(1).max(200).default(50),
   userId:       z.string().optional(),
   resourceType: z.string().optional(),
+  // Uniquement les actions refusées ou en échec.
+  failed:       z.enum(['true', 'false']).transform(v => v === 'true').optional(),
   dateFrom:     z.string().datetime().optional(),
   dateTo:       z.string().datetime().optional(),
 });
