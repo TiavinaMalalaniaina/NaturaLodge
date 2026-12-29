@@ -22,7 +22,7 @@ client/src/
 ├── api/            un fichier par ressource : fonctions async sur l'instance axios
 ├── hooks/          un hook TanStack Query par ressource (useXxx, useCreateXxx, useUpdateXxx…)
 ├── pages/          un écran par route
-├── components/     composants partagés, modals, sous-dossiers cash/, inventory/, invoice/, kpi/
+├── components/     composants partagés, modals, sous-dossiers cash/, inventory/, invoice/, kpi/, tasks/
 ├── context/        AuthContext (utilisateur, permissions, can()), NotificationContext
 ├── lib/            statuts, formats, couleurs, environnement, push, utilitaires (cn)
 ├── locales/        en.json, fr.json, mg.json
@@ -59,6 +59,8 @@ client/src/
 | `/staff` | `Staff` | `staff.view` |
 | `/expenses` | `Expenses` | `expenses.view` |
 | `/inventory`, `/inventory/counts/:id` | `Inventory`, `InventoryCount` | `inventory.view`, `inventory.count` |
+| `/tasks`, `/tasks/:id` | `Tasks`, `TaskDetail` | `tasks.view` |
+| `/tasks/new`, `/tasks/:id/edit` | `NewTask`, `EditTask` (`TaskForm.tsx`) | `tasks.manage` |
 | `/treasury` | `Treasury` | `ledger.view_cash_accounts` |
 | `/treasury/closings`, `/treasury/closings/:id` | `CashClosings`, `CashClosing` | `cash.count` |
 | `/reports`, `/kpi/*` | `Reports`, `KpiLayout` (occupation, facturation, rentabilité) | `ledger.view_reports` |

@@ -38,6 +38,7 @@ npm run test:typecheck            # typage des tests
 | `invoices/` | Cycle de vie (brouillon, visa, annulation), folio du séjour, acomptes historiques, écritures correctrices |
 | `cash/` | Clôtures de caisse |
 | `inventory/` | Mouvements, variantes, inventaires, seed de démo |
+| `tasks/` | Portée, cycle de vie, prise concurrente, échéances |
 | `expenses/` | Visibilité des dépenses selon les trésoreries |
 | `guests/` | Notes client |
 | `auditLogs/` | Journal d'audit |

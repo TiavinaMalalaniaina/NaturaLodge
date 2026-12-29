@@ -91,6 +91,13 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 | `InventoryMovement` | Journal immuable. Type `INITIAL`, `PURCHASE`, `CONSUMPTION`, `BREAKAGE`, `LOSS`, `DISPOSAL`, `ADJUSTMENT`, `RECLASSIFICATION`. Liens facultatifs vers une réservation, une dépense, un inventaire (`countId`) |
 | `InventoryCount`, `InventoryCountLine` | Inventaire (comptage) et lignes figées à l'ouverture |
 
+### Tâches
+
+| Modèle | Rôle |
+| --- | --- |
+| `Task` | Tâche. Attribuée à une personne (`assigneeId`), à un rôle (`assignedRoleId`) ou à personne ; les deux ensemble quand un membre du rôle l'a prise. `completedById` : auteur de la saisie |
+| `TaskEvent` | Historique immuable, commentaires compris |
+
 ## Énumérations clés
 
 | Énumération | Valeurs |

@@ -187,6 +187,7 @@ Toutes les routes sont protégées par `authenticate`. La plupart nécessitent e
 /api/staff       # CRUD staff
 /api/inventory   # Catégories, articles + variantes, mouvements de stock
 /api/cash-closings # Clôtures de caisse : ouverture, comptage, soumission, validation, rapport journalier
+/api/tasks       # Tâches du personnel : mes tâches, liste, cycle de vie, commentaires
 /api/settings    # GET (tout le personnel) / PATCH (`settings.manage`, ADMIN) : réglages de l'hôtel
 ```
 
@@ -312,6 +313,15 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 - Une clôture par caisse et par jour (`@@unique([accountId, businessDate])`), date de journée calculée en heure d'Antananarivo (`lib/businessDay.ts`), jamais en UTC.
 - Clôtures `source = IMPORT` (rapports Messenger, `scripts/gerance/`) : **indicatives**, lecture seule, aucune écriture comptable, jamais prises comme arrêt précédent d'une clôture `APP`. Les données réelles de gérance ne sont jamais versionnées.
 
+### Tâches
+Conception dans `docs/conception/TACHES_LOT1.md` ; `task.service.ts`, pages `Tasks.tsx` (`/tasks`) et `TaskDetail.tsx`.
+- `task.service.ts` est le **seul** point qui écrit `Task` et `TaskEvent` : `SELECT ... FOR UPDATE`, contrôle de portée (404) puis d'état (409) ou de droit (403), et exactement un événement par action.
+- Règles de transition centralisées dans `isAllowed` ; chaque tâche est renvoyée avec `actions`, que le client affiche sans rejouer les règles.
+- Portée : ses tâches, celles de son rôle, celles qu'on a créées ; tout avec `tasks.view_all`. Le `roleId` est relu en base, pas dans le jeton.
+- `tasks.view` est donnée par la migration à **tous** les rôles présents en base (rôle du maintenancier créé hors du seed). Un rôle créé ensuite la reçoit dans l'écran Permissions.
+- Employés sans téléphone : tâche attribuée au rôle, terminée par la gérante. `completedBy` est l'auteur de la saisie ; l'attribution ne change pas.
+- « En retard » est calculé (`lib/taskDue.ts`, heure d'Antananarivo), jamais enregistré.
+
 ---
 
 ## Conventions de code
@@ -322,6 +332,7 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 - Utiliser `cn()` de `src/lib/utils` pour combiner les classes Tailwind
 - Les mutations React Query invalident toujours le cache des queries concernées
 - Vérifier les droits avec `canManage` / `canVoid` côté client avant d'afficher les actions
+- Pas de défilement à l'intérieur d'un formulaire : un formulaire trop long pour une modale devient une page dédiée, et une zone de texte utilise `components/AutoTextarea.tsx`, qui grandit avec son contenu.
 - Liste à choix avec recherche : un seul champ, `components/SearchSelect.tsx` (combobox ARIA, options groupables). Jamais un champ de recherche séparé au-dessus d'un `<select>`.
 
 ---

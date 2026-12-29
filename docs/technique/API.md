@@ -175,6 +175,26 @@ Permissions vérifiées dans le service, sans route propre : `bookings.checkout_
 | POST | `/counts/:id/validate` | `inventory.validate_count` | Valide : écarts passés en `ADJUSTMENT` |
 | POST | `/counts/:id/cancel` | `inventory.validate_count` | Annule un inventaire en cours |
 
+## Tâches — `/api/tasks` (JWT)
+
+Une tâche hors de portée renvoie 404. Chaque tâche est renvoyée avec `actions`, les actions permises à l'appelant.
+
+| Méthode | Chemin | Permission | Rôle |
+| --- | --- | --- | --- |
+| GET | `/mine` | `tasks.view` | Mes tâches ouvertes (moi et mon rôle) et celles terminées aujourd'hui |
+| GET | `/` | `tasks.view_all` | Liste paginée. Filtres `status`, `due` (`overdue`, `today`), `assigneeId`, `roleId`, `unassigned`, `priority`, `roomId`, `search` |
+| GET | `/assignees` | `tasks.manage` | Personnes et rôles à qui attribuer |
+| POST | `/` | `tasks.manage` | Crée une tâche |
+| POST | `/batch` | `tasks.manage` | Crée 1 à 50 tâches (`titles`) avec les mêmes réglages, tout ou rien |
+| POST | `/assign` | `tasks.manage` | Attribue 1 à 50 tâches (`ids`) à une personne, un rôle ou personne (`null`) ; celles déjà fermées sont ignorées |
+| POST | `/complete` | `tasks.manage` | Termine plusieurs tâches ; celles déjà fermées sont ignorées |
+| GET | `/:id` | `tasks.view` | Détail et historique |
+| PATCH | `/:id` | `tasks.manage` | Modifie ou réattribue |
+| POST | `/:id/start`, `/:id/claim`, `/:id/release` | `tasks.view` | Commence, prend, rend à l'équipe |
+| POST | `/:id/complete`, `/:id/reopen` | `tasks.view` | Termine, rouvre |
+| POST | `/:id/cancel` | `tasks.manage` | Annule, motif obligatoire |
+| POST | `/:id/comments` | `tasks.view` | Commente |
+
 ## Personnel et administration (JWT)
 
 | Méthode | Chemin | Permission | Rôle |

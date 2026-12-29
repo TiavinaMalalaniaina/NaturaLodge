@@ -148,6 +148,17 @@ Conception : [docs/conception/INVENTAIRE.md](../conception/INVENTAIRE.md). Code 
 - **Aucune écriture comptable** : les achats restent des dépenses.
 - **Inventaires (comptages)** : un seul `IN_PROGRESS` à la fois (`LOCK_KEYS.inventoryCount`). L'ouverture fige une ligne par article mouvementable avec sa quantité théorique. Tout le personnel saisit, un responsable valide. À la validation, l'écart est calculé contre la quantité **au moment de la validation**, pas de l'ouverture, et passé en `ADJUSTMENT` rattaché à l'inventaire. Les lignes non comptées sont sans effet ; un article désactivé ou devenu parent est ignoré.
 
+## Tâches
+
+Conception : [docs/conception/TACHES_LOT1.md](../conception/TACHES_LOT1.md). Code : `task.service.ts`, `lib/taskDue.ts`.
+
+- **Cycle** : à faire, en cours, terminée ou annulée (motif obligatoire, définitif). Chaque action écrit un événement.
+- **Portée** : ses tâches, celles de son rôle et celles qu'on a créées ; toutes avec `tasks.view_all`.
+- **Tâche d'équipe** : le premier qui la prend l'obtient (verrou de ligne). Il peut la rendre à l'équipe.
+- **Saisie à la place d'un employé** (`tasks.manage`) : l'attribution ne change pas, l'historique indique qui a saisi.
+- **Réouverture** : par un responsable à tout moment, par l'auteur de la saisie le jour même.
+- **Retard** : calculé en heure d'Antananarivo. Sans heure, une tâche est en retard le lendemain de son échéance.
+
 ## Demandes de réservation du site
 
 Code : `websiteRequest.service.ts`, `websiteAuth.service.ts`, `websiteEmail.service.ts`, `websiteProof.service.ts`. Pages : `website/src/components/ReservationPage.astro`, `AccountPage.astro` ; côté personnel, `client/src/pages/WebsiteRequests.tsx`.

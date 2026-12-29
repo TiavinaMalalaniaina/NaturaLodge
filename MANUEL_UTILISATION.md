@@ -44,6 +44,8 @@ Dans cette configuration, **GERANT** assure les opérations d’accueil ; **MANA
 | Créer un compte personnel ou attribuer un rôle | Non | Non | Oui | Non |
 | Gérer plan comptable, catégories de dépenses et accès trésorerie | Non | Non | Oui | Non |
 | Gérer les permissions et consulter le journal d’audit | Non | Non | Oui | Non |
+| Voir, commenter et terminer ses tâches | Oui | Oui | Oui | Oui |
+| Créer, attribuer et annuler des tâches ; voir celles de tous | Oui | Oui | Oui | Non |
 
 « Oui » indique une permission initiale. L’état du dossier et la disponibilité de la fonction dans l’interface restent déterminants. Les limites des écrans sont décrites dans [Paramètres et limites](#11-paramètres-et-limites-de-la-version).
 
@@ -178,7 +180,7 @@ Les suppressions techniques prévues pour certains dossiers ne doivent pas être
 
 **Votre mission dans l’application :** consulter les informations utiles à la préparation des chambres et transmettre les besoins d’intervention à l’accueil ou au manager.
 
-Ce rôle est configuré en **lecture seule**. Il ne permet pas de modifier les chambres, de marquer une chambre comme nettoyée, de saisir une note ou de changer le statut d’un séjour.
+Ce rôle est configuré en **lecture seule**, sauf pour [ses tâches](#15-tâches), qu’il peut commenter et terminer. Il ne permet pas de modifier les chambres, de marquer une chambre comme nettoyée, de saisir une note ou de changer le statut d’un séjour.
 
 ### Préparer la tournée
 
@@ -220,6 +222,7 @@ Les fiches suivantes complètent les parcours par rôle. N’exécutez une proc�
 12. [Routine quotidienne](#12-routine-quotidienne)
 13. [Résolution des difficultés](#13-résolution-des-difficultés)
 14. [Lexique](#14-lexique)
+15. [Tâches](#15-tâches)
 
 ## 1. Première connexion et navigation
 
@@ -238,7 +241,7 @@ Le menu latéral regroupe les écrans en trois ensembles :
 
 | Groupe | Écrans principaux |
 | --- | --- |
-| Général | Tableau de bord, Réservations, Chambres, Clients |
+| Général | Tableau de bord, Réservations, Tâches, Chambres, Clients |
 | Comptabilité | Factures, Dépenses, Trésorerie, Rapports, KPI hôteliers, Comptes, Accès trésorerie |
 | Administration | Personnel, Paramètres, Journal d’audit, Permissions |
 
@@ -593,7 +596,7 @@ Pour gérer les accès, utilisez les écrans **Personnel**, **Permissions** et *
 
 ### Fin de service
 
-1. Traiter les départs et identifier les impayés restants.
+1. Traiter les départs et identifier les impayés restants. Terminer dans **Tâches** celles des employés sans téléphone.
 2. Vérifier les remboursements et les documents encore en brouillon.
 3. Rapprocher les encaissements saisis avec les espèces et les transactions mobiles réellement reçues.
 4. Consulter le relevé de trésorerie et transmettre les anomalies au responsable.
@@ -639,3 +642,26 @@ Pour signaler un problème, relevez l’écran concerné, la référence du doss
 ---
 
 Document établi à partir des écrans, traductions et règles du code présent dans le dépôt à la date d’édition. Les parcours n’ont pas été exécutés dans une instance en fonctionnement pour cette rédaction. Les permissions et la configuration de votre établissement peuvent modifier les actions proposées.
+
+## 15. Tâches
+
+### Faire ses tâches
+
+1. Ouvrez **Tâches** dans le menu. Vos tâches sont classées : en retard, aujourd’hui, sans échéance, à venir.
+2. Touchez **Commencer** pour indiquer que vous travaillez dessus (facultatif).
+3. Pour une tâche **Pour l’équipe**, touchez **Je m’en occupe** : elle devient la vôtre. Pour y renoncer, ouvrez-la puis touchez **Rendre à l’équipe**.
+4. Touchez **Terminer**, ajoutez un commentaire si nécessaire, puis confirmez.
+
+En cas d’erreur, ouvrez **Terminées aujourd’hui** et touchez **Rouvrir**. Le lendemain, seul un responsable peut le faire.
+
+Il n’y a pas encore de notification : pensez à ouvrir l’écran **Tâches** régulièrement.
+
+### Créer et suivre les tâches (GERANT, MANAGER, ADMIN)
+
+1. Touchez **Nouvelle tâche** et saisissez un titre. Le reste est facultatif. Pour en créer plusieurs, choisissez **Plusieurs tâches** et écrivez un titre par ligne : la personne, l’échéance et les autres réglages s’appliquent à toutes.
+2. Dans **Pour**, choisissez une personne si elle a un téléphone, sinon son équipe.
+3. Suivez l’avancement avec les filtres **En retard**, **Aujourd’hui** et **Non attribuées**.
+4. Pour attribuer des tâches déjà créées, cochez-en une ou plusieurs, touchez **Attribuer** et choisissez la personne ou l’équipe.
+5. Pour les employés sans téléphone, cochez les tâches faites, puis **Terminer la sélection**. L’historique indique que vous avez fait la saisie.
+
+Une tâche annulée ne peut plus être reprise. Changer l’attribution d’une tâche en cours la remet « à faire ».
