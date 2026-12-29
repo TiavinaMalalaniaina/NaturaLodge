@@ -10,6 +10,8 @@ export const invoiceListQuerySchema = z.object({
   // true = uniquement les brouillons (validatedAt null) ; false = uniquement les documents visés.
   // Omis = pas de filtre sur l'état de validation.
   draft:     z.coerce.boolean().optional(),
+  // Numéro de document ou nom du client.
+  search:    z.string().trim().max(120).optional(),
   page:      z.coerce.number().int().min(1).default(1),
   limit:     z.coerce.number().int().min(1).max(500).default(20),
 });
