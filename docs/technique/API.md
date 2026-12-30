@@ -148,6 +148,12 @@ Permissions vérifiées dans le service, sans route propre : `bookings.checkout_
 | GET | `/` | `ledger.view_reports` | Indicateurs d'occupation, de facturation et de rentabilité sur une période |
 | PUT | `/occupancy-target` | `kpi.manage_target` | Objectif d'occupation mensuel |
 
+## État du jour — `/api/daily-overview` (JWT)
+
+| Méthode | Chemin | Permission | Rôle |
+| --- | --- | --- | --- |
+| GET | `/?date=AAAA-MM-JJ` | par partie | Réservations (`bookings.view`), trésorerie (`ledger.view_cash_accounts`) et dépenses (`expenses.view`) de la journée ; une partie non autorisée vaut `null` |
+
 ## Clôtures de caisse — `/api/cash-closings` (JWT)
 
 | Méthode | Chemin | Permission | Rôle |

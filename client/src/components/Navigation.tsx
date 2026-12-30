@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { LayoutDashboard, CalendarDays, Bed, Users, Settings, LogOut, Search, Bell, Menu, X, ShieldCheck, Check, Trash2, BellOff, FileText, Receipt, Wallet, Scale, ChevronDown, ShieldAlert, Lock, Landmark, BarChart3, Globe, Package, Vault, ListTodo } from 'lucide-react';
+import { LayoutDashboard, CalendarDays, Bed, Users, Settings, LogOut, Search, Bell, Menu, X, ShieldCheck, Check, Trash2, BellOff, FileText, Receipt, Wallet, Scale, ChevronDown, ShieldAlert, Lock, Landmark, BarChart3, Globe, Package, Vault, ListTodo, CalendarCheck } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
 import { fetchPendingWebsiteRequests } from '../api/websiteRequests';
 import { cn } from '../lib/utils';
@@ -38,6 +38,8 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
       label: t('nav.groupGeneral'),
       items: [
         { path: '/dashboard',    label: t('nav.dashboard'),    icon: LayoutDashboard },
+        // Visible dès que le rôle a accès à une des trois parties de la page.
+        { path: '/daily',        label: t('nav.daily'),        icon: CalendarCheck,  permission: ['bookings.view', 'ledger.view_cash_accounts', 'expenses.view'].find(can) ?? 'bookings.view' },
         { path: '/reservations', label: t('nav.reservations'), icon: CalendarDays    },
         { path: '/website-requests', label: t('websiteRequests.title'), icon: Globe, permission: 'websiteRequests.view', badge: (pendingWeb.data?.pending ?? 0) + (pendingWeb.data?.proofs ?? 0) },
         { path: '/tasks',        label: t('nav.tasks'),        icon: ListTodo,       permission: 'tasks.view' },

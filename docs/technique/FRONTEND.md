@@ -48,6 +48,7 @@ client/src/
 | --- | --- | --- |
 | `/login`, `/reset-password` | `Login`, `ResetPassword` | publique |
 | `/dashboard` | `Dashboard` | session |
+| `/daily` | `DailyOverview` | session ; chaque partie selon sa permission |
 | `/website-requests` | `WebsiteRequests` | `websiteRequests.view` |
 | `/reservations`, `/reservations/:id` | `Reservations`, `BookingDetail` | session |
 | `/reservations/new` | `NewReservation` | `bookings.create` |

@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma';
 import { ConflictError, NotFoundError } from '../errors/AppError';
 import { CreateExpenseInput, ExpenseListParams } from '../validation/expense.schema';
+import { businessDayBounds } from '../lib/businessDay';
 import * as ledgerService from './ledger.service';
 import { assertCanPayExpenseFrom, visibleCashAccountIds } from '../lib/treasuryAccess';
 import { roleHasPermission } from '../lib/permissions';
@@ -49,6 +50,17 @@ export async function list(params: ExpenseListParams, roleName: string) {
       hasPrevPage: page > 1,
     },
   };
+}
+
+// Dépenses d'une journée de l'hôtel, avec la même visibilité que la liste.
+export async function listOfDay(day: string, roleName: string) {
+  const { start, end } = businessDayBounds(day);
+  const items = await prisma.expense.findMany({
+    where:   { ...(await paidFromFilter(roleName)), incurredAt: { gte: start, lt: end } },
+    select:  { id: true, description: true, amount: true, category: include.category, paidFrom: include.paidFrom },
+    orderBy: { incurredAt: 'asc' },
+  });
+  return { items, total: items.reduce((sum, e) => sum + e.amount, 0) };
 }
 
 export async function create(data: CreateExpenseInput, approvedById: string, approvedByRole?: string) {

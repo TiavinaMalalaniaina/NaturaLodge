@@ -23,7 +23,8 @@
     "treasuryAccess": "Treasury access",
     "inventory": "Inventory",
     "tasks": "Tasks",
-    "cashClosings": "Cash closings"
+    "cashClosings": "Cash closings",
+    "daily": "Daily overview"
   },
   "topbar": {
     "searchPlaceholder": "Search for staff, rooms or guests…",
@@ -1749,5 +1750,32 @@
       "roomId": "room",
       "due": "due date"
     }
+  },
+  "daily": {
+    "title": "Daily overview",
+    "seeAll": "See all",
+    "today": "Today",
+    "previousDay": "Previous day",
+    "nextDay": "Next day",
+    "dayLabel": "{{date}}: {{taken}} of {{total}} rooms taken, arrivals: {{arrivals}}, departures: {{departures}}",
+    "roomsTaken": "Rooms taken that night: {{taken}} of {{total}}",
+    "room": "Room {{rooms}}",
+    "arrivals": "Arrivals",
+    "departures": "Departures",
+    "staying": "Staying guests",
+    "noArrivals": "No arrivals that day.",
+    "noDepartures": "No departures that day.",
+    "noStaying": "No guests mid-stay.",
+    "account": "Account",
+    "balanceStart": "Start of day",
+    "balanceNow": "Current balance",
+    "balanceEnd": "End of day",
+    "moneyIn": "Money in",
+    "moneyOut": "Money out",
+    "transfers": "Transfers",
+    "treasuryFuture": "This day has not come yet: no movements to show.",
+    "noAccount": "No treasury account is visible to your role.",
+    "noExpenses": "No expenses that day.",
+    "nothing": "Your role does not give access to any of this information."
   }
 }

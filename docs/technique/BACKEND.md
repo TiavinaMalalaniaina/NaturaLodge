@@ -50,7 +50,7 @@ Les routes plus récentes appellent aussi `schema.parse(...)` directement. Une `
 | Authentification du personnel | `auth.service.ts`, `staff.service.ts`, `role.service.ts`, `permission.service.ts` |
 | Hébergement | `room.service.ts`, `roomType.service.ts`, `extra.service.ts` |
 | Clients et séjours | `guest.service.ts`, `booking.service.ts` |
-| Facturation et finances | `invoice.service.ts`, `payment.service.ts`, `ledger.service.ts`, `expense.service.ts`, `cashClosing.service.ts`, `kpi.service.ts`, `settings.service.ts` |
+| Facturation et finances | `invoice.service.ts`, `payment.service.ts`, `ledger.service.ts`, `expense.service.ts`, `cashClosing.service.ts`, `dailyOverview.service.ts`, `kpi.service.ts`, `settings.service.ts` |
 | Inventaire | `inventory.service.ts`, `inventoryMovement.service.ts`, `inventoryCount.service.ts` |
 | Tâches | `task.service.ts` |
 | Site public | `websiteRequest.service.ts`, `websiteAuth.service.ts`, `websiteEmail.service.ts`, `websiteMail.service.ts`, `websiteEvent.service.ts`, `websiteProof.service.ts`, `websiteSettings.service.ts`, `staffPush.service.ts` |
