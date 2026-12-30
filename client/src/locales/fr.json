@@ -23,7 +23,8 @@
     "treasuryAccess": "Accès trésorerie",
     "inventory": "Inventaire",
     "tasks": "Tâches",
-    "cashClosings": "Clôtures de caisse"
+    "cashClosings": "Clôtures de caisse",
+    "daily": "État du jour"
   },
   "topbar": {
     "searchPlaceholder": "Chercher un client, une chambre…",
@@ -1749,5 +1750,32 @@
       "roomId": "chambre",
       "due": "échéance"
     }
+  },
+  "daily": {
+    "title": "État du jour",
+    "seeAll": "Tout voir",
+    "today": "Aujourd'hui",
+    "previousDay": "Jour précédent",
+    "nextDay": "Jour suivant",
+    "dayLabel": "{{date}} : {{taken}} chambres prises sur {{total}}, arrivées : {{arrivals}}, départs : {{departures}}",
+    "roomsTaken": "Chambres prises cette nuit-là : {{taken}} sur {{total}}",
+    "room": "Ch. {{rooms}}",
+    "arrivals": "Arrivées",
+    "departures": "Départs",
+    "staying": "Clients présents",
+    "noArrivals": "Aucune arrivée ce jour.",
+    "noDepartures": "Aucun départ ce jour.",
+    "noStaying": "Aucun client en cours de séjour.",
+    "account": "Compte",
+    "balanceStart": "Début de journée",
+    "balanceNow": "Solde actuel",
+    "balanceEnd": "Fin de journée",
+    "moneyIn": "Entrées",
+    "moneyOut": "Sorties",
+    "transfers": "Virements",
+    "treasuryFuture": "Cette journée n'est pas encore arrivée : aucun mouvement à afficher.",
+    "noAccount": "Aucun compte de trésorerie n'est visible pour votre rôle.",
+    "noExpenses": "Aucune dépense ce jour.",
+    "nothing": "Votre rôle ne donne accès à aucune de ces informations."
   }
 }

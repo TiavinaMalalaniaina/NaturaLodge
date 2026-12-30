@@ -187,6 +187,7 @@ Toutes les routes sont protégées par `authenticate`. La plupart nécessitent e
 /api/staff       # CRUD staff
 /api/inventory   # Catégories, articles + variantes, mouvements de stock
 /api/cash-closings # Clôtures de caisse : ouverture, comptage, soumission, validation, rapport journalier
+/api/daily-overview # Réservations, trésorerie et dépenses d'une journée, selon les permissions du rôle
 /api/tasks       # Tâches du personnel : mes tâches, liste, cycle de vie, commentaires
 /api/settings    # GET (tout le personnel) / PATCH (`settings.manage`, ADMIN) : réglages de l'hôtel
 ```
@@ -319,6 +320,9 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 - Seul un rôle qui a `permissions.manage` modifie un compte d'un tel rôle, ou attribue ce rôle. Personne ne change son propre rôle ou statut. Il reste toujours un administrateur actif (`LOCK_KEYS.staff`).
 - Un compte qui a déjà servi ne se supprime pas, il se désactive (les clés étrangères en `SET NULL` effaceraient l'auteur de ses saisies).
 - Mot de passe provisoire généré côté client, affiché une seule fois, à changer à la connexion suivante (`isFirstLogin`).
+
+### État du jour
+`dailyOverview.service.ts`, page `DailyOverview.tsx` (`/daily`) : réservations, trésorerie et dépenses d'une journée (heure d'Antananarivo). Une seule route sans `can` : chaque partie vérifie sa propre permission et vaut `null` sans elle ; comptes et dépenses suivent `lib/treasuryAccess.ts`. Toute nouvelle partie doit faire de même.
 
 ### Journal d'audit
 `middleware/auditLog.ts` enregistre toute requête qui modifie des données ; `lib/auditActions.ts` la traduit en action lisible **à la lecture**. Toute nouvelle route `POST`/`PATCH`/`PUT`/`DELETE` doit y avoir sa règle, et son libellé `auditLog.actions.*` en fr/en/mg (test `auditActions.test.ts`). Un nouveau champ de formulaire s'affiche une fois ajouté à `client/src/lib/auditEntry.ts`. Un nouveau champ secret doit être ajouté à `SENSITIVE_KEYS`.

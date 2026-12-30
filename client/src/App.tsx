@@ -9,6 +9,7 @@ import { PageLoader } from './components/QueryLoader';
 import { LoginPage } from './pages/Login';
 
 const WebsiteRequests = lazy(() => import('./pages/WebsiteRequests').then(m => ({ default: m.WebsiteRequests })));
+const DailyOverview  = lazy(() => import('./pages/DailyOverview').then(m => ({ default: m.DailyOverview })));
 const Dashboard      = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const Reservations   = lazy(() => import('./pages/Reservations').then(m => ({ default: m.Reservations })));
 const NewReservation = lazy(() => import('./pages/NewReservation').then(m => ({ default: m.NewReservation })));
@@ -62,6 +63,7 @@ const App: React.FC = () => {
                 <Route element={<AppLayout />}>
                   <Route index element={<Navigate to="/dashboard" replace />} />
                   <Route path="dashboard" element={<Dashboard />} />
+                  <Route path="daily" element={<DailyOverview />} />
                   <Route element={<ProtectedRoute permission="websiteRequests.view" />}><Route path="website-requests" element={<WebsiteRequests />} /></Route>
                   <Route element={<ProtectedRoute permission="tasks.view" />}>
                     <Route path="tasks" element={<Tasks />} />

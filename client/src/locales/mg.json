@@ -23,7 +23,8 @@
     "treasuryAccess": "Fidirana amin'ny volabe",
     "inventory": "Tahiry",
     "tasks": "Asa",
-    "cashClosings": "Fanakatonana ny vola"
+    "cashClosings": "Fanakatonana ny vola",
+    "daily": "Toe-javatra isan'andro"
   },
   "topbar": {
     "searchPlaceholder": "Karohy mpiasa, efitrano, vahiny…",
@@ -1749,5 +1750,32 @@
       "roomId": "efitra",
       "due": "fe-potoana"
     }
+  },
+  "daily": {
+    "title": "Toe-javatra isan'andro",
+    "seeAll": "Hijery rehetra",
+    "today": "Androany",
+    "previousDay": "Andro teo aloha",
+    "nextDay": "Andro manaraka",
+    "dayLabel": "{{date}} : efitrano {{taken}} amin'ny {{total}} no voaray, fidirana : {{arrivals}}, fivoahana : {{departures}}",
+    "roomsTaken": "Efitrano voaray amin'io alina io : {{taken}} amin'ny {{total}}",
+    "room": "Ef. {{rooms}}",
+    "arrivals": "Fidirana",
+    "departures": "Fivoahana",
+    "staying": "Vahiny mipetraka",
+    "noArrivals": "Tsy misy fidirana amin'io andro io.",
+    "noDepartures": "Tsy misy fivoahana amin'io andro io.",
+    "noStaying": "Tsy misy vahiny mipetraka.",
+    "account": "Kaonty",
+    "balanceStart": "Fiandohan'ny andro",
+    "balanceNow": "Vola ankehitriny",
+    "balanceEnd": "Faran'ny andro",
+    "moneyIn": "Vola niditra",
+    "moneyOut": "Vola nivoaka",
+    "transfers": "Famindrana",
+    "treasuryFuture": "Mbola tsy tonga io andro io : tsy misy fihetsiketsehana aseho.",
+    "noAccount": "Tsy misy kaontin'ny volabe hitan'ny anjara asanao.",
+    "noExpenses": "Tsy misy fandaniana amin'io andro io.",
+    "nothing": "Tsy ahafahan'ny anjara asanao mijery ireo vaovao ireo."
   }
 }

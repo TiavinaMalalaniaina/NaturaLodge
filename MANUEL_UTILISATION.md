@@ -268,6 +268,16 @@ Au début du service :
 
 Le **Check-in rapide**, lorsqu’il est disponible, permet d’enregistrer une arrivée après confirmation. Vérifiez le client et le séjour avant de confirmer.
 
+### État du jour
+
+**État du jour** réunit, pour une journée, les réservations, la trésorerie et les dépenses. Changez de jour avec les flèches, le calendrier ou la semaine affichée en haut.
+
+- **Réservations** : chambres prises sur le total, arrivées, départs et clients présents, avec le statut du séjour et du paiement. Aujourd’hui, un client attendu un jour précédent et pas encore arrivé reste dans **Arrivées** ; un client qui aurait dû partir reste dans **Départs**, marqué **En retard**.
+- **Trésorerie** : pour chaque compte, le solde de début de journée, les entrées, les sorties, les virements entre comptes et le solde.
+- **Dépenses** : les dépenses datées de ce jour et leur total. Une dépense saisie après coup apparaît au jour de la dépense, mais l’argent sort de la trésorerie au jour de la saisie : les deux montants peuvent donc différer.
+
+Chacun ne voit que ce que son rôle permet : les comptes et les dépenses suivent **Accès trésorerie** et **Permissions**. Une partie non autorisée n’apparaît pas.
+
 ## 3. Clients
 
 ### Créer un profil

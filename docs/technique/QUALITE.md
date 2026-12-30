@@ -42,6 +42,7 @@ npm run test:typecheck            # typage des tests
 | `expenses/` | Visibilité des dépenses selon les trésoreries |
 | `guests/` | Notes client |
 | `auditLogs/` | Journal d'audit |
+| `dailyOverview/` | État du jour : séjours, trésorerie, visibilité par rôle |
 | `website/` | Session client |
 | `websiteRequests/` | Contrôle d'accès, heure d'arrivée |
 
