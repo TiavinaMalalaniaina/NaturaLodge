@@ -161,7 +161,7 @@ const TaskFormFields: React.FC<{ task?: Task }> = ({ task }) => {
 
       {showMore && (
         <div id="task-more" className="space-y-4">
-          {rooms.length > 0 && (
+          {rooms.length > 0 && task?.kind !== 'CLEANING' && (
             <div>
               <label htmlFor="task-room" className={LABEL}>{t('tasks.form.room')}</label>
               <SearchSelect id="task-room" options={rooms.map(r => ({ value: r.id, label: r.number, hint: r.type }))} value={roomId} onChange={setRoomId}
@@ -184,7 +184,7 @@ const TaskFormFields: React.FC<{ task?: Task }> = ({ task }) => {
   );
 };
 
-const FormPage: React.FC<{ title: string; backTo: string; children: React.ReactNode }> = ({ title, backTo, children }) => {
+export const FormPage: React.FC<{ title: string; backTo: string; children: React.ReactNode }> = ({ title, backTo, children }) => {
   const { t } = useTranslation();
   return (
     <div className="max-w-xl space-y-4 sm:pb-12">

@@ -84,6 +84,7 @@ export interface Room {
   rate:         number;        // rateOverride ?? roomType.rate
   rateOverride: number | null;
   status:       RoomStatus;
+  needsCleaning: boolean;       // une tâche de ménage est ouverte
   view:         string;
   images:       string[];
   description:  string;

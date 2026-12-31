@@ -159,6 +159,10 @@ Conception : [docs/conception/TACHES_LOT1.md](../conception/TACHES_LOT1.md). Cod
 - **Saisie à la place d'un employé** (`tasks.manage`) : l'attribution ne change pas, l'historique indique qui a saisi.
 - **Réouverture** : par un responsable à tout moment, par l'auteur de la saisie le jour même.
 - **Retard** : calculé en heure d'Antananarivo. Sans heure, une tâche est en retard le lendemain de son échéance.
+- **Ménage** : une chambre est à nettoyer tant qu'une tâche `CLEANING` est ouverte. Le check-out la crée, urgente si un client arrive le jour même ; annuler le départ l'annule. Une seule ouverte par chambre.
+- **Récurrentes** (`taskTemplate.service.ts`) : une tâche au plus par modèle et par jour. Un arrêt du serveur ne se rattrape pas ; une occurrence jamais commencée est remplacée par la suivante.
+
+Conception du ménage et des récurrentes : [docs/conception/TACHES_LOT3.md](../conception/TACHES_LOT3.md).
 
 ## Demandes de réservation du site
 

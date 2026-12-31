@@ -24,7 +24,8 @@
     "inventory": "Inventory",
     "tasks": "Tasks",
     "cashClosings": "Cash closings",
-    "daily": "Daily overview"
+    "daily": "Daily overview",
+    "housekeeping": "Housekeeping"
   },
   "topbar": {
     "searchPlaceholder": "Search for staff, rooms or guests…",
@@ -871,7 +872,17 @@
       "public_request_create": "Reservation request received from the website",
       "public_request_cancel": "Request cancelled by the customer",
       "public_proof_add": "Payment proof sent by the customer",
-      "public_proof_delete": "Payment proof removed by the customer"
+      "public_proof_delete": "Payment proof removed by the customer",
+      "task_check_item": "Checklist item ticked",
+      "task_uncheck_item": "Checklist item unticked",
+      "task_template_create": "Recurring task created",
+      "task_template_update": "Recurring task updated",
+      "task_template_pause": "Recurring task paused",
+      "task_template_resume": "Recurring task resumed",
+      "task_template_delete": "Recurring task deleted",
+      "room_cleaning": "Room cleaning",
+      "room_cleaning_request": "Room cleaning requested",
+      "room_cleaning_done": "Room marked as clean"
     },
     "fallback": {
       "POST": "Other action",
@@ -898,7 +909,8 @@
       "settings": "Settings",
       "staff": "Staff",
       "tasks": "Tasks",
-      "website-requests": "Website requests"
+      "website-requests": "Website requests",
+      "task-templates": "Recurring tasks"
     },
     "fields": {
       "guest": "Guest",
@@ -1030,7 +1042,9 @@
     "billing": "Billing",
     "defaultTaxRate": "Default VAT rate (%)",
     "defaultTaxRateHint": "Applied to the invoice created with each new booking. Can then be adjusted invoice by invoice.",
-    "saved": "Settings saved"
+    "saved": "Settings saved",
+    "cleaningRole": "Housekeeping team",
+    "cleaningRoleHint": "Receives the task created when a guest checks out."
   },
   "queryLoader": {
     "loading": "Loading…",
@@ -1752,7 +1766,13 @@
       "completedOnBehalf": "Completed, recorded by {{name}}",
       "reopened": "Reopened by {{name}}",
       "cancelled": "Cancelled by {{name}}",
-      "comment": "{{name}}"
+      "comment": "{{name}}",
+      "auto": {
+        "checkout": "Created at check-out, recorded by {{name}}",
+        "template": "Created automatically",
+        "superseded": "Not started, replaced by the next task",
+        "checkout_reverted": "Cancelled: the check-out was undone by {{name}}"
+      }
     },
     "field": {
       "title": "title",
@@ -1760,7 +1780,8 @@
       "priority": "priority",
       "roomId": "room",
       "due": "due date"
-    }
+    },
+    "checklist": "Checklist ({{done}}/{{total}})"
   },
   "daily": {
     "title": "Daily overview",
@@ -1788,5 +1809,53 @@
     "noAccount": "No treasury account is visible to your role.",
     "noExpenses": "No expenses that day.",
     "nothing": "Your role does not give access to any of this information."
+  },
+  "housekeeping": {
+    "title": "Housekeeping",
+    "toClean": "To clean",
+    "clean": "Clean",
+    "inProgress": "In progress",
+    "cleanRooms": "Clean rooms",
+    "markClean": "Mark as clean",
+    "request": "Request cleaning",
+    "arrivalToday": "Arrival today",
+    "departureToday": "Departure expected",
+    "occupied": "Occupied",
+    "none": "Every room is clean.",
+    "noCleanRooms": "No clean rooms.",
+    "hint": "A check-out requests cleaning automatically.",
+    "seeTask": "See the task",
+    "checkInWarning_one": "Room {{rooms}} has not been cleaned yet.",
+    "checkInWarning_other": "Rooms {{rooms}} have not been cleaned yet."
+  },
+  "taskTemplates": {
+    "title": "Recurring tasks",
+    "badge": "Recurring task",
+    "new": "New recurring task",
+    "edit": "Edit recurring task",
+    "empty": "No recurring tasks.",
+    "hint": "Each day's task is created on its own. The previous one is cancelled if nobody started it.",
+    "daily": "Every day",
+    "weekly": "Certain days",
+    "monthly": "Every month",
+    "monthlyOn": "Day {{day}} of each month",
+    "monthlyHint": "In shorter months, it falls on the last day.",
+    "before": "before {{time}}",
+    "frequency": "Frequency",
+    "weekdays": "Days",
+    "monthDay": "Day of the month",
+    "time": "Do before (optional)",
+    "checklist": "Checklist (optional)",
+    "checklistHint": "One item to tick per line.",
+    "checklistCount_one": "{{count}} item to tick",
+    "checklistCount_other": "{{count}} items to tick",
+    "tooManyItems": "{{max}} items at most.",
+    "paused": "Paused",
+    "pause": "Pause",
+    "resume": "Resume",
+    "delete": "Delete",
+    "deleteTitle": "Delete this recurring task?",
+    "deleteMessage": "It will not create any more tasks. Those already created remain.",
+    "editHint": "Tasks already created do not change."
   }
 }

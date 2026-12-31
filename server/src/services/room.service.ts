@@ -4,6 +4,7 @@ import { applyRoomStatuses } from '../lib/roomStatus';
 import { NotFoundError } from '../errors/AppError';
 import { RoomInput, RoomFeatureInput } from '../validation/room.schema';
 import { TERMINAL_STATUSES } from '../lib/bookingStatus';
+import { OPEN_TASK_STATUSES } from '../lib/taskDue';
 
 // Le client (client/src/api/rooms.ts `normalizeRoom`) réduit immédiatement `features` à un
 // tableau d'ids (`r.features.map(f => f.id)`) — `label`/`iconName` ne servent que sur le
@@ -11,7 +12,8 @@ import { TERMINAL_STATUSES } from '../lib/bookingStatus';
 // les renvoyer sur chaque chambre, y compris sur la grille pollée toutes les 60s.
 const roomInclude = {
   roomType: { include: { features: { select: { id: true } } } },
-} as const;
+  tasks:    { where: { kind: 'CLEANING', status: { in: OPEN_TASK_STATUSES } }, select: { id: true }, take: 1 },
+} satisfies Prisma.RoomInclude;
 
 type RoomWithType = Prisma.RoomGetPayload<{ include: typeof roomInclude }>;
 
@@ -25,6 +27,7 @@ function flattenRoom(r: RoomWithType) {
     rateOverride: r.rateOverride ?? null,
     roomTypeId:   r.roomTypeId,
     createdAt:    r.createdAt,
+    needsCleaning: r.tasks.length > 0,
     // Flattened from RoomType
     type:         rt.name,
     rate:         r.rateOverride ?? rt.rate,
@@ -93,7 +96,7 @@ export async function getById(id: string) {
   const room = await prisma.room.findUnique({
     where: { id },
     include: {
-      roomType: { include: { features: { select: { id: true } } } },
+      ...roomInclude,
       bookings: {
         include: {
           booking: {

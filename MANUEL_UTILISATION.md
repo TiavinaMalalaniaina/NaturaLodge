@@ -45,6 +45,8 @@ Dans cette configuration, **GERANT** assure les opérations d’accueil ; **MANA
 | Gérer plan comptable, catégories de dépenses et accès trésorerie | Non | Non | Oui | Non |
 | Gérer les permissions et consulter le journal d’audit | Non | Non | Oui | Non |
 | Voir, commenter et terminer ses tâches | Oui | Oui | Oui | Oui |
+| Demander un ménage ou marquer une chambre propre | Oui | Oui | Oui | Oui |
+| Gérer les tâches récurrentes | Non | Oui | Oui | Non |
 | Créer, attribuer et annuler des tâches ; voir celles de tous | Oui | Oui | Oui | Non |
 
 « Oui » indique une permission initiale. L’état du dossier et la disponibilité de la fonction dans l’interface restent déterminants. Les limites des écrans sont décrites dans [Paramètres et limites](#11-paramètres-et-limites-de-la-version).
@@ -180,7 +182,7 @@ Les suppressions techniques prévues pour certains dossiers ne doivent pas être
 
 **Votre mission dans l’application :** consulter les informations utiles à la préparation des chambres et transmettre les besoins d’intervention à l’accueil ou au manager.
 
-Ce rôle est configuré en **lecture seule**, sauf pour [ses tâches](#15-tâches), qu’il peut commenter et terminer. Il ne permet pas de modifier les chambres, de marquer une chambre comme nettoyée, de saisir une note ou de changer le statut d’un séjour.
+Ce rôle est configuré en **lecture seule**, sauf pour [ses tâches](#15-tâches), qu’il peut commenter et terminer, et pour [le ménage](#16-ménage-des-chambres). Il ne permet pas de modifier les chambres, de saisir une note ou de changer le statut d’un séjour.
 
 ### Préparer la tournée
 
@@ -196,7 +198,7 @@ Ce rôle est configuré en **lecture seule**, sauf pour [ses tâches](#15-tâche
 2. Transmettez ces informations à l’accueil ou au manager par le canal de travail habituel.
 3. Faites traiter par une personne autorisée la mise en maintenance, la réassignation ou la mise à jour du séjour.
 
-Un statut **Disponible** n’est pas un indicateur de nettoyage effectué. L’application examinée ne propose pas de parcours dédié au suivi du ménage ; confirmez l’état réel de la chambre avec l’équipe.
+Un statut **Disponible** n’est pas un indicateur de nettoyage effectué : consultez l’écran **Ménage**.
 
 ### Limites et fin de service
 
@@ -223,6 +225,7 @@ Les fiches suivantes complètent les parcours par rôle. N’exécutez une proc�
 13. [Résolution des difficultés](#13-résolution-des-difficultés)
 14. [Lexique](#14-lexique)
 15. [Tâches](#15-tâches)
+16. [Ménage des chambres](#16-ménage-des-chambres)
 
 ## 1. Première connexion et navigation
 
@@ -245,7 +248,7 @@ Le menu latéral regroupe les écrans en trois ensembles :
 
 | Groupe | Écrans principaux |
 | --- | --- |
-| Général | Tableau de bord, Réservations, Tâches, Chambres, Clients |
+| Général | Tableau de bord, Réservations, Tâches, Chambres, Ménage, Clients |
 | Comptabilité | Factures, Dépenses, Trésorerie, Rapports, KPI hôteliers, Comptes, Accès trésorerie |
 | Administration | Personnel, Paramètres, Journal d’audit, Permissions |
 
@@ -709,3 +712,26 @@ Il n’y a pas encore de notification : pensez à ouvrir l’écran **Tâches** 
 5. Pour les employés sans téléphone, cochez les tâches faites, puis **Terminer la sélection**. L’historique indique que vous avez fait la saisie.
 
 Une tâche annulée ne peut plus être reprise. Changer l’attribution d’une tâche en cours la remet « à faire ».
+
+### Tâches récurrentes (MANAGER, ADMIN)
+
+1. Dans **Tâches**, touchez **Tâches récurrentes**, puis **Nouvelle tâche récurrente**.
+2. Choisissez le rythme : chaque jour, certains jours ou chaque mois. Le 31 tombe le dernier jour des mois plus courts.
+3. Si besoin, ajoutez une heure limite, une personne ou une équipe, et une liste de contrôle : un point à cocher par ligne.
+
+La tâche du jour se crée toute seule. Si l’heure limite est déjà passée quand vous enregistrez, la première est pour le lendemain ou le prochain jour prévu. Une tâche que personne n’a commencée est annulée quand la suivante arrive, et reste visible parmi les annulées.
+
+**Mettre en pause** arrête la création. Modifier ou supprimer une tâche récurrente ne change pas les tâches déjà créées.
+
+## 16. Ménage des chambres
+
+L’écran **Ménage** sépare les chambres à nettoyer des chambres propres. Celles où un client arrive aujourd’hui sont en premier.
+
+- Le départ d’un client demande le ménage automatiquement. La tâche est urgente si un autre client arrive le jour même. Changer de chambre un client déjà installé demande aussi le ménage de celle qu’il quitte.
+- Touchez **Marquer propre** quand c’est fait. Terminer la tâche dans **Tâches** a le même effet.
+- Touchez **Demander le ménage** pour une chambre propre, par exemple après des travaux ou en cas d’appui par erreur.
+- Annuler un départ annule le ménage demandé.
+
+À l’arrivée d’un client, un avertissement s’affiche si sa chambre n’est pas nettoyée. Il n’empêche pas l’arrivée, et une chambre à nettoyer reste réservable.
+
+L’équipe qui reçoit ces tâches se choisit dans **Paramètres → Ménage** (ADMIN).

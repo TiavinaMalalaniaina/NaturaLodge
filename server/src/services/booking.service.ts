@@ -10,6 +10,7 @@ import {
 } from '../validation/booking.schema';
 import * as invoiceService from './invoice.service';
 import { cancelForBooking as cancelWebsiteRequestForBooking } from './websiteRequest.service';
+import { cancelBookingCleaning, requestCleaning } from './task.service';
 import { kickOutbox } from './websiteEmail.service';
 
 // `avatar` et `createdBy` sont sélectionnés nulle part ci-dessous : ni le type client
@@ -312,6 +313,7 @@ export async function updateStatus(id: string, requestedStatus: RequestedBooking
     if (webRequest?.status === 'AWAITING_PAYMENT' && requestedStatus !== 'AWAITING' && requestedStatus !== 'CANCELLED') {
       throw new ConflictError('Confirmez d’abord l’acompte depuis la page des demandes du site.');
     }
+    const previous = await tx.booking.findUnique({ where: { id }, select: { status: true } });
     let status: BookingStatus = requestedStatus;
     if (requestedStatus === 'CHECKED_OUT') {
       // La facture est émise au départ : le brouillon du séjour (créé au besoin) est visé
@@ -361,6 +363,12 @@ export async function updateStatus(id: string, requestedStatus: RequestedBooking
     } else if (isCheckout || status === 'CANCELLED') {
       // Recalculer : une autre réservation active peut déjà couvrir aujourd'hui
       await applyRoomStatuses(roomIds, tx);
+    }
+
+    if (isCheckout) {
+      if (previous && !TERMINAL_STATUSES.includes(previous.status)) await requestCleaning(tx, roomIds, { userId: actingUserId, bookingId: id });
+    } else if (status !== 'CANCELLED') {
+      await cancelBookingCleaning(tx, id, roomIds, actingUserId);
     }
 
     if (isCheckout) {
@@ -455,7 +463,7 @@ async function assertBookingModifiable(status: BookingStatus, actingUserRole: st
   }
 }
 
-export async function reassign(bookingId: string, data: ReassignInput, actingUserRole: string) {
+export async function reassign(bookingId: string, data: ReassignInput, actingUserRole: string, actingUserId?: string) {
   const { oldRoomId, newRoomId } = data;
 
   // Vérification de conflit + mise à jour de la ligne + recalcul du total/dates + recalcul des
@@ -511,6 +519,10 @@ export async function reassign(bookingId: string, data: ReassignInput, actingUse
 
     // Recalculer les statuts des deux chambres
     await applyRoomStatuses([oldRoomId], tx);
+    // Client déjà installé : la chambre quittée est à nettoyer.
+    if (oldRoomId !== newRoomId && booking.status === 'CHECKED_IN' && bookingRoom.arrival <= new Date()) {
+      await requestCleaning(tx, [oldRoomId], { userId: actingUserId, bookingId });
+    }
 
     if (booking.status === 'CHECKED_IN') {
       await tx.room.update({ where: { id: newRoomId }, data: { status: 'OCCUPIED' } });
@@ -570,7 +582,7 @@ export async function addRoom(bookingId: string, data: AddBookingRoomInput, acti
   });
 }
 
-export async function removeRoom(bookingId: string, roomId: string, actingUserRole: string) {
+export async function removeRoom(bookingId: string, roomId: string, actingUserRole: string, actingUserId?: string) {
   return prisma.$transaction(async (tx) => {
     const booking = await tx.booking.findUnique({ where: { id: bookingId }, include: detailInclude });
     if (!booking) throw new NotFoundError('Réservation');
@@ -587,6 +599,9 @@ export async function removeRoom(bookingId: string, roomId: string, actingUserRo
 
     await recomputeBookingAggregate(tx, bookingId);
     await applyRoomStatuses([roomId], tx);
+    if (booking.status === 'CHECKED_IN' && bookingRoom.arrival <= new Date()) {
+      await requestCleaning(tx, [roomId], { userId: actingUserId, bookingId });
+    }
 
     const updated = await tx.booking.findUnique({ where: { id: bookingId }, include: detailInclude });
     return { ...updated!, effectiveStatus: computeEffectiveStatus(updated!), paymentStatus: computePaymentStatus(updated!) };

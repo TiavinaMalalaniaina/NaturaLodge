@@ -97,7 +97,7 @@ describe('Génération (brouillon)', () => {
     await request(app).patch('/api/settings').set(admin).send({ defaultTaxRate: 10 }).expect(200);
     try {
       const { bookingId } = await bookedStay(gerant);
-      expect((await request(app).get('/api/settings').set(gerant).expect(200)).body).toEqual({ defaultTaxRate: 10 });
+      expect((await request(app).get('/api/settings').set(gerant).expect(200)).body).toMatchObject({ defaultTaxRate: 10 });
       expect((await invoice(await draftInvoice(gerant, bookingId))).taxAmount).toBe(20_000);
     } finally {
       await prisma.hotelSettings.update({ where: { id: 'default' }, data: { defaultTaxRate: 20 } });

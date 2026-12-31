@@ -3,6 +3,7 @@ import { prisma } from '../lib/prisma';
 import { roleHasPermission } from '../lib/permissions';
 import { businessDateOf, businessDayBounds, fromDbDate, toDbDate } from '../lib/businessDay';
 import { OPEN_TASK_STATUSES, isOverdue, overdueWhere } from '../lib/taskDue';
+import { getSettings } from './settings.service';
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, UnauthorizedError } from '../errors/AppError';
 import { CreateTaskInput, CreateTasksInput, TaskAssignment, TaskListQuery, UpdateTaskInput } from '../validation/task.schema';
 
@@ -86,13 +87,14 @@ function serialize(task: TaskRow, ctx: Context) {
   };
 }
 
+const checklistInclude = { orderBy: { position: 'asc' as const }, select: { id: true, label: true, doneAt: true, doneBy: person } };
 const eventsInclude = { orderBy: { createdAt: 'asc' as const }, include: { author: person } };
 
 // Relecture après une action : sans contrôle de portée, l'auteur vient d'agir sur la tâche.
 async function detail(id: string, ctx: Context) {
-  const task = await prisma.task.findUnique({ where: { id }, include: { ...taskInclude, events: eventsInclude } });
+  const task = await prisma.task.findUnique({ where: { id }, include: { ...taskInclude, checklist: checklistInclude, events: eventsInclude } });
   if (!task) throw new NotFoundError('Tâche');
-  return serialize(task, ctx) as ReturnType<typeof serialize> & { events: typeof task.events };
+  return serialize(task, ctx) as ReturnType<typeof serialize> & { events: typeof task.events; checklist: typeof task.checklist };
 }
 
 // ─── Lecture ─────────────────────────────────────────────────────
@@ -202,9 +204,11 @@ interface EventInput { type: TaskEventType; comment?: string; details?: Prisma.I
 async function perform(
   id: string, userId: string, action: TaskAction,
   change: (task: TaskRow, ctx: Context) => { data: Prisma.TaskUncheckedUpdateInput; event: EventInput },
+  before?: (tx: Tx) => Promise<void>,
 ) {
   const ctx = await contextOf(userId);
   await prisma.$transaction(async (tx) => {
+    await before?.(tx);
     const task = await lockTask(tx, id, ctx);
     assertAllowed(task, ctx, action);
     const { data, event } = change(task, ctx);
@@ -222,7 +226,7 @@ function isAssignedTo(task: TaskRow, assignment: TaskAssignment | null): boolean
 
 const assigneeName = (task: TaskRow) => task.assignee?.name ?? task.assignedRole?.name ?? null;
 
-async function resolveAssignment(tx: Tx, assignment: TaskAssignment | null) {
+export async function resolveAssignment(tx: Tx, assignment: TaskAssignment | null) {
   if (!assignment) return { assigneeId: null, assignedRoleId: null, label: null };
   if (assignment.type === 'user') {
     const user = await tx.user.findUnique({ where: { id: assignment.id }, select: { id: true, name: true, status: true, role: { select: { name: true } } } });
@@ -241,7 +245,7 @@ function assertDue(dueDate: string | null, dueTime: string | null, dateChanged: 
   if (dateChanged && dueDate && dueDate < businessDateOf(new Date())) throw new BadRequestError('L’échéance ne peut pas être dans le passé.');
 }
 
-async function assertRoom(tx: Tx, roomId: string | null | undefined) {
+export async function assertRoom(tx: Tx, roomId: string | null | undefined) {
   if (roomId && !(await tx.room.findUnique({ where: { id: roomId }, select: { id: true } }))) throw new BadRequestError('Chambre introuvable.');
 }
 
@@ -280,6 +284,11 @@ export async function update(id: string, data: UpdateTaskInput, userId: string) 
   await prisma.$transaction(async (tx) => {
     const task = await lockTask(tx, id, ctx);
     assertAllowed(task, ctx, 'edit');
+
+    // La tâche porte l'état de propreté de sa chambre : la déplacer rendrait l'ancienne propre.
+    if (task.kind === 'CLEANING' && data.roomId !== undefined && data.roomId !== task.roomId) {
+      throw new BadRequestError('La chambre d’une tâche de ménage ne peut pas être changée.');
+    }
 
     const before  = { dueDate: task.dueDate ? fromDbDate(task.dueDate) : null, dueTime: task.dueTime };
     const dueDate = data.dueDate !== undefined ? data.dueDate : before.dueDate;
@@ -383,7 +392,7 @@ export async function completeMany(ids: string[], userId: string) {
 export const reopen = (id: string, userId: string) =>
   perform(id, userId, 'reopen', () => ({
     data: { status: 'TODO', startedAt: null, completedAt: null, completedById: null }, event: { type: 'REOPENED' },
-  }));
+  }), tx => assertNoOtherCleaning(tx, id));
 
 export const cancel = (id: string, reason: string, userId: string) =>
   perform(id, userId, 'cancel', () => ({ data: { status: 'CANCELLED', cancelledAt: new Date() }, event: { type: 'CANCELLED', comment: reason } }));
@@ -395,4 +404,166 @@ export async function comment(id: string, text: string, userId: string) {
     await tx.taskEvent.create({ data: { taskId: id, type: 'COMMENT', authorId: userId, comment: text } });
   });
   return detail(id, ctx);
+}
+
+export async function checkItem(id: string, itemId: string, done: boolean, userId: string) {
+  const ctx = await contextOf(userId);
+  await prisma.$transaction(async (tx) => {
+    const task = await lockTask(tx, id, ctx);
+    assertAllowed(task, ctx, 'complete');
+    // Pas d'événement : l'auteur et l'heure sont sur le point lui-même.
+    const { count } = await tx.taskChecklistItem.updateMany({
+      where: { id: itemId, taskId: id },
+      data:  done ? { doneAt: new Date(), doneById: userId } : { doneAt: null, doneById: null },
+    });
+    if (!count) throw new NotFoundError('Point de contrôle');
+  });
+  return detail(id, ctx);
+}
+
+// ─── Ménage ──────────────────────────────────────────────────────
+// Toujours verrouiller Room avant Task : c'est ce qui garantit une seule tâche ouverte par chambre.
+
+async function lockRooms(tx: Tx, roomIds: string[]) {
+  const ids = [...new Set(roomIds)].sort();
+  if (ids.length) await tx.$queryRaw(Prisma.sql`SELECT "id" FROM "Room" WHERE "id" IN (${Prisma.join(ids)}) ORDER BY "id" FOR UPDATE`);
+  return ids;
+}
+
+const openCleaningWhere = { kind: 'CLEANING', status: { in: OPEN_TASK_STATUSES } } satisfies Prisma.TaskWhereInput;
+
+async function assertNoOtherCleaning(tx: Tx, taskId: string) {
+  const task = await tx.task.findUnique({ where: { id: taskId }, select: { kind: true, roomId: true } });
+  if (task?.kind !== 'CLEANING' || !task.roomId) return;
+  await lockRooms(tx, [task.roomId]);
+  if (await tx.task.findFirst({ where: { ...openCleaningWhere, roomId: task.roomId, id: { not: taskId } }, select: { id: true } })) {
+    throw new ConflictError('Un ménage est déjà demandé pour cette chambre.');
+  }
+}
+
+// Un rôle qui ne peut plus recevoir de tâche ne doit jamais bloquer un départ : tâche non attribuée.
+async function cleaningTeam(tx: Tx) {
+  const { cleaningRoleId } = await getSettings(tx);
+  const role = cleaningRoleId ? await tx.role.findUnique({ where: { id: cleaningRoleId }, select: { id: true, name: true } }) : null;
+  return role && await roleHasPermission(role.name, 'tasks.view') ? role : null;
+}
+
+/** Demande le ménage des chambres qui n'en ont pas déjà un d'ouvert. */
+export async function requestCleaning(tx: Tx, roomIds: string[], { userId, bookingId }: { userId?: string; bookingId?: string } = {}) {
+  const ids = await lockRooms(tx, roomIds);
+  const rooms = await tx.room.findMany({
+    where: { id: { in: ids }, tasks: { none: openCleaningWhere } }, select: { id: true, number: true }, orderBy: { number: 'asc' },
+  });
+  if (!rooms.length) return;
+  const today = toDbDate(businessDateOf(new Date()));
+  const arrivals = await tx.bookingRoom.findMany({
+    where:  { roomId: { in: ids }, arrival: today, booking: { status: { in: ['CONFIRMED', 'AWAITING'] }, ...(bookingId ? { id: { not: bookingId } } : {}) } },
+    select: { roomId: true },
+  });
+  const awaited = new Set(arrivals.map(a => a.roomId));
+  const team = await cleaningTeam(tx);
+  const tasks = await tx.task.createManyAndReturn({
+    data: rooms.map(room => ({
+      kind: 'CLEANING' as const, title: `Ménage — chambre ${room.number}`, roomId: room.id, dueDate: today,
+      priority: awaited.has(room.id) ? 'URGENT' as const : 'NORMAL' as const,
+      assignedRoleId: team?.id ?? null, bookingId: bookingId ?? null, createdById: userId ?? null,
+    })),
+    select: { id: true },
+  });
+  await tx.taskEvent.createMany({
+    data: tasks.map(t => ({
+      taskId: t.id, type: 'CREATED' as const, authorId: userId ?? null,
+      details: { to: team?.name ?? null, ...(bookingId ? { auto: 'checkout' } : {}) },
+    })),
+  });
+}
+
+/** Départ annulé : le client est toujours là, le ménage demandé n'a plus lieu d'être. */
+export async function cancelBookingCleaning(tx: Tx, bookingId: string, roomIds: string[], userId?: string) {
+  const ids = await lockRooms(tx, roomIds);
+  await tx.$queryRaw`SELECT "id" FROM "Task" WHERE "bookingId" = ${bookingId} ORDER BY "id" FOR UPDATE`;
+  const tasks = await tx.task.findMany({ where: { ...openCleaningWhere, bookingId, roomId: { in: ids } }, select: { id: true } });
+  await cancelAutomatically(tx, tasks.map(t => t.id), 'checkout_reverted', userId);
+}
+
+async function cancelAutomatically(tx: Tx, ids: string[], auto: 'checkout_reverted' | 'superseded', userId?: string) {
+  if (!ids.length) return;
+  await tx.task.updateMany({ where: { id: { in: ids } }, data: { status: 'CANCELLED', cancelledAt: new Date() } });
+  await tx.taskEvent.createMany({ data: ids.map(taskId => ({ taskId, type: 'CANCELLED' as const, authorId: userId ?? null, details: { auto } })) });
+}
+
+/** Chambre déclarée à nettoyer ou propre, depuis l'écran Ménage. Sans effet si elle l'est déjà. */
+export async function setRoomCleaning(roomId: string, status: 'DIRTY' | 'CLEAN', userId: string) {
+  const ctx = await contextOf(userId);
+  await prisma.$transaction(async (tx) => {
+    if (!(await tx.room.findUnique({ where: { id: roomId }, select: { id: true } }))) throw new NotFoundError('Chambre');
+    if (status === 'DIRTY') { await requestCleaning(tx, [roomId], { userId }); return; }
+    await lockRooms(tx, [roomId]);
+    await tx.$queryRaw`SELECT "id" FROM "Task" WHERE "roomId" = ${roomId} AND "kind" = 'CLEANING' ORDER BY "id" FOR UPDATE`;
+    const tasks = await tx.task.findMany({ where: { ...openCleaningWhere, roomId }, include: taskInclude });
+    for (const task of tasks) {
+      await tx.task.update({ where: { id: task.id }, data: completion(task, ctx) });
+      await tx.taskEvent.create({ data: { taskId: task.id, type: 'COMPLETED', authorId: userId, details: completionDetails(task, ctx) } });
+    }
+  });
+}
+
+// Chambres et leur ménage. Dates de séjour stockées à minuit UTC du jour de l'hôtel.
+export async function cleaningBoard() {
+  const today = toDbDate(businessDateOf(new Date()));
+  const rooms = await prisma.room.findMany({
+    select: {
+      id: true, number: true, status: true, roomType: { select: { name: true } },
+      tasks: {
+        where: openCleaningWhere, take: 1,
+        select: { id: true, status: true, priority: true, assignee: { select: { name: true } }, assignedRole: { select: { name: true } } },
+      },
+      bookings: {
+        where: { OR: [
+          { arrival: today, booking: { status: { in: ['CONFIRMED', 'AWAITING'] } } },
+          { departure: { lte: today }, booking: { status: 'CHECKED_IN' } },
+        ] },
+        select: { booking: { select: { status: true } } },
+      },
+    },
+    orderBy: { number: 'asc' },
+  });
+  return rooms.map(({ roomType, tasks: [task], bookings, ...room }) => ({
+    ...room,
+    type:           roomType.name,
+    task:           task ? { id: task.id, status: task.status, priority: task.priority, assignee: task.assignee?.name ?? task.assignedRole?.name ?? null } : null,
+    arrivalToday:   bookings.some(b => b.booking.status !== 'CHECKED_IN'),
+    departureToday: bookings.some(b => b.booking.status === 'CHECKED_IN'),
+  }));
+}
+
+// ─── Occurrence d'une tâche récurrente ───────────────────────────
+
+type TemplateRow = Prisma.TaskTemplateGetPayload<object>;
+
+// Appelé avec la ligne TaskTemplate verrouillée (taskTemplate.service.ts).
+export async function createOccurrence(tx: Tx, template: TemplateRow, day: string) {
+  const occurrenceDate = toDbDate(day);
+  // Une routine jamais commencée est remplacée par celle du jour : pas de pile de tâches périmées.
+  const stale = await tx.$queryRaw<{ id: string }[]>`
+    SELECT "id" FROM "Task" WHERE "templateId" = ${template.id} AND "status" = 'TODO' AND "occurrenceDate" < ${occurrenceDate}::date
+    ORDER BY "id" FOR UPDATE`;
+  await cancelAutomatically(tx, stale.map(t => t.id), 'superseded');
+
+  const target: TaskAssignment | null = template.assigneeId ? { type: 'user', id: template.assigneeId }
+    : template.assignedRoleId ? { type: 'role', id: template.assignedRoleId } : null;
+  // Compte désactivé ou rôle sans tâches depuis : créée quand même, non attribuée.
+  const { label, ...assigned } = await resolveAssignment(tx, target).catch(async (error: unknown) => {
+    if (error instanceof BadRequestError) return resolveAssignment(tx, null);
+    throw error;
+  });
+  await tx.task.create({
+    data: {
+      title: template.title, description: template.description, priority: template.priority, roomId: template.roomId,
+      dueDate: occurrenceDate, dueTime: template.dueTime, createdById: template.createdById, ...assigned,
+      templateId: template.id, occurrenceDate,
+      checklist: { create: template.checklist.map((text, position) => ({ label: text, position })) },
+      events:    { create: { type: 'CREATED', details: { to: label, auto: 'template' } } },
+    },
+  });
 }

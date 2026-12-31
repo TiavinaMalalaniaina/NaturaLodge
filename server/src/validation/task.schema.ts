@@ -56,6 +56,29 @@ export const assignTasksSchema   = z.object({ ids, assignment: assignment.nullab
 export const cancelTaskSchema    = z.object({ reason: z.string().trim().min(1).max(300) });
 export const commentTaskSchema   = z.object({ comment: comment.min(1) });
 
+export const checkItemSchema     = z.object({ done: z.boolean() });
+
+export const taskTemplateSchema = z.object({
+  title,
+  description: description.default(''),
+  priority:    priority.default('NORMAL'),
+  frequency:   z.enum(['DAILY', 'WEEKLY', 'MONTHLY']),
+  weekdays:    z.array(z.number().int().min(1).max(7)).max(7).default([]).transform(days => [...new Set(days)].sort()),
+  monthDay:    z.number().int().min(1).max(31).nullable().default(null),
+  dueTime:     dueTime.nullable().default(null),
+  roomId:      z.string().min(1).nullable().default(null),
+  assignment:  assignment.nullable().default(null),
+  checklist:   z.array(title).max(30).default([]),
+}).superRefine((v, ctx) => {
+  if (v.frequency === 'WEEKLY' && !v.weekdays.length) ctx.addIssue({ code: 'custom', path: ['weekdays'], message: 'Choisissez au moins un jour.' });
+  if (v.frequency === 'MONTHLY' && v.monthDay === null) ctx.addIssue({ code: 'custom', path: ['monthDay'], message: 'Choisissez un jour du mois.' });
+}).transform(v => ({
+  ...v,
+  weekdays: v.frequency === 'WEEKLY' ? v.weekdays : [],
+  monthDay: v.frequency === 'MONTHLY' ? v.monthDay : null,
+}));
+
+export type TaskTemplateInput = z.infer<typeof taskTemplateSchema>;
 export type TaskListQuery   = z.infer<typeof taskListQuerySchema>;
 export type CreateTaskInput = z.infer<typeof createTaskSchema>;
 export type CreateTasksInput = z.infer<typeof createTasksSchema>;

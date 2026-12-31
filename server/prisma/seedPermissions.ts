@@ -29,6 +29,7 @@ const PERMISSIONS: PermissionSeed[] = [
   { key: 'rooms.manage_features',  domain: 'rooms',     description: 'Gérer le catalogue d\'équipements des chambres',                   roles: ADMIN_MANAGER },
   { key: 'rooms.create',           domain: 'rooms',     description: 'Créer une chambre',                                                roles: ADMIN_MANAGER },
   { key: 'rooms.update',           domain: 'rooms',     description: 'Modifier une chambre',                                             roles: FRONT_DESK },
+  { key: 'rooms.update_cleaning',  domain: 'rooms',     description: 'Indiquer qu\'une chambre est propre ou à nettoyer',               roles: ALL_STAFF },
   { key: 'rooms.delete',           domain: 'rooms',     description: 'Supprimer une chambre',                                            roles: ADMIN_ONLY },
 
   // ── room types ──
@@ -125,6 +126,7 @@ const PERMISSIONS: PermissionSeed[] = [
   { key: 'tasks.view',     domain: 'tasks', description: 'Voir ses tâches et celles de son rôle, les prendre, les terminer et les commenter',            roles: ALL_STAFF },
   { key: 'tasks.view_all', domain: 'tasks', description: 'Voir les tâches de tout le personnel',                                                       roles: FRONT_DESK },
   { key: 'tasks.manage',   domain: 'tasks', description: 'Créer, attribuer, modifier et annuler des tâches, les terminer à la place d\'un employé',      roles: FRONT_DESK },
+  { key: 'tasks.manage_templates', domain: 'tasks', description: 'Gérer les tâches récurrentes',                                                     roles: ADMIN_MANAGER },
 
   // ── audit ──
   { key: 'auditLogs.view', domain: 'auditLogs', description: 'Consulter le journal d\'audit',                                            roles: ADMIN_ONLY },

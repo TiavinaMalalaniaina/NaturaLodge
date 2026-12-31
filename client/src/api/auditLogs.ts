@@ -1,7 +1,7 @@
 import { api } from './client';
 
 export type AuditTargetType =
-  | 'booking' | 'invoice' | 'guest' | 'room' | 'roomType' | 'roomFeature' | 'extra' | 'user' | 'role' | 'task'
+  | 'booking' | 'invoice' | 'guest' | 'room' | 'roomType' | 'roomFeature' | 'extra' | 'user' | 'role' | 'task' | 'taskTemplate'
   | 'account' | 'expense' | 'expenseCategory' | 'inventoryItem' | 'inventoryCategory' | 'inventoryCount'
   | 'cashClosing' | 'websiteRequest';
 

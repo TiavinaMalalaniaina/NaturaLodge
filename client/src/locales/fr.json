@@ -24,7 +24,8 @@
     "inventory": "Inventaire",
     "tasks": "Tâches",
     "cashClosings": "Clôtures de caisse",
-    "daily": "État du jour"
+    "daily": "État du jour",
+    "housekeeping": "Ménage"
   },
   "topbar": {
     "searchPlaceholder": "Chercher un client, une chambre…",
@@ -871,7 +872,17 @@
       "public_request_create": "Demande de réservation reçue du site",
       "public_request_cancel": "Demande annulée par le client",
       "public_proof_add": "Preuve de paiement envoyée par le client",
-      "public_proof_delete": "Preuve de paiement retirée par le client"
+      "public_proof_delete": "Preuve de paiement retirée par le client",
+      "task_check_item": "Point de contrôle coché",
+      "task_uncheck_item": "Point de contrôle décoché",
+      "task_template_create": "Création d'une tâche récurrente",
+      "task_template_update": "Modification d'une tâche récurrente",
+      "task_template_pause": "Tâche récurrente mise en pause",
+      "task_template_resume": "Tâche récurrente reprise",
+      "task_template_delete": "Suppression d'une tâche récurrente",
+      "room_cleaning": "Ménage d'une chambre",
+      "room_cleaning_request": "Ménage demandé pour une chambre",
+      "room_cleaning_done": "Chambre marquée propre"
     },
     "fallback": {
       "POST": "Autre action",
@@ -898,7 +909,8 @@
       "settings": "Paramètres",
       "staff": "Personnel",
       "tasks": "Tâches",
-      "website-requests": "Demandes du site"
+      "website-requests": "Demandes du site",
+      "task-templates": "Tâches récurrentes"
     },
     "fields": {
       "guest": "Client",
@@ -1030,7 +1042,9 @@
     "billing": "Facturation",
     "defaultTaxRate": "Taux de TVA par défaut (%)",
     "defaultTaxRateHint": "Appliqué à la facture créée avec chaque nouvelle réservation. Ajustable ensuite facture par facture.",
-    "saved": "Réglages enregistrés"
+    "saved": "Réglages enregistrés",
+    "cleaningRole": "Équipe de ménage",
+    "cleaningRoleHint": "Reçoit la tâche créée au départ d'un client."
   },
   "queryLoader": {
     "loading": "Chargement…",
@@ -1752,7 +1766,13 @@
       "completedOnBehalf": "Terminée, saisie par {{name}}",
       "reopened": "Rouverte par {{name}}",
       "cancelled": "Annulée par {{name}}",
-      "comment": "{{name}}"
+      "comment": "{{name}}",
+      "auto": {
+        "checkout": "Créée au départ du client, saisi par {{name}}",
+        "template": "Créée automatiquement",
+        "superseded": "Non commencée, remplacée par la tâche suivante",
+        "checkout_reverted": "Annulée : le départ a été annulé par {{name}}"
+      }
     },
     "field": {
       "title": "titre",
@@ -1760,7 +1780,8 @@
       "priority": "priorité",
       "roomId": "chambre",
       "due": "échéance"
-    }
+    },
+    "checklist": "Liste de contrôle ({{done}}/{{total}})"
   },
   "daily": {
     "title": "État du jour",
@@ -1788,5 +1809,53 @@
     "noAccount": "Aucun compte de trésorerie n'est visible pour votre rôle.",
     "noExpenses": "Aucune dépense ce jour.",
     "nothing": "Votre rôle ne donne accès à aucune de ces informations."
+  },
+  "housekeeping": {
+    "title": "Ménage",
+    "toClean": "À nettoyer",
+    "clean": "Propre",
+    "inProgress": "En cours",
+    "cleanRooms": "Chambres propres",
+    "markClean": "Marquer propre",
+    "request": "Demander le ménage",
+    "arrivalToday": "Arrivée aujourd'hui",
+    "departureToday": "Départ attendu",
+    "occupied": "Occupée",
+    "none": "Toutes les chambres sont propres.",
+    "noCleanRooms": "Aucune chambre propre.",
+    "hint": "Un départ demande le ménage automatiquement.",
+    "seeTask": "Voir la tâche",
+    "checkInWarning_one": "La chambre {{rooms}} n'est pas encore nettoyée.",
+    "checkInWarning_other": "Les chambres {{rooms}} ne sont pas encore nettoyées."
+  },
+  "taskTemplates": {
+    "title": "Tâches récurrentes",
+    "badge": "Tâche récurrente",
+    "new": "Nouvelle tâche récurrente",
+    "edit": "Modifier la tâche récurrente",
+    "empty": "Aucune tâche récurrente.",
+    "hint": "La tâche du jour se crée toute seule. Celle de la fois précédente, si elle n'a pas été commencée, est annulée.",
+    "daily": "Chaque jour",
+    "weekly": "Certains jours",
+    "monthly": "Chaque mois",
+    "monthlyOn": "Le {{day}} de chaque mois",
+    "monthlyHint": "Les mois plus courts, elle tombe le dernier jour.",
+    "before": "avant {{time}}",
+    "frequency": "Rythme",
+    "weekdays": "Jours",
+    "monthDay": "Jour du mois",
+    "time": "À faire avant (facultatif)",
+    "checklist": "Liste de contrôle (facultatif)",
+    "checklistHint": "Un point à cocher par ligne.",
+    "checklistCount_one": "{{count}} point à cocher",
+    "checklistCount_other": "{{count}} points à cocher",
+    "tooManyItems": "{{max}} points au maximum.",
+    "paused": "En pause",
+    "pause": "Mettre en pause",
+    "resume": "Reprendre",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer cette tâche récurrente ?",
+    "deleteMessage": "Elle ne créera plus de tâche. Celles déjà créées restent.",
+    "editHint": "Les tâches déjà créées ne changent pas."
   }
 }

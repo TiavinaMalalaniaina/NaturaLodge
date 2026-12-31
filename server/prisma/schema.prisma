@@ -51,6 +51,9 @@ model User {
   cashClosingsValidated    CashClosing[]        @relation("CashClosingValidatedBy")
   assignedTasks            Task[]               @relation("TaskAssignee")
   createdTasks             Task[]               @relation("TaskCreatedBy")
+  taskTemplates            TaskTemplate[]       @relation("TaskTemplateAssignee")
+  createdTaskTemplates     TaskTemplate[]       @relation("TaskTemplateCreatedBy")
+  checkedTaskItems         TaskChecklistItem[]
   completedTasks           Task[]               @relation("TaskCompletedBy")
   taskEvents               TaskEvent[]
 }
@@ -67,6 +70,8 @@ model Role {
   rolePerms     RolePermission[]
   ledgerAccess  RoleLedgerAccount[]
   tasks         Task[]
+  taskTemplates TaskTemplate[]
+  cleaningFor   HotelSettings[]
   createdAt     DateTime            @default(now())
 }
 
@@ -143,6 +148,7 @@ model Room {
   roomTypeId   String
   bookings     BookingRoom[]
   tasks        Task[]
+  taskTemplates TaskTemplate[]
   createdAt    DateTime      @default(now())
   updatedAt    DateTime      @updatedAt
 }
@@ -186,6 +192,7 @@ model Booking {
   updatedAt    DateTime      @updatedAt
   bookingNotes BookingNote[]
   inventoryMovements InventoryMovement[]
+  cleaningTasks Task[]
 }
 
 // Invariant : l'email d'un WebsiteCustomer est toujours vérifié (lien reçu par email ou compte Google
@@ -771,6 +778,9 @@ model RolePermission {
 model HotelSettings {
   id             String   @id @default("default")
   defaultTaxRate Float    @default(0)
+  // Équipe qui reçoit les tâches de ménage ; null = tâche non attribuée.
+  cleaningRole   Role?    @relation(fields: [cleaningRoleId], references: [id], onDelete: SetNull)
+  cleaningRoleId String?
   updatedAt      DateTime @updatedAt
 }
 
@@ -1075,6 +1085,61 @@ enum TaskEventType {
   COMMENT
 }
 
+// CLEANING : une chambre est « à nettoyer » tant qu'elle a une tâche CLEANING ouverte, il n'y a pas
+// d'autre état de propreté. Au plus une ouverte par chambre (verrou sur Room, task.service.ts).
+enum TaskKind {
+  GENERAL
+  CLEANING
+}
+
+enum TaskFrequency {
+  DAILY
+  WEEKLY
+  MONTHLY
+}
+
+// Tâche récurrente : modèle dont le planificateur tire au plus une tâche par jour.
+model TaskTemplate {
+  id             String        @id @default(cuid())
+  title          String
+  description    String        @default("")
+  priority       TaskPriority  @default(NORMAL)
+  frequency      TaskFrequency
+  // WEEKLY : 1 = lundi … 7 = dimanche.
+  weekdays       Int[]         @default([])
+  // MONTHLY : 1 à 31, ramené au dernier jour des mois plus courts.
+  monthDay       Int?
+  dueTime        String?
+  checklist      String[]      @default([])
+  assignee       User?         @relation("TaskTemplateAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+  assigneeId     String?
+  assignedRole   Role?         @relation(fields: [assignedRoleId], references: [id], onDelete: SetNull)
+  assignedRoleId String?
+  room           Room?         @relation(fields: [roomId], references: [id], onDelete: SetNull)
+  roomId         String?
+  isActive       Boolean       @default(true)
+  // Première journée où créer une tâche : demain si l'heure du jour est déjà passée.
+  startsOn       DateTime      @db.Date
+  createdBy      User?         @relation("TaskTemplateCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdById    String?
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  tasks          Task[]
+}
+
+model TaskChecklistItem {
+  id       String    @id @default(cuid())
+  task     Task      @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  taskId   String
+  position Int
+  label    String
+  doneAt   DateTime?
+  doneBy   User?     @relation(fields: [doneById], references: [id], onDelete: SetNull)
+  doneById String?
+
+  @@unique([taskId, position])
+}
+
 model Task {
   id             String       @id @default(cuid())
   title          String
@@ -1102,7 +1167,17 @@ model Task {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
   events         TaskEvent[]
+  kind           TaskKind     @default(GENERAL)
+  // Départ qui a demandé ce ménage, pour l'annuler si le départ est annulé.
+  booking        Booking?     @relation(fields: [bookingId], references: [id], onDelete: SetNull)
+  bookingId      String?
+  template       TaskTemplate? @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  templateId     String?
+  occurrenceDate DateTime?    @db.Date
+  checklist      TaskChecklistItem[]
 
+  @@unique([templateId, occurrenceDate])
+  @@index([roomId, kind, status])
   @@index([assigneeId, status])
   @@index([assignedRoleId, status])
   @@index([status, dueDate])

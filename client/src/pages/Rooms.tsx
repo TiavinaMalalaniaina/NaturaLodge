@@ -251,6 +251,9 @@ export const Rooms: React.FC = () => {
                       ROOM_STATUS_BADGE_CLASS[room.status] ?? 'bg-stone-50 text-status-maintenance border-stone-200')}>
                       {t(`status.${room.status}`, room.status)}
                     </span>
+                    {room.needsCleaning && (
+                      <span className="ml-2 px-2.5 py-1 rounded-lg text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">{t('housekeeping.toClean')}</span>
+                    )}
                   </td>
                   <td className={cn(TD, 'text-right text-sm tabular-nums')}>{room.capacity}</td>
                   <td className={cn(TD, 'text-right text-xs tabular-nums text-on-surface-variant whitespace-nowrap')}>{room.area} {t('rooms.surfaceUnit')}</td>
@@ -306,6 +309,9 @@ export const Rooms: React.FC = () => {
                 )}>
                   {t(`status.${room.status}`, room.status)}
                 </span>
+                {room.needsCleaning && (
+                      <span className="ml-2 px-2.5 py-1 rounded-lg text-[8px] font-bold uppercase tracking-widest border whitespace-nowrap bg-amber-50 text-amber-800 border-amber-200">{t('housekeeping.toClean')}</span>
+                    )}
                 <h3 className="font-display italic text-3xl text-primary mt-4 leading-none">{room.number}</h3>
                 <p className="font-mono text-[9px] text-on-surface-variant/60 uppercase tracking-widest mt-2 truncate max-w-[210px]">{room.type}</p>
               </div>

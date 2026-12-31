@@ -14,6 +14,7 @@ import {
   useAddBookingNote,
 } from '../hooks/useBookings';
 import { useExtras } from '../hooks/useExtras';
+import { useRooms } from '../hooks/useRooms';
 import { useInvoiceByBooking, useInvoices, useDepositStatus } from '../hooks/useInvoices';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { ReassignRoomModal } from '../components/ReassignRoomModal';
@@ -66,6 +67,9 @@ export const BookingDetail: React.FC = () => {
     ? invoice.payments.filter(p => p.status === 'completed').reduce((sum, payment) => sum + payment.amount, 0)
     : 0;
   const remainingAmount = invoice ? Math.max(0, invoice.totalAmount - totalPaid) : 0;
+
+  const { data: allRooms = [] } = useRooms();
+  const uncleanRooms = allRooms.filter(r => r.needsCleaning && booking?.rooms.some(br => br.roomId === r.id)).map(r => r.number);
 
   const notifyError = (err: unknown) => addNotification({
     source: 'system', title: 'Action failed', subtitle: getApiErrorMessage(err), amount: '--',
@@ -628,7 +632,13 @@ export const BookingDetail: React.FC = () => {
         message={pendingAction ? t(STATUS_ACTIONS[pendingAction].messageKey) : ''}
         variant={pendingAction ? STATUS_ACTIONS[pendingAction].variant : 'warning'}
         isPending={updateStatus.isPending}
-      />
+      >
+        {pendingAction === 'checkin' && uncleanRooms.length > 0 && (
+          <p className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-sm text-amber-800">
+            {t('housekeeping.checkInWarning', { count: uncleanRooms.length, rooms: uncleanRooms.join(', ') })}
+          </p>
+        )}
+      </ConfirmModal>
       <ConfirmModal
         isOpen={cancelOpen}
         onClose={() => setCancelOpen(false)}

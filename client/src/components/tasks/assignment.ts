@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Task, TaskAssignment } from '../../api/tasks';
+import { Task, TaskAssignees, TaskAssignment } from '../../api/tasks';
 import { useTaskAssignees } from '../../hooks/useTasks';
 import { SearchSelectOption } from '../SearchSelect';
 
 // Valeur du sélecteur : « user:<id> » ou « role:<id> », vide si non attribuée.
-export const assignmentValue = (task: Task) =>
+export const assignmentValue = (task: Pick<Task, 'assignee' | 'assignedRole'>) =>
   task.assignee ? `user:${task.assignee.id}` : task.assignedRole ? `role:${task.assignedRole.id}` : '';
 
 export function parseAssignment(value: string): TaskAssignment | null {
@@ -15,8 +15,11 @@ export function parseAssignment(value: string): TaskAssignment | null {
 }
 
 export function useAssigneeOptions(enabled: boolean): SearchSelectOption[] {
+  return useOptionsOf(useTaskAssignees(enabled).data);
+}
+
+export function useOptionsOf(data: TaskAssignees | undefined): SearchSelectOption[] {
   const { t } = useTranslation();
-  const { data } = useTaskAssignees(enabled);
   return useMemo(() => [
     ...(data?.people ?? []).map(p => ({ value: `user:${p.id}`, label: p.name, group: t('tasks.form.people'), hint: p.roleName })),
     ...(data?.roles ?? []).map(r => ({ value: `role:${r.id}`, label: r.name, group: t('tasks.form.teams') })),

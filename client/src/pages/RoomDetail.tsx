@@ -4,7 +4,7 @@ import { Room } from '../types';
 import { cn } from '../lib/utils';
 import { motion, AnimatePresence } from 'motion/react';
 import { useNavigate, useParams } from 'react-router-dom';
-import { useRoom, useUpdateRoomStatus, useRoomFeatures } from '../hooks/useRooms';
+import { useRoom, useUpdateRoomStatus, useRoomFeatures, useSetRoomCleaning } from '../hooks/useRooms';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { EditRoomModal } from '../components/EditRoomModal';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +31,7 @@ export const RoomDetail: React.FC = () => {
   const { data: roomData, isLoading, isError } = useRoom(id!);
   const { data: allFeatures = [] } = useRoomFeatures();
   const updateStatus = useUpdateRoomStatus();
+  const setCleaning = useSetRoomCleaning();
   const { addNotification } = useNotifications();
 
   const [isEditModalOpen, setIsEditModalOpen]     = useState(false);
@@ -74,13 +75,26 @@ export const RoomDetail: React.FC = () => {
           </button>
           <div>
             <h2 className="font-display text-2xl md:text-3xl text-primary leading-none">{t('rooms.unitConfig')}</h2>
-            <div className="flex items-center gap-3 mt-1">
+            <div className="flex flex-wrap items-center gap-3 mt-1">
               <p className="text-[10px] md:text-xs text-on-surface-variant font-light">
                 {t('common.view')}: <span className={cn(
                   "uppercase font-bold tracking-tighter",
                   room.status === 'maintenance' ? "text-status-maintenance" : "text-status-available"
                 )}>{t(`status.${room.status}`, room.status)}</span>
               </p>
+              <div className="h-3 w-[1px] bg-stone-200" />
+              <p className={cn('text-[10px] font-bold uppercase', roomData?.needsCleaning ? 'text-amber-700' : 'text-status-available')}>
+                {t(roomData?.needsCleaning ? 'housekeeping.toClean' : 'housekeeping.clean')}
+              </p>
+              {can('rooms.update_cleaning') && (
+                <button type="button" disabled={setCleaning.isPending}
+                  onClick={() => setCleaning.mutate({ id: room.id, clean: !!roomData?.needsCleaning }, {
+                    onError: err => addNotification({ source: 'system', title: t('common.error'), subtitle: getApiErrorMessage(err), amount: '--' }),
+                  })}
+                  className="text-[9px] font-bold uppercase tracking-widest text-primary hover:underline disabled:opacity-40">
+                  {t(roomData?.needsCleaning ? 'housekeeping.markClean' : 'housekeeping.request')}
+                </button>
+              )}
               {can('rooms.update') && (
                 <>
                   <div className="h-3 w-[1px] bg-stone-200" />

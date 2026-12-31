@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowLeft, Pencil } from 'lucide-react';
+import { ArrowLeft, Pencil, Repeat } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { isAxiosError } from 'axios';
 import { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { TaskEvent } from '../api/tasks';
-import { useTask, useTaskAction } from '../hooks/useTasks';
+import { cn } from '../lib/utils';
+import { TaskDetail as TaskDetailData, TaskEvent } from '../api/tasks';
+import { useCheckTaskItem, useTask, useTaskAction } from '../hooks/useTasks';
 import { formatDateTime, todayLocalStr } from '../lib/format';
 import { PageError, PageLoader } from '../components/QueryLoader';
 import { DETAIL_ACTIONS, TaskActions } from '../components/tasks/TaskActions';
@@ -14,6 +15,7 @@ import { ErrorNote, TaskAssigneeLabel, TaskDue, TaskStatusBadge, UrgentBadge, ta
 function eventText(event: TaskEvent, t: TFunction): string {
   const name = event.author?.name ?? t('tasks.unknownAuthor');
   const to = event.details?.to;
+  if (event.details?.auto) return t(`tasks.event.auto.${event.details.auto}`, { name });
   switch (event.type) {
     case 'created':   return to ? t('tasks.event.createdFor', { name, to }) : t('tasks.event.created', { name });
     case 'assigned':  return to ? t('tasks.event.assigned', { name, to }) : t('tasks.event.unassigned', { name });
@@ -22,6 +24,31 @@ function eventText(event: TaskEvent, t: TFunction): string {
     default:          return t(`tasks.event.${event.type}`, { name });
   }
 }
+
+const Checklist: React.FC<{ task: TaskDetailData }> = ({ task }) => {
+  const { t } = useTranslation();
+  const check = useCheckTaskItem();
+  const editable = task.actions.includes('complete');
+  const done = task.checklist.filter(item => item.doneAt).length;
+  return (
+    <fieldset disabled={!editable || check.isPending} className="space-y-1">
+      <legend className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/60 mb-1">
+        {t('tasks.checklist', { done, total: task.checklist.length })}
+      </legend>
+      {task.checklist.map(item => (
+        <label key={item.id} className={cn('flex items-center gap-3 min-h-11 text-sm text-on-surface', editable && 'cursor-pointer')}>
+          <input type="checkbox" checked={!!item.doneAt} onChange={e => check.mutate({ id: task.id, itemId: item.id, done: e.target.checked })}
+            className="w-5 h-5 shrink-0 accent-primary" />
+          <span className="min-w-0 break-words">
+            <span className={cn(item.doneAt && 'line-through text-on-surface-variant/60')}>{item.label}</span>
+            {item.doneBy && <span className="text-xs text-on-surface-variant/60"> · {item.doneBy.name}</span>}
+          </span>
+        </label>
+      ))}
+      <ErrorNote message={check.isError ? taskErrorMessage(check.error, t) : ''} />
+    </fieldset>
+  );
+};
 
 export const TaskDetail: React.FC = () => {
   const { id = '' } = useParams<{ id: string }>();
@@ -69,6 +96,9 @@ export const TaskDetail: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             <TaskStatusBadge status={task.status} />
             {task.priority === 'urgent' && <UrgentBadge />}
+            {task.templateId && (
+              <span className="inline-flex items-center gap-1.5 text-xs text-on-surface-variant/70"><Repeat aria-hidden className="w-3.5 h-3.5" /> {t('taskTemplates.badge')}</span>
+            )}
           </div>
           <h2 className="font-display italic text-3xl text-primary break-words">{task.title}</h2>
         </div>
@@ -83,6 +113,8 @@ export const TaskDetail: React.FC = () => {
         </dl>
 
         {task.description && <p className="text-sm text-on-surface whitespace-pre-wrap break-words">{task.description}</p>}
+
+        {task.checklist.length > 0 && <Checklist task={task} />}
 
         <TaskActions task={task} show={DETAIL_ACTIONS} />
         {canEdit && (

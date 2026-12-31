@@ -181,7 +181,7 @@ export function auditRefusal(entry: AuditLogEntry, t: TFunction): string | null 
 
 const TARGET_PAGES: Partial<Record<AuditTargetType, string>> = {
   booking: '/reservations', invoice: '/invoices/document', guest: '/guests', room: '/rooms', user: '/staff',
-  task: '/tasks', cashClosing: '/treasury/closings', inventoryCount: '/inventory/counts',
+  task: '/tasks', taskTemplate: '/tasks/recurring', cashClosing: '/treasury/closings', inventoryCount: '/inventory/counts',
 };
 
 /** Page de l'élément concerné, s'il existe encore et a une page. */

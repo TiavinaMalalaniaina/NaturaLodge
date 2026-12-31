@@ -24,7 +24,8 @@
     "inventory": "Tahiry",
     "tasks": "Asa",
     "cashClosings": "Fanakatonana ny vola",
-    "daily": "Toe-javatra isan'andro"
+    "daily": "Toe-javatra isan'andro",
+    "housekeeping": "Fanadiovana"
   },
   "topbar": {
     "searchPlaceholder": "Karohy mpiasa, efitrano, vahiny…",
@@ -871,7 +872,17 @@
       "public_request_create": "Fangatahana firesevana voaray avy amin'ny tranonkala",
       "public_request_cancel": "Fangatahana nofoanan'ny mpanjifa",
       "public_proof_add": "Porofom-pandoavana nalefan'ny mpanjifa",
-      "public_proof_delete": "Porofom-pandoavana nesorin'ny mpanjifa"
+      "public_proof_delete": "Porofom-pandoavana nesorin'ny mpanjifa",
+      "task_check_item": "Zavatra voamarina",
+      "task_uncheck_item": "Zavatra nesorina ny marika",
+      "task_template_create": "Famoronana asa miverimberina",
+      "task_template_update": "Fanovana asa miverimberina",
+      "task_template_pause": "Asa miverimberina nampiatoina",
+      "task_template_resume": "Asa miverimberina notohizana",
+      "task_template_delete": "Famafana asa miverimberina",
+      "room_cleaning": "Fanadiovana efitra",
+      "room_cleaning_request": "Fanadiovana efitra nangatahina",
+      "room_cleaning_done": "Efitra voamarika fa madio"
     },
     "fallback": {
       "POST": "Asa hafa",
@@ -898,7 +909,8 @@
       "settings": "Fikirana",
       "staff": "Mpiasa",
       "tasks": "Asa",
-      "website-requests": "Fangatahana avy amin'ny tranonkala"
+      "website-requests": "Fangatahana avy amin'ny tranonkala",
+      "task-templates": "Asa miverimberina"
     },
     "fields": {
       "guest": "Vahiny",
@@ -1030,7 +1042,9 @@
     "billing": "Faktiora",
     "defaultTaxRate": "Tahan'ny TVA mahazatra (%)",
     "defaultTaxRateHint": "Ampiharina amin'ny faktiora noforonina miaraka amin'ny famandrihana vaovao tsirairay. Azo ovaina isaky ny faktiora avy eo.",
-    "saved": "Voatahiry ny fikirana"
+    "saved": "Voatahiry ny fikirana",
+    "cleaningRole": "Ekipan'ny fanadiovana",
+    "cleaningRoleHint": "Mandray ny asa miforona rehefa miala ny vahiny."
   },
   "queryLoader": {
     "loading": "Miandry…",
@@ -1752,7 +1766,13 @@
       "completedOnBehalf": "Vita, nosoratan'i {{name}}",
       "reopened": "Nosokafan'i {{name}} indray",
       "cancelled": "Nofoanan'i {{name}}",
-      "comment": "{{name}}"
+      "comment": "{{name}}",
+      "auto": {
+        "checkout": "Noforonina tamin'ny fialan'ny vahiny, nosoratan'i {{name}}",
+        "template": "Noforonina ho azy",
+        "superseded": "Tsy natomboka, nosoloina ny asa manaraka",
+        "checkout_reverted": "Nofoanana: nofoanan'i {{name}} ny fialan'ny vahiny"
+      }
     },
     "field": {
       "title": "lohateny",
@@ -1760,7 +1780,8 @@
       "priority": "laharam-pahamehana",
       "roomId": "efitra",
       "due": "fe-potoana"
-    }
+    },
+    "checklist": "Lisitra hamarinina ({{done}}/{{total}})"
   },
   "daily": {
     "title": "Toe-javatra isan'andro",
@@ -1788,5 +1809,53 @@
     "noAccount": "Tsy misy kaontin'ny volabe hitan'ny anjara asanao.",
     "noExpenses": "Tsy misy fandaniana amin'io andro io.",
     "nothing": "Tsy ahafahan'ny anjara asanao mijery ireo vaovao ireo."
+  },
+  "housekeeping": {
+    "title": "Fanadiovana",
+    "toClean": "Hodiovina",
+    "clean": "Madio",
+    "inProgress": "Efa diovina",
+    "cleanRooms": "Efitra madio",
+    "markClean": "Marihana fa madio",
+    "request": "Hangataka fanadiovana",
+    "arrivalToday": "Misy tonga androany",
+    "departureToday": "Andrasana ny fialany",
+    "occupied": "Misy olona",
+    "none": "Madio avokoa ny efitra rehetra.",
+    "noCleanRooms": "Tsy misy efitra madio.",
+    "hint": "Mangataka fanadiovana ho azy ny fialan'ny vahiny.",
+    "seeTask": "Hijery ny asa",
+    "checkInWarning_one": "Mbola tsy voadio ny efitra {{rooms}}.",
+    "checkInWarning_other": "Mbola tsy voadio ny efitra {{rooms}}."
+  },
+  "taskTemplates": {
+    "title": "Asa miverimberina",
+    "badge": "Asa miverimberina",
+    "new": "Asa miverimberina vaovao",
+    "edit": "Ovaina ny asa miverimberina",
+    "empty": "Tsy misy asa miverimberina.",
+    "hint": "Miforona ho azy ny asa isaky ny andro voatondro. Foanana ilay teo aloha raha mbola tsy natomboka.",
+    "daily": "Isan'andro",
+    "weekly": "Andro sasany",
+    "monthly": "Isam-bolana",
+    "monthlyOn": "Ny {{day}} isam-bolana",
+    "monthlyHint": "Amin'ny volana fohy kokoa, dia ny andro farany no anaovana azy.",
+    "before": "alohan'ny {{time}}",
+    "frequency": "Fiverenana",
+    "weekdays": "Andro",
+    "monthDay": "Andro amin'ny volana",
+    "time": "Hatao alohan'ny (tsy voatery)",
+    "checklist": "Lisitra hamarinina (tsy voatery)",
+    "checklistHint": "Zavatra iray hamarinina isaky ny andalana.",
+    "checklistCount_one": "Zavatra {{count}} hamarinina",
+    "checklistCount_other": "Zavatra {{count}} hamarinina",
+    "tooManyItems": "Zavatra {{max}} farafahabetsany.",
+    "paused": "Miato",
+    "pause": "Ampiatoana",
+    "resume": "Tohizana",
+    "delete": "Fafana",
+    "deleteTitle": "Hofafana ve ity asa miverimberina ity?",
+    "deleteMessage": "Tsy hamorona asa intsony izy. Mijanona ireo efa noforonina.",
+    "editHint": "Tsy miova ireo asa efa noforonina."
   }
 }

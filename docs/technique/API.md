@@ -56,6 +56,8 @@ Permissions vérifiées dans le service, sans route propre : `bookings.checkout_
 | POST | `/rooms/features` | `rooms.manage_features` | Ajoute un équipement |
 | DELETE | `/rooms/features/:id` | `rooms.manage_features` | Supprime un équipement |
 | GET | `/rooms/available` | `rooms.view` | Chambres libres sur une période |
+| GET | `/rooms/cleaning` | `rooms.view` | Chambres et leur ménage : tâche ouverte, arrivée et départ du jour |
+| PUT | `/rooms/:id/cleaning` | `rooms.update_cleaning` | `status` = `DIRTY` (demande le ménage) ou `CLEAN` (termine la tâche ouverte). Sans effet si c'est déjà le cas |
 | GET | `/rooms` | `rooms.view` | Liste |
 | GET | `/rooms/:id` | `rooms.view` | Détail |
 | POST | `/rooms` | `rooms.create` | Création |
@@ -202,7 +204,18 @@ Une tâche hors de portée renvoie 404. Chaque tâche est renvoyée avec `action
 | POST | `/:id/start`, `/:id/claim`, `/:id/release` | `tasks.view` | Commence, prend, rend à l'équipe |
 | POST | `/:id/complete`, `/:id/reopen` | `tasks.view` | Termine, rouvre |
 | POST | `/:id/cancel` | `tasks.manage` | Annule, motif obligatoire |
+| PUT | `/:id/checklist/:itemId` | `tasks.view` | Coche ou décoche un point (`done`), pour qui peut terminer la tâche |
 | POST | `/:id/comments` | `tasks.view` | Commente |
+
+### Tâches récurrentes — `/api/task-templates` (JWT, `tasks.manage_templates`)
+
+| Méthode | Chemin | Rôle |
+| --- | --- | --- |
+| GET | `/`, `/:id` | Modèles |
+| GET | `/assignees` | Personnes et rôles à qui attribuer |
+| POST, PATCH | `/`, `/:id` | Crée ou remplace un modèle (`frequency` = `DAILY`, `WEEKLY` avec `weekdays`, `MONTHLY` avec `monthDay`) |
+| POST | `/:id/pause`, `/:id/resume` | Suspend, reprend |
+| DELETE | `/:id` | Supprime le modèle, pas ses tâches |
 
 ## Personnel et administration (JWT)
 
