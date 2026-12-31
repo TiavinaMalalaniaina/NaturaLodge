@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { X, AlertCircle, ArrowRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { useCreateTransfer, useCashAccounts } from '../hooks/useLedger';
+import { useCreateTransfer, useUsableAccounts } from '../hooks/useLedger';
 import { getApiErrorMessage } from '../lib/apiError';
 import { Modal } from './Modal';
 
@@ -13,7 +13,8 @@ interface CreateTransferModalProps {
 export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const createTransfer = useCreateTransfer();
-  const { data: cashAccounts } = useCashAccounts();
+  const { data: sourceAccounts = [] } = useUsableAccounts('TRANSFER_FROM');
+  const { data: targetAccounts = [] } = useUsableAccounts('TRANSFER_TO');
 
   const [fromAccountId, setFromAccountId] = useState('');
   const [toAccountId,   setToAccountId]   = useState('');
@@ -22,8 +23,8 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({ isOpen
   const [memo,          setMemo]          = useState('');
   const [apiError,      setApiError]      = useState('');
 
-  const selectedFromId = fromAccountId || cashAccounts?.[0]?.id || '';
-  const selectedToId   = toAccountId   || cashAccounts?.find(a => a.id !== selectedFromId)?.id || '';
+  const selectedFromId = fromAccountId || sourceAccounts[0]?.id || '';
+  const selectedToId   = toAccountId   || targetAccounts.find(a => a.id !== selectedFromId)?.id || '';
 
   const reset = () => {
     setFromAccountId('');
@@ -82,7 +83,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({ isOpen
                 onChange={e => setFromAccountId(e.target.value)}
                 className="w-full px-3 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
               >
-                {(cashAccounts ?? []).map(a => (
+                {sourceAccounts.map(a => (
                   <option key={a.id} value={a.id}>{a.name}</option>
                 ))}
               </select>
@@ -95,7 +96,7 @@ export const CreateTransferModal: React.FC<CreateTransferModalProps> = ({ isOpen
                 onChange={e => setToAccountId(e.target.value)}
                 className="w-full px-3 py-3 bg-stone-50 border border-stone-200 rounded-xl text-sm focus:ring-2 focus:ring-primary/20 focus:border-primary outline-none"
               >
-                {(cashAccounts ?? []).map(a => (
+                {targetAccounts.map(a => (
                   <option key={a.id} value={a.id}>{a.name}</option>
                 ))}
               </select>

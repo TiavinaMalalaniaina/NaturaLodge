@@ -638,6 +638,7 @@
     "updateError": "Erreur lors de la modification."
   },
   "treasury": {
+    "noUsableAccount": "Aucun compte ne vous est ouvert pour ce moyen de paiement. Demandez à un administrateur.",
     "title": "Trésorerie",
     "totalBalance": "Solde total",
     "from": "Du",
@@ -1022,15 +1023,19 @@
   },
   "treasuryAccess": {
     "title": "Accès trésorerie",
-    "hint": "Par rôle : quels comptes de trésorerie sont visibles, lesquels peuvent servir de source ou d'arrivée à un virement, et lesquels peuvent payer une dépense.",
+    "hint": "Par rôle : quels comptes sont visibles (solde et relevé) et ce que le rôle peut y faire. On peut autoriser un paiement sur un compte sans le rendre visible.",
     "account": "Compte",
     "visible": "Visible",
-    "source": "Source",
-    "destination": "Arrivée",
+    "source": "Virement : départ",
+    "destination": "Virement : arrivée",
     "expense": "Dépenses",
-    "seesAll": "Aucun compte coché : ce rôle voit tous les comptes de trésorerie et peut transférer et dépenser depuis tous. Cochez des comptes pour restreindre.",
+    "seesNone": "Ce rôle ne voit aucun compte de trésorerie. Il peut seulement utiliser les comptes cochés ; une colonne sans case cochée ne lui permet rien.",
+    "hiddenButUsable": "Utilisable, solde et relevé masqués",
+    "refund": "Rembourser",
+    "payment": "Encaisser",
+    "seesAll": "Aucune case cochée : ce rôle voit tous les comptes de trésorerie et peut y faire toutes les opérations que ses permissions autorisent. Cochez des cases pour restreindre.",
     "accessAllWarning": "Ce rôle a la permission « Voir tous les comptes de trésorerie » : il voit tout et transfère/dépense sans restriction quoi que vous configuriez ici. Retirez-lui cette permission depuis l'écran Permissions pour que ces réglages s'appliquent.",
-    "footnote": "Un virement passe si le rôle a le compte de départ coché « Source » et le compte d'arrivée coché « Arrivée ». Une dépense passe si le compte est coché « Dépenses ». Pour chacune de ces colonnes, si aucune case n'est cochée, tout compte visible convient."
+    "footnote": "« Visible » donne accès au solde, au relevé et à la clôture de caisse. Les autres colonnes autorisent une opération sur le compte, même s'il n'est pas visible. Dès qu'une case d'une colonne est cochée, seuls les comptes cochés conviennent pour cette opération. Si aucune ne l'est, tout compte visible convient. Le rôle doit aussi avoir la permission correspondante (enregistrer un paiement, une dépense, un virement)."
   },
   "settings": {
     "title": "Paramètres",

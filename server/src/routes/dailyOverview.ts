@@ -12,5 +12,5 @@ dailyOverviewRouter.use(authenticate);
 dailyOverviewRouter.get('/', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const parsed = dailyOverviewQuerySchema.safeParse(req.query);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-  res.json(await dailyOverviewService.get(parsed.data.date, req.user!.role));
+  res.json(await dailyOverviewService.get(parsed.data.date, req.user!.role, req.user!.id));
 }));

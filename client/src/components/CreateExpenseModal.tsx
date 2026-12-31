@@ -3,7 +3,7 @@ import { X, AlertCircle } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useTranslation } from 'react-i18next';
 import { useCreateExpense, useExpenseCategories } from '../hooks/useExpenses';
-import { useCashAccounts } from '../hooks/useLedger';
+import { useUsableAccounts } from '../hooks/useLedger';
 import { getApiErrorMessage } from '../lib/apiError';
 import { todayLocalStr } from '../lib/format';
 import { Modal } from './Modal';
@@ -16,7 +16,7 @@ interface CreateExpenseModalProps {
 export const CreateExpenseModal: React.FC<CreateExpenseModalProps> = ({ isOpen, onClose }) => {
   const { t } = useTranslation();
   const createExpense = useCreateExpense();
-  const { data: cashAccounts } = useCashAccounts();
+  const { data: cashAccounts } = useUsableAccounts('EXPENSE');
   const { data: categories } = useExpenseCategories();
   const activeCategories = (categories ?? []).filter(c => c.isActive);
 

@@ -38,7 +38,7 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 | `Role` | Rôle configurable. Seed : ADMIN, MANAGER, GERANT, HOUSEKEEPING |
 | `Permission` | Catalogue des actions protégées (`key`, `domain`, `description`) |
 | `RolePermission` | Matrice rôle × permission |
-| `RoleLedgerAccount` | Accès d'un rôle à une trésorerie : voir, source ou arrivée d'un virement, payer des dépenses. Un rôle sans aucune ligne voit tout ; `ledger.access_all_accounts` court-circuite tout (`lib/treasuryAccess.ts`) |
+| `RoleLedgerAccount` | Accès d'un rôle à une trésorerie : voir, encaisser, rembourser, payer des dépenses, source ou arrivée d'un virement. Un rôle sans aucune ligne voit tout ; `ledger.access_all_accounts` court-circuite tout (`lib/treasuryAccess.ts`) |
 | `StaffPushSubscription` | Abonnement push Web d'un appareil |
 | `AuditLog` | Journal des requêtes mutantes |
 

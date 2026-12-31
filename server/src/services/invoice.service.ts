@@ -6,7 +6,7 @@ import {
   UpdateInvoiceInput, UpdateInvoiceItemInput,
 } from '../validation/invoice.schema';
 import * as ledgerService from './ledger.service';
-import { assertCanViewCashAccount } from '../lib/treasuryAccess';
+import { assertCanUseCashAccount } from '../lib/treasuryAccess';
 import { LOCK_KEYS } from '../lib/advisoryLock';
 import { nextDocumentNumber } from '../lib/documentNumber';
 import { roleHasPermission } from '../lib/permissions';
@@ -479,7 +479,7 @@ export async function generate(data: GenerateInvoiceInput, issuedById: string) {
 // donc jamais d'acompte visé mais impayé. Une fois la facture de la réservation visée, il n'y a plus
 // d'acompte possible : l'argent reçu est un paiement sur la facture.
 export async function receiveDeposit(data: CreateDepositInput, processedById: string, processedByRole?: string) {
-  if (processedByRole) await assertCanViewCashAccount(processedByRole, data.accountId);
+  if (processedByRole) await assertCanUseCashAccount(processedByRole, data.accountId, 'PAYMENT');
 
   const id = await prisma.$transaction(async (tx) => {
     await lockBooking(tx, data.bookingId);
@@ -1111,8 +1111,10 @@ async function assertPaymentAccount(tx: Prisma.TransactionClient, accountId: str
 
 export async function addPayment(invoiceId: string, data: PaymentInput, processedById: string, processedByRole?: string) {
   if (processedByRole) {
-    // Le compte de trésorerie qui reçoit (ou verse) le mouvement doit être accessible à l'opérateur.
-    await assertCanViewCashAccount(processedByRole, data.accountId);
+    // Un mouvement sur un avoir rend de l'argent au client : c'est le droit de rembourser qui compte.
+    const target = await prisma.invoice.findUnique({ where: { id: invoiceId }, select: { kind: true } });
+    if (!target) throw new NotFoundError('Facture');
+    await assertCanUseCashAccount(processedByRole, data.accountId, target.kind === 'CREDIT_NOTE' ? 'REFUND' : 'PAYMENT');
   }
   // Enregistrement du paiement + resynchronisation du statut de la facture dans une seule
   // transaction : évite qu'une facture reste dans un statut périmé si le process meurt entre les deux.
@@ -1228,7 +1230,7 @@ async function recordPaymentInTx(
 // Rend au client ce qu'il a payé en trop sur une facture (ou un acompte non imputé) : paiement
 // négatif sur le document, l'argent sort du compte choisi et la créance créditrice 411000 est soldée.
 export async function refundOverpayment(invoiceId: string, data: PaymentInput, processedById: string, processedByRole?: string) {
-  if (processedByRole) await assertCanViewCashAccount(processedByRole, data.accountId);
+  if (processedByRole) await assertCanUseCashAccount(processedByRole, data.accountId, 'REFUND');
   return prisma.$transaction(async (tx) => {
     const invoice = await tx.invoice.findUnique({ where: { id: invoiceId } });
     if (!invoice) throw new NotFoundError('Facture');

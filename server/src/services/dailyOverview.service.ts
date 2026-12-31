@@ -136,7 +136,7 @@ async function treasury(day: string, today: string, roleName: string) {
 }
 
 /** Une partie vaut null quand le rôle n'a pas la permission de l'écran correspondant. */
-export async function get(date: string | undefined, roleName: string) {
+export async function get(date: string | undefined, roleName: string, userId: string) {
   const today = businessDateOf(new Date());
   const day = date ?? today;
   const [canBookings, canTreasury, canExpenses] = await Promise.all([
@@ -149,6 +149,6 @@ export async function get(date: string | undefined, roleName: string) {
     date: day, today,
     reservations: canBookings ? await reservations(day, today) : null,
     treasury:     canTreasury ? await treasury(day, today, roleName) : null,
-    expenses:     canExpenses ? await expenseService.listOfDay(day, roleName) : null,
+    expenses:     canExpenses ? await expenseService.listOfDay(day, roleName, userId) : null,
   };
 }

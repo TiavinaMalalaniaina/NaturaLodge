@@ -71,6 +71,9 @@ export const InvoicePaymentForm: React.FC<Props> = ({
             <option key={a.id} value={a.id}>{a.name}</option>
           ))}
         </select>
+        {availableAccounts.length === 0 && (
+          <p className="text-xs text-amber-700 mt-1.5">{t('treasury.noUsableAccount')}</p>
+        )}
       </div>
       <div>
         <label className="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/50 block mb-1.5">{t('invoice.reference')}</label>

@@ -325,6 +325,11 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 ### Annulation d'une dépense
 `expense.service.ts: voidExpense` (`expenses.void`) : une dépense ne se modifie ni ne se supprime. L'annulation contre-passe les lignes de l'écriture d'origine (`EXPENSE_VOID`, datée du jour) et renseigne `voidedAt`. Tout nouveau total calculé depuis la table `Expense` doit filtrer `voidedAt: null`.
 
+### Accès à la trésorerie
+`lib/treasuryAccess.ts`, page `TreasuryAccess.tsx` (`/treasury-access`), table `RoleLedgerAccount`. **Voir** un compte (`canView` : solde, relevé, clôture) et l'**utiliser** (encaisser, rembourser, dépenses, virements) sont deux droits distincts : un usage coché vaut même sur un compte masqué.
+- Contrôler une opération avec `assertCanUseCashAccount(rôle, compte, usage)`, une lecture avec `assertCanViewCashAccount`.
+- Les formulaires de paiement utilisent `useUsableAccounts(usage)`, jamais `useCashAccounts`. `/ledger/usable-accounts` contient des comptes masqués : ne jamais y ajouter de solde.
+
 ### État du jour
 `dailyOverview.service.ts`, page `DailyOverview.tsx` (`/daily`) : réservations, trésorerie et dépenses d'une journée (heure d'Antananarivo). Une seule route sans `can` : chaque partie vérifie sa propre permission et vaut `null` sans elle ; comptes et dépenses suivent `lib/treasuryAccess.ts`. Toute nouvelle partie doit faire de même.
 

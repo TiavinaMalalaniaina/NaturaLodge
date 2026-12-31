@@ -638,6 +638,7 @@
     "updateError": "Nisy olana teo am-panovana."
   },
   "treasury": {
+    "noUsableAccount": "Tsy misy kaonty misokatra ho anao amin'ity fomba fandoavam-bola ity. Manontania mpitantana.",
     "title": "Volam-bola",
     "totalBalance": "Totalin'ny vola",
     "from": "Manomboka",
@@ -1022,15 +1023,19 @@
   },
   "treasuryAccess": {
     "title": "Fidirana amin'ny volabe",
-    "hint": "Isaky ny anjara asa : kaonty volabe hita, iza no azo atao loharano na faran'ny famindram-bola, ary iza no azo andoavana fandaniana.",
+    "hint": "Isaky ny anjara asa : kaonty hita (ambim-bola sy tantara) ary izay azo atao aminy. Azo avela handray na handoa vola amin'ny kaonty iray na dia tsy hita aza izany.",
     "account": "Kaonty",
     "visible": "Hita",
-    "source": "Loharano",
-    "destination": "Faran'ny",
+    "source": "Famindrana : fiaingana",
+    "destination": "Famindrana : fahatongavana",
     "expense": "Fandaniana",
-    "seesAll": "Tsy misy kaonty voamarika : mahita ny kaonty volabe rehetra ity anjara asa ity ary afaka mamindra sy mandany avy amin'izy rehetra. Mariho kaonty raha te hametra.",
+    "seesNone": "Tsy mahita kaonty volabe na iray aza ity anjara asa ity. Ny kaonty voamarika ihany no azony ampiasaina ; tsy mamela na inona na inona ny tsanganana tsy misy voamarika.",
+    "hiddenButUsable": "Azo ampiasaina, miafina ny ambim-bola sy ny tantara",
+    "refund": "Mamerina vola",
+    "payment": "Mandray vola",
+    "seesAll": "Tsy misy voamarika : mahita ny kaonty volabe rehetra ity anjara asa ity ary afaka manao izay avelan'ny fahazoan-dalany rehetra. Mariho raha te hametra.",
     "accessAllWarning": "Manana ny fahazoan-dalana « Mahita ny kaonty volabe rehetra » ity anjara asa ity : mahita ny rehetra izy ary mamindra/mandany tsy misy fetra na inona na inona apetrakao eto. Esory io fahazoan-dalana io ao amin'ny pejy Fahazoan-dalana mba hihatra ireto fandrindrana ireto.",
-    "footnote": "Mety ny famindram-bola raha voamarika « Loharano » ny kaonty fiaingana ary « Faran'ny » ny kaonty farany. Mety ny fandaniana raha voamarika « Fandaniana » ny kaonty. Isaky ireo tsanjony ireo, raha tsy misy voamarika, ny kaonty hita rehetra dia mety."
+    "footnote": "Ny « Hita » dia ahitana ny ambim-bola, ny tantara ary ny fanakatonana kesy. Ny tsanganana hafa dia mamela asa iray amin'ny kaonty, na dia tsy hita aza izany. Raha vao misy voamarika ny tsanganana iray, ny kaonty voamarika ihany no mety amin'io asa io. Raha tsy misy, ny kaonty hita rehetra dia mety. Mila manana ny fahazoan-dalana mifanaraka aminy koa ny anjara asa (mandray vola, fandaniana, famindram-bola)."
   },
   "settings": {
     "title": "Fikirana",

@@ -7,7 +7,7 @@ import { cn } from '../lib/utils';
 import {
   useInvoice, useValidateInvoice, useRecordPayment, useVoidPayment, useUpdateInvoice, useDeleteDraftInvoice, useCancelInvoice,
 } from '../hooks/useInvoices';
-import { useCashAccounts } from '../hooks/useLedger';
+import { useUsableAccounts } from '../hooks/useLedger';
 import { PaymentMethod, invoiceBalance } from '../api/invoices';
 import { OverpaymentRefundPanel } from '../components/invoice/OverpaymentRefundPanel';
 import { useAuth } from '../context/AuthContext';
@@ -40,7 +40,7 @@ export const InvoiceDocument: React.FC = () => {
   const cancelInvoice = useCancelInvoice();
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [cancelRefundRate, setCancelRefundRate] = React.useState('100');
-  const { data: cashAccounts } = useCashAccounts();
+  const { data: cashAccounts } = useUsableAccounts(invoice.kind === 'credit_note' ? 'REFUND' : 'PAYMENT');
   const [apiError, setApiError] = React.useState('');
 
   const [payAmount, setPayAmount] = React.useState('');
