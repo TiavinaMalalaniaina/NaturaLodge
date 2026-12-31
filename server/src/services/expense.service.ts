@@ -11,6 +11,7 @@ const include = {
   category:   { select: { id: true, name: true } },
   paidFrom:   { select: { id: true, code: true, name: true } },
   approvedBy: { select: { id: true, name: true, role: true } },
+  voidedBy:   { select: { id: true, name: true } },
 };
 
 // Sans `expenses.view_all_accounts`, un rôle ne voit que les dépenses payées depuis les comptes de
@@ -52,11 +53,11 @@ export async function list(params: ExpenseListParams, roleName: string) {
   };
 }
 
-// Dépenses d'une journée de l'hôtel, avec la même visibilité que la liste.
+// Dépenses d'une journée de l'hôtel, avec la même visibilité que la liste, sans les annulées.
 export async function listOfDay(day: string, roleName: string) {
   const { start, end } = businessDayBounds(day);
   const items = await prisma.expense.findMany({
-    where:   { ...(await paidFromFilter(roleName)), incurredAt: { gte: start, lt: end } },
+    where:   { ...(await paidFromFilter(roleName)), voidedAt: null, incurredAt: { gte: start, lt: end } },
     select:  { id: true, description: true, amount: true, category: include.category, paidFrom: include.paidFrom },
     orderBy: { incurredAt: 'asc' },
   });
@@ -97,6 +98,41 @@ export async function create(data: CreateExpenseInput, approvedById: string, app
     }, tx);
 
     return expense;
+  });
+}
+
+// Contre-passe les lignes de l'écriture d'origine (et non la catégorie, dont le compte a pu changer
+// depuis). Datée d'aujourd'hui : une clôture de caisse déjà validée ne bouge pas.
+export async function voidExpense(id: string, reason: string, actor: { id: string; role: string }) {
+  const visibility = await paidFromFilter(actor.role);
+  return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT "id" FROM "Expense" WHERE "id" = ${id} FOR UPDATE`;
+    const expense = await tx.expense.findFirst({ where: { AND: [{ id }, visibility] } });
+    if (!expense) throw new NotFoundError('Dépense');
+    await assertCanPayExpenseFrom(actor.role, expense.paidFromId);
+    if (expense.voidedAt) throw new ConflictError('Cette dépense est déjà annulée.');
+
+    const entries = await tx.journalEntry.findMany({
+      where:   { relatedExpenseId: id },
+      include: { lines: true },
+    });
+    if (entries.length !== 1 || entries[0].source !== 'EXPENSE') {
+      throw new ConflictError("L'écriture comptable de cette dépense est absente ou déjà corrigée : annulation impossible.");
+    }
+
+    await ledgerService.postEntry({
+      source:           'EXPENSE_VOID',
+      relatedExpenseId: id,
+      postedById:       actor.id,
+      memo:             `Annulation dépense — ${expense.description}`,
+      lines: entries[0].lines.map(l => ({ accountId: l.accountId, debit: l.credit, credit: l.debit })),
+    }, tx);
+
+    return tx.expense.update({
+      where: { id },
+      data:  { voidedAt: new Date(), voidedById: actor.id, voidReason: reason },
+      include,
+    });
   });
 }
 

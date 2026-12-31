@@ -122,6 +122,7 @@ Les factures d'acompte déjà émises (`DEPOSIT`, `ACO-…`) restent lues et sui
 - **Accès par rôle** (`lib/treasuryAccess.ts`, écran `/treasury-access`). Un rôle avec des lignes `RoleLedgerAccount` ne voit que ces comptes ; un rôle sans ligne voit tout ; `ledger.access_all_accounts` court-circuite tout. Les drapeaux `canTransferFrom`, `canTransferTo` et `canPayExpenses` restreignent les virements et les dépenses. Si un rôle n'a aucune ligne avec un drapeau coché, tout compte visible convient.
 - **Méthode et compte** : un paiement indique le canal (`method`) et la trésorerie réelle (`accountId`). Le formulaire ne propose que les comptes dont `allowedMethods` contient la méthode choisie.
 - **Dépense** : compte de charge de la catégorie D / trésorerie C. Sans `expenses.view_all_accounts`, un rôle ne voit que les dépenses payées depuis ses trésoreries visibles.
+- **Annulation d'une dépense** (`voidExpense`, `expenses.void`) : la dépense reste, avec `voidedAt`, l'auteur et le motif, et sort des totaux. L'écriture d'origine est contre-passée (`EXPENSE_VOID`) à la date du jour, donc une clôture validée ne change pas. Une seule annulation possible ; le stock n'est pas touché.
 - **Virement** entre trésoreries et **apport** (101000) : écritures `TRANSFER` et `CONTRIBUTION`.
 
 ## Clôtures de caisse

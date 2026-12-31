@@ -140,6 +140,7 @@ Permissions vérifiées dans le service, sans route propre : `bookings.checkout_
 | POST, PATCH | `/categories[/:id]` | `expenses.manage_categories` | Gestion des catégories |
 | GET | `/` | `expenses.view` | Dépenses des trésoreries visibles. Toutes avec `expenses.view_all_accounts` |
 | POST | `/` | `expenses.create` | Enregistre une dépense et son écriture |
+| POST | `/:id/void` | `expenses.void` | Annule une dépense (`reason` obligatoire) par une écriture inverse. 409 si elle est déjà annulée |
 
 ### `/api/kpi` (JWT)
 

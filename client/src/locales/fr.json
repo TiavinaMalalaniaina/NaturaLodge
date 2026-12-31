@@ -607,7 +607,16 @@
     "empty": "Aucune dépense enregistrée",
     "manageCategories": "Catégories",
     "paidFrom": "Payé depuis",
-    "approvedBy": "Validé par"
+    "approvedBy": "Validé par",
+    "void": "Annuler la dépense",
+    "voided": "Annulée",
+    "voidReason": "Motif",
+    "voidReasonPlaceholder": "ex. montant erroné, saisie en double…",
+    "voidEffect": "L'argent est remis dans « {{account}} » à la date d'aujourd'hui. La dépense reste visible, marquée « Annulée ». Cette action est définitive.",
+    "voidStock": "Le stock ne change pas : si un achat a été saisi dans l'inventaire, corrigez-le à part.",
+    "voidClosing": "Si cette caisse a été clôturée depuis, vérifiez que l'écart n'a pas déjà corrigé cette erreur, sinon l'argent serait compté deux fois.",
+    "voidConfirm": "Confirmer l'annulation",
+    "voidBack": "Retour"
   },
   "expenseCategories": {
     "title": "Catégories de dépense",
@@ -794,6 +803,7 @@
       "expense_category_create": "Création d'une catégorie de dépense",
       "expense_category_update": "Modification d'une catégorie de dépense",
       "expense_create": "Enregistrement d'une dépense",
+      "expense_void": "Annulation d'une dépense",
       "account_create": "Création d'un compte",
       "account_update": "Modification d'un compte",
       "ledger_transfer": "Transfert entre deux comptes",
@@ -1594,6 +1604,7 @@
       "REFUND": "Remboursements",
       "PAYMENT_VOID": "Paiements annulés",
       "EXPENSE": "Dépenses",
+      "EXPENSE_VOID": "Dépenses annulées",
       "TRANSFER_IN": "Virements reçus",
       "TRANSFER_OUT": "Virements sortants",
       "CONTRIBUTION": "Apports",

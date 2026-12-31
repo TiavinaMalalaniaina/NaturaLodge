@@ -66,7 +66,7 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 | `Payment` | Encaissement ou remboursement (montant **négatif**). `method` = canal affiché, `accountId` = trésorerie réelle qui a reçu l'argent |
 | `LedgerAccount` | Compte du plan comptable, hiérarchique (`parentId`). `isCashAccount` = lieu physique d'argent. `allowedMethods` = méthodes de paiement acceptées |
 | `JournalEntry`, `JournalLine` | Écriture en partie double (`debit`/`credit`), avec sa `source` et ses liens vers le paiement, la facture ou la dépense d'origine |
-| `Expense`, `ExpenseCategory` | Dépense, payée depuis une trésorerie. Chaque catégorie débite un compte de charge de classe 6 |
+| `Expense`, `ExpenseCategory` | Dépense, payée depuis une trésorerie. Chaque catégorie débite un compte de charge de classe 6. `voidedAt` renseigné = dépense annulée, exclue des totaux |
 | `CashClosing`, `CashClosingDeclaredLine` | Clôture de caisse : arrêt `cutoffAt`, montant compté, théorique, écart, statut, source `APP` ou `IMPORT`. Unique par (`accountId`, `businessDate`) |
 
 ### Site public
@@ -108,7 +108,7 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 | `PaymentMethod` | `CASH`, `CARD`, `BANK_TRANSFER`, `ONLINE`, `MVOLA`, `ORANGE_MONEY` |
 | `PaymentStatus` | `COMPLETED`, `PENDING`, `FAILED`, `REFUNDED` |
 | `LedgerAccountType` | `ASSET`, `LIABILITY`, `EQUITY`, `REVENUE`, `EXPENSE` |
-| `JournalSource` | `INVOICE`, `CREDIT_NOTE`, `PAYMENT`, `PAYMENT_VOID`, `EXPENSE`, `TRANSFER`, `CONTRIBUTION`, `MANUAL`, `CASH_ADJUSTMENT`, `INVOICE_CANCEL` (historique) |
+| `JournalSource` | `INVOICE`, `CREDIT_NOTE`, `PAYMENT`, `PAYMENT_VOID`, `EXPENSE`, `EXPENSE_VOID`, `TRANSFER`, `CONTRIBUTION`, `MANUAL`, `CASH_ADJUSTMENT`, `INVOICE_CANCEL` (historique) |
 | `WebsiteRequestStatus` | `PENDING`, `AWAITING_PAYMENT`, `CONFIRMED`, `REJECTED`, `EXPIRED`, `CANCELLED` |
 | `RoomStatus` | `AVAILABLE`, `OCCUPIED`, `MAINTENANCE`, `RESERVED` |
 

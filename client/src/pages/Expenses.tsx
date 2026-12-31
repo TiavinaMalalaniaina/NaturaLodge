@@ -1,17 +1,41 @@
 import React, { useState } from 'react';
-import { Receipt, Plus, Settings2 } from 'lucide-react';
+import { Receipt, Plus, Settings2, Ban } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { motion } from 'motion/react';
 import { useTranslation } from 'react-i18next';
 import { useExpenses, useExpenseCategories } from '../hooks/useExpenses';
 import { PageLoader, PageError } from '../components/QueryLoader';
 import { CreateExpenseModal } from '../components/CreateExpenseModal';
+import { VoidExpenseModal } from '../components/VoidExpenseModal';
 import { ExpenseCategoryManagerModal } from '../components/ExpenseCategoryManagerModal';
+import type { Expense } from '../api/expenses';
 import { formatDate, formatCurrency, startOfDayIso, endOfDayIso } from '../lib/format';
 import { useAuth } from '../context/AuthContext';
 import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from '../components/ViewToggle';
 
 type CategoryFilter = 'all' | string;
+
+const VoidedNote: React.FC<{ expense: Expense }> = ({ expense }) => {
+  const { t } = useTranslation();
+  if (!expense.voidedAt) return null;
+  return (
+    <p className="text-xs font-normal text-red-700 mt-1 break-words">
+      <span className="font-bold">{t('expenses.voided')}</span> · {formatDate(expense.voidedAt)}
+      {expense.voidedBy && <> · {expense.voidedBy.name}</>}
+      {expense.voidReason && <> · {expense.voidReason}</>}
+    </p>
+  );
+};
+
+const VoidButton: React.FC<{ expense: Expense; onClick: () => void }> = ({ expense, onClick }) => {
+  const { t } = useTranslation();
+  return (
+    <button type="button" onClick={onClick} title={t('expenses.void')} aria-label={`${t('expenses.void')} — ${expense.description}`}
+      className="p-2 rounded-lg text-on-surface-variant/60 hover:text-red-600 hover:bg-red-50 transition-colors">
+      <Ban className="w-4 h-4" />
+    </button>
+  );
+};
 
 export const Expenses: React.FC = () => {
   const { t } = useTranslation();
@@ -23,6 +47,7 @@ export const Expenses: React.FC = () => {
   const [page, setPage] = useState(1);
   const [view, setView] = useStoredView('expenses.view');
   const [isCreateOpen, setCreateOpen] = useState(false);
+  const [toVoid, setToVoid] = useState<Expense | null>(null);
   const [isCategoriesOpen, setCategoriesOpen] = useState(false);
 
   const { data: categories = [] } = useExpenseCategories();
@@ -135,19 +160,26 @@ export const Expenses: React.FC = () => {
                 <th className={TH}>{t('expenses.paidFrom')}</th>
                 <th className={TH}>{t('expenses.approvedBy')}</th>
                 <th className={cn(TH, 'text-right')}>{t('invoice.amount')}</th>
+                {can('expenses.void') && <th className={TH}><span className="sr-only">{t('expenses.void')}</span></th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-stone-100">
               {expenses.map(e => (
                 <tr key={e.id} className="hover:bg-stone-50/60 transition-colors">
                   <td className={cn(TD, 'text-xs text-on-surface-variant whitespace-nowrap tabular-nums')}>{formatDate(e.incurredAt)}</td>
-                  <td className={cn(TD, 'text-sm font-bold text-on-surface')}>{e.description}</td>
+                  <td className={cn(TD, 'text-sm font-bold text-on-surface')}>
+                    <span className={cn(e.voidedAt && 'line-through opacity-50')}>{e.description}</span>
+                    <VoidedNote expense={e} />
+                  </td>
                   <td className={TD}>
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold text-on-surface-variant/60 uppercase tracking-widest whitespace-nowrap">{e.category.name}</span>
                   </td>
                   <td className={cn(TD, 'text-xs text-on-surface-variant')}>{e.paidFrom.name}</td>
                   <td className={cn(TD, 'text-xs text-on-surface-variant')}>{e.approvedBy?.name ?? '—'}</td>
-                  <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap')}>−{formatCurrency(e.amount)}</td>
+                  <td className={cn(TD, 'text-right text-sm font-bold tabular-nums whitespace-nowrap', e.voidedAt && 'line-through opacity-50')}>−{formatCurrency(e.amount)}</td>
+                  {can('expenses.void') && (
+                    <td className={cn(TD, 'text-right')}>{!e.voidedAt && <VoidButton expense={e} onClick={() => setToVoid(e)} />}</td>
+                  )}
                 </tr>
               ))}
             </tbody>
@@ -169,7 +201,7 @@ export const Expenses: React.FC = () => {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-sm font-bold text-on-surface truncate">{e.description}</p>
+                    <p className={cn('text-sm font-bold text-on-surface truncate', e.voidedAt && 'line-through opacity-50')}>{e.description}</p>
                     <span className="px-2 py-0.5 rounded-full bg-stone-100 text-[9px] font-bold text-on-surface-variant/60 uppercase tracking-widest shrink-0">
                       {e.category.name}
                     </span>
@@ -178,11 +210,13 @@ export const Expenses: React.FC = () => {
                     {e.paidFrom.name} · {formatDate(e.incurredAt)}
                     {e.approvedBy && <> · {e.approvedBy.name}</>}
                   </p>
+                  <VoidedNote expense={e} />
                 </div>
               </div>
 
-              <div className="text-right shrink-0">
-                <p className="text-sm font-bold text-on-surface">−{formatCurrency(e.amount)}</p>
+              <div className="flex items-center gap-2 text-right shrink-0">
+                <p className={cn('text-sm font-bold text-on-surface', e.voidedAt && 'line-through opacity-50')}>−{formatCurrency(e.amount)}</p>
+                {can('expenses.void') && !e.voidedAt && <VoidButton expense={e} onClick={() => setToVoid(e)} />}
               </div>
             </motion.div>
           ))}
@@ -213,6 +247,7 @@ export const Expenses: React.FC = () => {
       )}
 
       <CreateExpenseModal isOpen={isCreateOpen} onClose={() => setCreateOpen(false)} />
+      {toVoid && <VoidExpenseModal expense={toVoid} onClose={() => setToVoid(null)} />}
       <ExpenseCategoryManagerModal isOpen={isCategoriesOpen} onClose={() => setCategoriesOpen(false)} />
     </div>
   );

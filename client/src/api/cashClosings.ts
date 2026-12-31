@@ -3,7 +3,7 @@ import { api } from './client';
 export type CashClosingStatus = 'draft' | 'submitted' | 'validated';
 export type CashClosingSource = 'app' | 'import';
 export type MovementNature =
-  | 'PAYMENT_IN' | 'REFUND' | 'PAYMENT_VOID' | 'EXPENSE' | 'TRANSFER_IN' | 'TRANSFER_OUT'
+  | 'PAYMENT_IN' | 'REFUND' | 'PAYMENT_VOID' | 'EXPENSE' | 'EXPENSE_VOID' | 'TRANSFER_IN' | 'TRANSFER_OUT'
   | 'CONTRIBUTION' | 'MANUAL' | 'CASH_ADJUSTMENT' | 'OTHER';
 
 export interface CashAccountRef { id: string; code: string; name: string }

@@ -21,7 +21,7 @@ const SHORTAGE_ACCOUNT = '658000';
 const SURPLUS_ACCOUNT  = '758000';
 
 type MovementNature =
-  | 'PAYMENT_IN' | 'REFUND' | 'PAYMENT_VOID' | 'EXPENSE' | 'TRANSFER_IN' | 'TRANSFER_OUT'
+  | 'PAYMENT_IN' | 'REFUND' | 'PAYMENT_VOID' | 'EXPENSE' | 'EXPENSE_VOID' | 'TRANSFER_IN' | 'TRANSFER_OUT'
   | 'CONTRIBUTION' | 'MANUAL' | 'CASH_ADJUSTMENT' | 'OTHER';
 
 function natureOf(source: JournalSource, debit: number): MovementNature {
@@ -29,6 +29,7 @@ function natureOf(source: JournalSource, debit: number): MovementNature {
     case 'PAYMENT':         return debit > 0 ? 'PAYMENT_IN' : 'REFUND';
     case 'PAYMENT_VOID':    return 'PAYMENT_VOID';
     case 'EXPENSE':         return 'EXPENSE';
+    case 'EXPENSE_VOID':    return 'EXPENSE_VOID';
     case 'TRANSFER':        return debit > 0 ? 'TRANSFER_IN' : 'TRANSFER_OUT';
     case 'CONTRIBUTION':    return 'CONTRIBUTION';
     case 'MANUAL':          return 'MANUAL';

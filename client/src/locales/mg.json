@@ -607,7 +607,16 @@
     "empty": "Tsy misy fandaniana voasoratra",
     "manageCategories": "Sokajy",
     "paidFrom": "Nalaina tamin’ny",
-    "approvedBy": "Nankatoavin’i"
+    "approvedBy": "Nankatoavin’i",
+    "void": "Hanafoana ny fandaniana",
+    "voided": "Nofoanana",
+    "voidReason": "Antony",
+    "voidReasonPlaceholder": "oh: vola diso, voasoratra indroa…",
+    "voidEffect": "Miverina ao amin'ny « {{account}} » ny vola, amin'ny daty androany. Mbola hita ny fandaniana, misy marika « Nofoanana ». Tsy azo averina intsony izany.",
+    "voidStock": "Tsy miova ny tahiry: raha efa nosoratana tao amin'ny fanisana entana ny fividianana, ahitsio mitokana.",
+    "voidClosing": "Raha efa nohidiana io vata io taorian'izay, hamarino fa tsy efa nanitsy io diso io ny tsy fitoviana, fa ho voaisa indroa ny vola.",
+    "voidConfirm": "Hamafiso ny fanafoanana",
+    "voidBack": "Hiverina"
   },
   "expenseCategories": {
     "title": "Sokajin'ny fandaniana",
@@ -794,6 +803,7 @@
       "expense_category_create": "Famoronana sokajin'ny fandaniana",
       "expense_category_update": "Fanovana sokajin'ny fandaniana",
       "expense_create": "Fandraketana fandaniana",
+      "expense_void": "Fanafoanana fandaniana",
       "account_create": "Famoronana kaonty",
       "account_update": "Fanovana kaonty",
       "ledger_transfer": "Famindram-bola eo amin'ny kaonty roa",
@@ -1594,6 +1604,7 @@
       "REFUND": "Famerenam-bola",
       "PAYMENT_VOID": "Fandoavana nofoanana",
       "EXPENSE": "Fandaniana",
+      "EXPENSE_VOID": "Fandaniana nofoanana",
       "TRANSFER_IN": "Famindrana voaray",
       "TRANSFER_OUT": "Famindrana nivoaka",
       "CONTRIBUTION": "Fampidirana renivola",

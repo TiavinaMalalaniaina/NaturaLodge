@@ -234,6 +234,8 @@ Source `CREDIT_NOTE`. La TVA de la part retenue reste collectée. L'avoir n'a d'
 
 Source `EXPENSE`. Code : `expense.service.ts`.
 
+Annulation : contre-passation exacte de cette écriture, datée du jour de l'annulation. Source `EXPENSE_VOID`. L'écriture d'origine n'est jamais supprimée.
+
 Correspondance des catégories créées par le seed. Un ADMIN peut en créer d'autres, chacune liée à un compte de charge.
 
 | Catégorie | Compte |

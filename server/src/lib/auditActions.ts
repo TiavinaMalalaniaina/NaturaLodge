@@ -96,6 +96,7 @@ const RULES: Rule[] = [
   rule('POST /expenses/categories',      'expense_category_create', 'expenseCategory'),
   rule('PATCH /expenses/categories/:id', 'expense_category_update', 'expenseCategory'),
   rule('POST /expenses',                 'expense_create', 'expense'),
+  rule('POST /expenses/:id/void',         'expense_void', 'expense'),
   rule('POST /ledger/accounts',          'account_create', 'account'),
   rule('PATCH /ledger/accounts/:id',     'account_update', 'account'),
   rule('POST /ledger/transfer',          'ledger_transfer'),
