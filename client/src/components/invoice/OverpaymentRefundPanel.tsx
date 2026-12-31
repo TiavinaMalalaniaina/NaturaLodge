@@ -3,7 +3,7 @@ import { Undo2 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Invoice, PaymentMethod, invoiceBalance } from '../../api/invoices';
 import { useRefundOverpayment } from '../../hooks/useInvoices';
-import { useCashAccounts } from '../../hooks/useLedger';
+import { useUsableAccounts } from '../../hooks/useLedger';
 import { useAuth } from '../../context/AuthContext';
 import { formatCurrency as fmtAmount } from '../../lib/format';
 import { getApiErrorMessage } from '../../lib/apiError';
@@ -14,7 +14,7 @@ import { InvoicePaymentForm } from './InvoicePaymentForm';
 export const OverpaymentRefundPanel: React.FC<{ invoice: Invoice; onError: (message: string) => void }> = ({ invoice, onError }) => {
   const { t } = useTranslation();
   const { can } = useAuth();
-  const { data: cashAccounts } = useCashAccounts();
+  const { data: cashAccounts } = useUsableAccounts('REFUND');
   const refundOverpayment = useRefundOverpayment();
 
   const [open, setOpen] = useState(false);

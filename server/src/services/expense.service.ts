@@ -4,7 +4,7 @@ import { ConflictError, NotFoundError } from '../errors/AppError';
 import { CreateExpenseInput, ExpenseListParams } from '../validation/expense.schema';
 import { businessDayBounds } from '../lib/businessDay';
 import * as ledgerService from './ledger.service';
-import { assertCanPayExpenseFrom, visibleCashAccountIds } from '../lib/treasuryAccess';
+import { assertCanUseCashAccount, visibleCashAccountIds } from '../lib/treasuryAccess';
 import { roleHasPermission } from '../lib/permissions';
 
 const include = {
@@ -15,19 +15,20 @@ const include = {
 };
 
 // Sans `expenses.view_all_accounts`, un rôle ne voit que les dépenses payées depuis les comptes de
-// trésorerie qui lui sont visibles (écran Accès trésorerie).
-async function paidFromFilter(roleName: string): Promise<Prisma.ExpenseWhereInput> {
+// trésorerie qui lui sont visibles (écran Accès trésorerie), et toujours celles que la personne a
+// saisies : payée depuis un compte masqué, une dépense qui disparaît serait saisie deux fois.
+async function paidFromFilter(roleName: string, userId: string): Promise<Prisma.ExpenseWhereInput> {
   if (await roleHasPermission(roleName, 'expenses.view_all_accounts')) return {};
   const visible = await visibleCashAccountIds(roleName);
-  return visible ? { paidFromId: { in: visible } } : {};
+  return visible ? { OR: [{ paidFromId: { in: visible } }, { approvedById: userId }] } : {};
 }
 
-export async function list(params: ExpenseListParams, roleName: string) {
+export async function list(params: ExpenseListParams, roleName: string, userId: string) {
   const { page, limit, categoryId, dateFrom, dateTo } = params;
   const skip = (page - 1) * limit;
 
   const where: Prisma.ExpenseWhereInput = {
-    ...(await paidFromFilter(roleName)),
+    ...(await paidFromFilter(roleName, userId)),
     ...(categoryId ? { categoryId } : {}),
     ...(dateFrom || dateTo ? {
       incurredAt: {
@@ -54,10 +55,10 @@ export async function list(params: ExpenseListParams, roleName: string) {
 }
 
 // Dépenses d'une journée de l'hôtel, avec la même visibilité que la liste, sans les annulées.
-export async function listOfDay(day: string, roleName: string) {
+export async function listOfDay(day: string, roleName: string, userId: string) {
   const { start, end } = businessDayBounds(day);
   const items = await prisma.expense.findMany({
-    where:   { ...(await paidFromFilter(roleName)), voidedAt: null, incurredAt: { gte: start, lt: end } },
+    where:   { ...(await paidFromFilter(roleName, userId)), voidedAt: null, incurredAt: { gte: start, lt: end } },
     select:  { id: true, description: true, amount: true, category: include.category, paidFrom: include.paidFrom },
     orderBy: { incurredAt: 'asc' },
   });
@@ -67,7 +68,7 @@ export async function listOfDay(day: string, roleName: string) {
 export async function create(data: CreateExpenseInput, approvedById: string, approvedByRole?: string) {
   if (approvedByRole) {
     // Le rôle doit être autorisé à payer une dépense depuis ce compte de trésorerie.
-    await assertCanPayExpenseFrom(approvedByRole, data.paidFromId);
+    await assertCanUseCashAccount(approvedByRole, data.paidFromId, 'EXPENSE');
   }
   return prisma.$transaction(async (tx) => {
     const category = await tx.expenseCategory.findUnique({ where: { id: data.categoryId } });
@@ -104,12 +105,12 @@ export async function create(data: CreateExpenseInput, approvedById: string, app
 // Contre-passe les lignes de l'écriture d'origine (et non la catégorie, dont le compte a pu changer
 // depuis). Datée d'aujourd'hui : une clôture de caisse déjà validée ne bouge pas.
 export async function voidExpense(id: string, reason: string, actor: { id: string; role: string }) {
-  const visibility = await paidFromFilter(actor.role);
+  const visibility = await paidFromFilter(actor.role, actor.id);
   return prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT "id" FROM "Expense" WHERE "id" = ${id} FOR UPDATE`;
     const expense = await tx.expense.findFirst({ where: { AND: [{ id }, visibility] } });
     if (!expense) throw new NotFoundError('Dépense');
-    await assertCanPayExpenseFrom(actor.role, expense.paidFromId);
+    await assertCanUseCashAccount(actor.role, expense.paidFromId, 'EXPENSE');
     if (expense.voidedAt) throw new ConflictError('Cette dépense est déjà annulée.');
 
     const entries = await tx.journalEntry.findMany({

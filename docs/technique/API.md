@@ -120,13 +120,14 @@ Permissions vérifiées dans le service, sans route propre : `bookings.checkout_
 | Méthode | Chemin | Permission | Rôle |
 | --- | --- | --- | --- |
 | GET | `/cash-accounts` | `ledger.view_cash_accounts` | Comptes de trésorerie visibles et soldes. Tous les comptes avec `ledger.access_all_accounts` |
+| GET | `/usable-accounts` | aucune (chaque usage vérifie la sienne) | Comptes utilisables par usage (`PAYMENT`, `REFUND`, `EXPENSE`, `TRANSFER_FROM`, `TRANSFER_TO`), y compris masqués, sans solde |
 | GET | `/cash-account-groups` | `ledger.view_cash_accounts` | Comptes de trésorerie groupés par classe |
 | GET | `/entries` | `ledger.view_cash_accounts` | Écritures (relevé d'un compte) |
 | GET | `/accounts` | `ledger.manage_accounts` | Plan comptable |
 | POST | `/accounts` | `ledger.manage_accounts` | Crée un compte |
 | PATCH | `/accounts/:id` | `ledger.manage_accounts` | Modifie un compte |
 | GET | `/access` | `ledger.manage_accounts` | Matrice rôles × comptes de trésorerie |
-| PUT | `/access/:roleId` | `ledger.manage_accounts` | Accès d'un rôle aux trésoreries (voir, encaisser, payer des dépenses) |
+| PUT | `/access/:roleId` | `ledger.manage_accounts` | Accès d'un rôle aux trésoreries (voir, encaisser, rembourser, payer des dépenses, virements) |
 | GET | `/summary` | `ledger.view_reports` | Résumé par compte |
 | POST | `/transfer` | `ledger.transfer` | Virement entre trésoreries |
 | POST | `/contributions` | `ledger.contribute` | Apport externe (101000) |

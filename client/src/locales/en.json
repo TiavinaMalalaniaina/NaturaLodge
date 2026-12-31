@@ -638,6 +638,7 @@
     "updateError": "Error updating this category."
   },
   "treasury": {
+    "noUsableAccount": "No account is open to you for this payment method. Ask an administrator.",
     "title": "Treasury",
     "totalBalance": "Total balance",
     "from": "From",
@@ -1022,15 +1023,19 @@
   },
   "treasuryAccess": {
     "title": "Treasury access",
-    "hint": "Per role: which cash accounts are visible, which may be the source or destination of a transfer, and which may pay an expense.",
+    "hint": "Per role: which accounts are visible (balance and statement) and what the role may do with them. A payment can be allowed on an account without making it visible.",
     "account": "Account",
     "visible": "Visible",
-    "source": "Source",
-    "destination": "Destination",
+    "source": "Transfer: from",
+    "destination": "Transfer: to",
     "expense": "Expenses",
-    "seesAll": "No account ticked: this role sees every cash account and can transfer and spend from all of them. Tick accounts to restrict.",
+    "seesNone": "This role sees no cash account. It can only use the ticked accounts; a column with no ticked box allows nothing.",
+    "hiddenButUsable": "Usable, balance and statement hidden",
+    "refund": "Refund",
+    "payment": "Receive",
+    "seesAll": "No box ticked: this role sees every cash account and can perform every operation its permissions allow. Tick boxes to restrict.",
     "accessAllWarning": "This role has the “See all cash accounts” permission: it sees everything and transfers/spends without restriction regardless of what you set here. Remove that permission from the Permissions screen for these settings to take effect.",
-    "footnote": "A transfer is allowed when the role has the origin ticked as “Source” and the destination ticked as “Destination”. An expense is allowed when the account is ticked as “Expenses”. For each of these columns, if no box is ticked, any visible account qualifies."
+    "footnote": "“Visible” gives access to the balance, statement and cash closing. The other columns allow an operation on the account even if it is not visible. As soon as one box in a column is ticked, only ticked accounts qualify for that operation. If none is, any visible account qualifies. The role also needs the matching permission (record a payment, an expense, a transfer)."
   },
   "settings": {
     "title": "Settings",

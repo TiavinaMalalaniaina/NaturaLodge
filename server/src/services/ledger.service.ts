@@ -2,8 +2,8 @@ import { JournalSource, LedgerAccountType, PaymentMethod, Prisma } from '@prisma
 import { prisma } from '../lib/prisma';
 import { ConflictError, ForbiddenError, NotFoundError } from '../errors/AppError';
 import {
-  assertCanTransfer, assertCanViewCashAccount, cashAccountVisibilityFilter,
-  invalidateTreasuryAccessCache,
+  assertCanUseCashAccount, assertCanViewCashAccount, cashAccountUsageFilter, cashAccountVisibilityFilter,
+  invalidateTreasuryAccessCache, TREASURY_USAGES, TreasuryUsage,
 } from '../lib/treasuryAccess';
 import { roleHasPermission } from '../lib/permissions';
 import { LOCK_KEYS } from '../lib/advisoryLock';
@@ -241,7 +241,8 @@ export async function transfer(params: TransferParams) {
     throw new ConflictError('Un virement ne peut se faire qu\'entre deux comptes de trésorerie.');
   }
   if (params.performedByRole) {
-    await assertCanTransfer(params.performedByRole, params.fromAccountId, params.toAccountId);
+    await assertCanUseCashAccount(params.performedByRole, params.fromAccountId, 'TRANSFER_FROM');
+    await assertCanUseCashAccount(params.performedByRole, params.toAccountId, 'TRANSFER_TO');
   }
 
   const fee = params.fee ?? 0;
@@ -309,6 +310,33 @@ export async function getCashAccountsBalances(roleName: string) {
     const balance = (t?._sum.debit ?? 0) - (t?._sum.credit ?? 0);
     return { ...account, balance };
   });
+}
+
+const PERMISSION_BY_USAGE: Record<TreasuryUsage, string> = {
+  PAYMENT:       'invoices.record_payment',
+  REFUND:        'invoices.record_payment',
+  EXPENSE:       'expenses.create',
+  TRANSFER_FROM: 'ledger.transfer',
+  TRANSFER_TO:   'ledger.transfer',
+};
+
+// Comptes proposés dans les formulaires de paiement, avec les usages permis au rôle. Contient aussi
+// des comptes que le rôle ne voit pas : ne jamais y ajouter de solde.
+export async function getUsableCashAccounts(roleName: string) {
+  const usages: { usage: TreasuryUsage; allows: (accountId: string) => boolean }[] = [];
+  for (const usage of TREASURY_USAGES) {
+    if (await roleHasPermission(roleName, PERMISSION_BY_USAGE[usage])) {
+      usages.push({ usage, allows: await cashAccountUsageFilter(roleName, usage) });
+    }
+  }
+  const accounts = await prisma.ledgerAccount.findMany({
+    where:   { isCashAccount: true, isActive: true },
+    orderBy: { code: 'asc' },
+    select:  { id: true, code: true, name: true, allowedMethods: true },
+  });
+  return accounts
+    .map(a => ({ ...a, usages: usages.filter(u => u.allows(a.id)).map(u => u.usage) }))
+    .filter(a => a.usages.length > 0);
 }
 
 // Même comptes que getCashAccountsBalances(), mais regroupés par les 3 premiers chiffres du code
@@ -680,7 +708,7 @@ export async function exportEntriesCsv(params: ExportParams): Promise<string> {
 // ─── Accès trésorerie (écran d'administration) ───────────────────────────────
 
 // État complet pour l'écran Accès trésorerie : la liste des rôles, la liste des comptes de
-// trésorerie, et pour chaque rôle ses comptes visibles + drapeaux source/arrivée. `accessAll`
+// trésorerie, et pour chaque rôle ses comptes visibles ou utilisables. `accessAll`
 // signale les rôles qui court-circuitent tout (permission ledger.access_all_accounts).
 export async function getTreasuryAccessConfig() {
   const [roles, cashAccounts, grants, accessAllLinks] = await Promise.all([
@@ -690,7 +718,10 @@ export async function getTreasuryAccessConfig() {
       select: { id: true, code: true, name: true },
     }),
     prisma.roleLedgerAccount.findMany({
-      select: { roleId: true, accountId: true, canTransferFrom: true, canTransferTo: true, canPayExpenses: true },
+      select: {
+        roleId: true, accountId: true, canView: true, canReceivePayments: true, canRefund: true,
+        canTransferFrom: true, canTransferTo: true, canPayExpenses: true,
+      },
     }),
     prisma.rolePermission.findMany({
       where:  { permission: { key: 'ledger.access_all_accounts' } },
@@ -708,13 +739,16 @@ export async function getTreasuryAccessConfig() {
 
 export type RoleTreasuryGrant = {
   accountId:       string;
+  canView:         boolean;
+  canReceivePayments: boolean;
+  canRefund:       boolean;
   canTransferFrom: boolean;
   canTransferTo:   boolean;
   canPayExpenses:  boolean;
 };
 
 // Remplace intégralement les accès trésorerie d'un rôle (liste blanche + drapeaux). Une ligne
-// absente = compte non visible pour ce rôle. Transaction : on efface puis on récrée, jamais d'état
+// absente = compte ni visible ni coché pour ce rôle. Transaction : on efface puis on récrée, jamais d'état
 // partiel. Invalide le cache pour que les checks suivants voient la nouvelle config.
 export async function setRoleTreasuryAccess(roleId: string, grants: RoleTreasuryGrant[]) {
   const role = await prisma.role.findUnique({ where: { id: roleId } });
@@ -734,6 +768,9 @@ export async function setRoleTreasuryAccess(roleId: string, grants: RoleTreasury
       data: grants.map(g => ({
         roleId,
         accountId:       g.accountId,
+        canView:         g.canView,
+        canReceivePayments: g.canReceivePayments,
+        canRefund:       g.canRefund,
         canTransferFrom: g.canTransferFrom,
         canTransferTo:   g.canTransferTo,
         canPayExpenses:  g.canPayExpenses,

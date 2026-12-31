@@ -119,9 +119,10 @@ Les factures d'acompte déjà émises (`DEPOSIT`, `ACO-…`) restent lues et sui
 
 ## Trésorerie et dépenses
 
-- **Accès par rôle** (`lib/treasuryAccess.ts`, écran `/treasury-access`). Un rôle avec des lignes `RoleLedgerAccount` ne voit que ces comptes ; un rôle sans ligne voit tout ; `ledger.access_all_accounts` court-circuite tout. Les drapeaux `canTransferFrom`, `canTransferTo` et `canPayExpenses` restreignent les virements et les dépenses. Si un rôle n'a aucune ligne avec un drapeau coché, tout compte visible convient.
+- **Accès par rôle** (`lib/treasuryAccess.ts`, écran `/treasury-access`). Voir et utiliser sont distincts. Un rôle avec des lignes `RoleLedgerAccount` ne voit que les comptes `canView` ; un rôle sans ligne voit tout ; `ledger.access_all_accounts` court-circuite tout. Chaque usage a son drapeau : `canReceivePayments`, `canRefund` (trop-perçu et avoir), `canPayExpenses`, `canTransferFrom`, `canTransferTo`. Un compte coché convient même s'il n'est pas visible ; si aucun n'est coché pour l'usage, tout compte visible convient.
+- **Comptes proposés dans un formulaire** : `GET /ledger/usable-accounts` (`useUsableAccounts(usage)`), jamais `/cash-accounts`. Il ne renvoie pas de solde, puisqu'il contient des comptes masqués.
 - **Méthode et compte** : un paiement indique le canal (`method`) et la trésorerie réelle (`accountId`). Le formulaire ne propose que les comptes dont `allowedMethods` contient la méthode choisie.
-- **Dépense** : compte de charge de la catégorie D / trésorerie C. Sans `expenses.view_all_accounts`, un rôle ne voit que les dépenses payées depuis ses trésoreries visibles.
+- **Dépense** : compte de charge de la catégorie D / trésorerie C. Sans `expenses.view_all_accounts`, un rôle ne voit que les dépenses payées depuis ses trésoreries visibles, plus celles que la personne a saisies.
 - **Annulation d'une dépense** (`voidExpense`, `expenses.void`) : la dépense reste, avec `voidedAt`, l'auteur et le motif, et sort des totaux. L'écriture d'origine est contre-passée (`EXPENSE_VOID`) à la date du jour, donc une clôture validée ne change pas. Une seule annulation possible ; le stock n'est pas touché.
 - **Virement** entre trésoreries et **apport** (101000) : écritures `TRANSFER` et `CONTRIBUTION`.
 

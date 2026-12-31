@@ -12,10 +12,15 @@ import * as ledgerService from '../services/ledger.service';
 export const ledgerRouter = Router();
 ledgerRouter.use(authenticate);
 
-// GET /ledger/cash-accounts  ──  comptes de trésorerie + solde courant (choix du compte au
-// moment d'un paiement, tableau de bord "où est l'argent")
+// GET /ledger/cash-accounts  ──  comptes de trésorerie visibles + solde courant
 ledgerRouter.get('/cash-accounts', can('ledger.view_cash_accounts'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   res.json(await ledgerService.getCashAccountsBalances(req.user!.role));
+}));
+
+// GET /ledger/usable-accounts  ──  comptes proposés dans les formulaires de paiement, sans solde.
+// Pas de `can` : chaque usage vérifie sa propre permission (voir getUsableCashAccounts).
+ledgerRouter.get('/usable-accounts', asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  res.json(await ledgerService.getUsableCashAccounts(req.user!.role));
 }));
 
 // GET /ledger/cash-account-groups  ──  mêmes comptes, regroupés par préfixe de code (cartes de

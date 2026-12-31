@@ -13,6 +13,22 @@ export const fetchCashAccounts = async (): Promise<CashAccount[]> => {
   return data.map(a => ({ ...a, allowedMethods: (a.allowedMethods ?? []).map((m: string) => m.toLowerCase()) }));
 };
 
+export type TreasuryUsage = 'PAYMENT' | 'REFUND' | 'EXPENSE' | 'TRANSFER_FROM' | 'TRANSFER_TO';
+
+// Comptes que le rôle peut utiliser, y compris ceux dont il ne voit pas le solde.
+export interface UsableAccount {
+  id:             string;
+  code:           string;
+  name:           string;
+  allowedMethods: string[];
+  usages:         TreasuryUsage[];
+}
+
+export const fetchUsableAccounts = async (): Promise<UsableAccount[]> => {
+  const { data } = await api.get<UsableAccount[]>('/ledger/usable-accounts');
+  return data.map(a => ({ ...a, allowedMethods: a.allowedMethods.map(m => m.toLowerCase()) }));
+};
+
 // Mêmes comptes que fetchCashAccounts, regroupés par préfixe de code (ex: BMOI + BNI sous
 // "512 · Banque") — voir groupByCodePrefix côté serveur. `isGroup` distingue un en-tête de
 // regroupement (jamais sélectionnable comme compte) d'un vrai compte.
@@ -203,12 +219,18 @@ export const fetchIncomeStatement = async (params?: LedgerSummaryParams): Promis
 
 // ─── Accès trésorerie (écran d'administration) ──────────────────────────────
 
-export interface TreasuryAccessGrant {
-  roleId:          string;
-  accountId:       string;
-  canTransferFrom: boolean;
-  canTransferTo:   boolean;
-  canPayExpenses:  boolean;
+export interface RoleTreasuryGrantInput {
+  accountId:          string;
+  canView:            boolean;
+  canReceivePayments: boolean;
+  canRefund:          boolean;
+  canPayExpenses:     boolean;
+  canTransferFrom:    boolean;
+  canTransferTo:      boolean;
+}
+
+export interface TreasuryAccessGrant extends RoleTreasuryGrantInput {
+  roleId: string;
 }
 
 export interface TreasuryAccessConfig {
@@ -222,13 +244,6 @@ export const fetchTreasuryAccess = async (): Promise<TreasuryAccessConfig> => {
   const { data } = await api.get<TreasuryAccessConfig>('/ledger/access');
   return data;
 };
-
-export interface RoleTreasuryGrantInput {
-  accountId:       string;
-  canTransferFrom: boolean;
-  canTransferTo:   boolean;
-  canPayExpenses:  boolean;
-}
 
 export const saveRoleTreasuryAccess = async (roleId: string, grants: RoleTreasuryGrantInput[]): Promise<TreasuryAccessConfig> => {
   const { data } = await api.put<TreasuryAccessConfig>(`/ledger/access/${roleId}`, { grants });

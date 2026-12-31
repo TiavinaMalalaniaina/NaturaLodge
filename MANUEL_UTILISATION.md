@@ -594,12 +594,16 @@ Dans **Accès trésorerie**, définissez par rôle et par compte :
 
 | Colonne | Usage |
 | --- | --- |
-| Visible | Consultation du compte. |
-| Source | Départ d’un virement. |
-| Arrivée | Destination d’un virement. |
+| Visible | Consultation du solde et du relevé, clôture de caisse. |
+| Encaisser | Paiement d’un client reçu sur ce compte. |
+| Rembourser | Argent rendu à un client depuis ce compte. |
 | Dépenses | Règlement d’une dépense depuis ce compte. |
+| Virement : départ | Départ d’un virement. |
+| Virement : arrivée | Destination d’un virement. |
 
-**Aucun compte coché ne signifie pas aucun accès.** Sans restriction de visibilité, le rôle voit tous les comptes. Pour une colonne d’usage sans case cochée, tous les comptes visibles conviennent.
+**Voir et utiliser sont deux droits distincts.** Pour qu’un rôle encaisse sur un compte sans en connaître le solde, cochez **Encaisser** et laissez **Visible** décoché : le compte est proposé dans le formulaire de paiement, mais n’apparaît ni dans **Trésorerie** ni dans **État du jour**. Une personne voit toujours les dépenses qu’elle a saisies elle-même.
+
+**Aucun compte coché ne signifie pas aucun accès.** Si aucune case n’est cochée pour un rôle, il voit tous les comptes. Dès qu’une case l’est, il ne voit plus que les comptes cochés **Visible**. Dans une colonne d’usage, dès qu’un compte est coché, seuls les comptes cochés conviennent ; sans case cochée, tous les comptes visibles conviennent.
 
 La permission **Voir tous les comptes de trésorerie** permet de contourner ces restrictions. Si elle est accordée, retirez-la dans **Permissions** pour que les restrictions de cet écran s’appliquent.
 

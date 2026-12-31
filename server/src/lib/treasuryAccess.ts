@@ -6,43 +6,48 @@ import { roleHasPermission } from './permissions';
 // process-local sur le même modèle que lib/permissions.ts — la config change rarement et seulement
 // depuis l'écran Accès trésorerie (ADMIN), qui appelle invalidateTreasuryAccessCache().
 //
-// Règles (un rôle porteur de `ledger.access_all_accounts` court-circuite tout) :
-//  - visibilité : un rôle SANS aucune ligne voit tous les comptes (défaut non-régressif) ; un rôle
-//    AVEC des lignes ne voit QUE les comptes listés ;
-//  - virement `from → to` : les deux comptes doivent être visibles ; si le rôle a au moins une
-//    ligne `canTransferFrom`, la source doit en faire partie (sinon toute source visible convient) —
-//    idem `canTransferTo` pour l'arrivée ;
-//  - paiement d'une dépense : le compte doit être visible ; si le rôle a au moins une ligne
-//    `canPayExpenses`, le compte doit en faire partie (sinon tout compte visible convient).
+// Voir et utiliser sont deux droits distincts (un rôle porteur de `ledger.access_all_accounts`
+// court-circuite tout) :
+//  - visibilité (solde, relevé, clôtures) : un rôle SANS aucune ligne voit tous les comptes (défaut
+//    non-régressif) ; un rôle AVEC des lignes ne voit que ceux marqués `canView` ;
+//  - usage (encaisser, rembourser, payer une dépense, virement au départ ou à l'arrivée) : si le
+//    rôle a au moins un compte coché pour cet usage, seuls les comptes cochés conviennent, visibles
+//    ou non ; sinon tout compte visible convient.
 
-type RoleAccess = {
-  visible:      Set<string>;
-  transferFrom: Set<string>;
-  transferTo:   Set<string>;
-  payExpenses:  Set<string>;
+export const TREASURY_USAGES = ['PAYMENT', 'REFUND', 'EXPENSE', 'TRANSFER_FROM', 'TRANSFER_TO'] as const;
+export type TreasuryUsage = typeof TREASURY_USAGES[number];
+
+const FORBIDDEN_MESSAGE: Record<TreasuryUsage, string> = {
+  PAYMENT:       "Votre rôle ne peut pas encaisser sur ce compte.",
+  REFUND:        "Votre rôle ne peut pas rembourser depuis ce compte.",
+  EXPENSE:       "Votre rôle ne peut pas payer de dépense depuis ce compte.",
+  TRANSFER_FROM: "Votre rôle ne peut pas émettre de virement depuis ce compte.",
+  TRANSFER_TO:   "Votre rôle ne peut pas émettre de virement vers ce compte.",
 };
+
+type RoleAccess = { visible: Set<string>; usable: Record<TreasuryUsage, Set<string>> };
 
 let cache: Map<string, RoleAccess> | null = null;
 let loading: Promise<Map<string, RoleAccess>> | null = null;
 
 async function loadCache(): Promise<Map<string, RoleAccess>> {
-  const rows = await prisma.roleLedgerAccount.findMany({
-    select: {
-      accountId: true, canTransferFrom: true, canTransferTo: true, canPayExpenses: true,
-      role: { select: { name: true } },
-    },
-  });
+  const rows = await prisma.roleLedgerAccount.findMany({ include: { role: { select: { name: true } } } });
   const map = new Map<string, RoleAccess>();
   for (const r of rows) {
     let ra = map.get(r.role.name);
     if (!ra) {
-      ra = { visible: new Set(), transferFrom: new Set(), transferTo: new Set(), payExpenses: new Set() };
+      ra = {
+        visible: new Set(),
+        usable: { PAYMENT: new Set(), REFUND: new Set(), EXPENSE: new Set(), TRANSFER_FROM: new Set(), TRANSFER_TO: new Set() },
+      };
       map.set(r.role.name, ra);
     }
-    ra.visible.add(r.accountId);
-    if (r.canTransferFrom) ra.transferFrom.add(r.accountId);
-    if (r.canTransferTo)   ra.transferTo.add(r.accountId);
-    if (r.canPayExpenses)  ra.payExpenses.add(r.accountId);
+    if (r.canView)            ra.visible.add(r.accountId);
+    if (r.canReceivePayments) ra.usable.PAYMENT.add(r.accountId);
+    if (r.canRefund)          ra.usable.REFUND.add(r.accountId);
+    if (r.canPayExpenses)     ra.usable.EXPENSE.add(r.accountId);
+    if (r.canTransferFrom)    ra.usable.TRANSFER_FROM.add(r.accountId);
+    if (r.canTransferTo)      ra.usable.TRANSFER_TO.add(r.accountId);
   }
   return map;
 }
@@ -59,11 +64,14 @@ export function invalidateTreasuryAccessCache(): void {
   cache = null;
 }
 
+// null = aucune restriction : permission globale, ou rôle jamais configuré.
+async function restrictionsOf(roleName: string): Promise<RoleAccess | null> {
+  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return null;
+  return (await getCache()).get(roleName) ?? null;
+}
+
 export async function canViewCashAccount(roleName: string, accountId: string): Promise<boolean> {
-  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return true;
-  const ra = (await getCache()).get(roleName);
-  if (!ra) return true; // rôle non configuré → voit tout
-  return ra.visible.has(accountId);
+  return (await cashAccountVisibilityFilter(roleName))(accountId);
 }
 
 export async function assertCanViewCashAccount(roleName: string, accountId: string): Promise<void> {
@@ -74,38 +82,25 @@ export async function assertCanViewCashAccount(roleName: string, accountId: stri
 
 // Prédicat synchrone une fois le cache résolu — pour filtrer une liste de comptes en une passe.
 export async function cashAccountVisibilityFilter(roleName: string): Promise<(accountId: string) => boolean> {
-  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return () => true;
-  const ra = (await getCache()).get(roleName);
-  if (!ra) return () => true;
-  return (accountId: string) => ra.visible.has(accountId);
+  const ra = await restrictionsOf(roleName);
+  return (accountId: string) => !ra || ra.visible.has(accountId);
 }
 
 // Comptes de trésorerie visibles du rôle, pour un filtre en base ; null = tous.
 export async function visibleCashAccountIds(roleName: string): Promise<string[] | null> {
-  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return null;
-  const ra = (await getCache()).get(roleName);
+  const ra = await restrictionsOf(roleName);
   return ra ? [...ra.visible] : null;
 }
 
-export async function assertCanTransfer(roleName: string, fromAccountId: string, toAccountId: string): Promise<void> {
-  await assertCanViewCashAccount(roleName, fromAccountId);
-  await assertCanViewCashAccount(roleName, toAccountId);
-  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return;
-
-  const ra = (await getCache()).get(roleName);
-  const fromOk = !ra || ra.transferFrom.size === 0 || ra.transferFrom.has(fromAccountId);
-  const toOk   = !ra || ra.transferTo.size === 0   || ra.transferTo.has(toAccountId);
-  if (!fromOk) throw new ForbiddenError("Votre rôle ne peut pas émettre de virement depuis ce compte.");
-  if (!toOk)   throw new ForbiddenError("Votre rôle ne peut pas émettre de virement vers ce compte.");
+export async function cashAccountUsageFilter(roleName: string, usage: TreasuryUsage): Promise<(accountId: string) => boolean> {
+  const ra = await restrictionsOf(roleName);
+  if (!ra) return () => true;
+  const allowed = ra.usable[usage].size > 0 ? ra.usable[usage] : ra.visible;
+  return (accountId: string) => allowed.has(accountId);
 }
 
-// Le compte depuis lequel une dépense est payée doit être visible pour le rôle et, si le rôle a
-// désigné des comptes « dépenses », en faire partie.
-export async function assertCanPayExpenseFrom(roleName: string, accountId: string): Promise<void> {
-  await assertCanViewCashAccount(roleName, accountId);
-  if (await roleHasPermission(roleName, 'ledger.access_all_accounts')) return;
-
-  const ra = (await getCache()).get(roleName);
-  const ok = !ra || ra.payExpenses.size === 0 || ra.payExpenses.has(accountId);
-  if (!ok) throw new ForbiddenError("Votre rôle ne peut pas payer de dépense depuis ce compte.");
+export async function assertCanUseCashAccount(roleName: string, accountId: string, usage: TreasuryUsage): Promise<void> {
+  if (!(await cashAccountUsageFilter(roleName, usage))(accountId)) {
+    throw new ForbiddenError(FORBIDDEN_MESSAGE[usage]);
+  }
 }

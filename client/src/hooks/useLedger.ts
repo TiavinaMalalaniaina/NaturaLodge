@@ -1,15 +1,16 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  fetchCashAccounts, fetchCashAccountGroups, fetchLedgerEntries, fetchLedgerSummary, createTransfer, createContribution,
+  fetchCashAccounts, fetchUsableAccounts, fetchCashAccountGroups, fetchLedgerEntries, fetchLedgerSummary, createTransfer, createContribution,
   fetchBalanceSheet, fetchIncomeStatement, fetchAllAccounts, createAccount, updateAccount,
   fetchTreasuryAccess, saveRoleTreasuryAccess,
-  UpdateAccountPayload, RoleTreasuryGrantInput,
+  TreasuryUsage, UpdateAccountPayload, RoleTreasuryGrantInput,
 } from '../api/ledger';
 
 export const CASH_ACCOUNTS_KEY = ['ledger', 'cash-accounts'] as const;
 // Imbriquée sous CASH_ACCOUNTS_KEY : invalider CASH_ACCOUNTS_KEY (transferts, paiements,
 // dépenses...) invalide automatiquement aussi cette vue groupée, sans toucher chaque appelant.
 export const CASH_ACCOUNT_GROUPS_KEY = [...CASH_ACCOUNTS_KEY, 'groups'] as const;
+export const USABLE_ACCOUNTS_KEY = [...CASH_ACCOUNTS_KEY, 'usable'] as const;
 export const ALL_ACCOUNTS_KEY = ['ledger', 'accounts'] as const;
 export const LEDGER_ENTRIES_KEY = ['ledger', 'entries'] as const;
 export const LEDGER_SUMMARY_KEY = ['ledger', 'summary'] as const;
@@ -22,6 +23,17 @@ export function useCashAccounts() {
     queryKey: CASH_ACCOUNTS_KEY,
     queryFn:  fetchCashAccounts,
     staleTime: 60_000,
+  });
+}
+
+// Comptes proposés pour un paiement : à utiliser dans les formulaires à la place de useCashAccounts,
+// qui ne renvoie que les comptes visibles.
+export function useUsableAccounts(usage: TreasuryUsage) {
+  return useQuery({
+    queryKey: USABLE_ACCOUNTS_KEY,
+    queryFn:  fetchUsableAccounts,
+    staleTime: 60_000,
+    select:   accounts => accounts.filter(a => a.usages.includes(usage)),
   });
 }
 

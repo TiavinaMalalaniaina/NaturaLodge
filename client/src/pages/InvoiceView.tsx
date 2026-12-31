@@ -9,7 +9,7 @@ import {
   useValidateInvoice, useDeleteDraftInvoice, useInvoices, useDepositStatus,
   useAddInvoiceItem, useDeleteInvoiceItem, useAddInvoiceDiscount, useTransferDeposits,
 } from '../hooks/useInvoices';
-import { useCashAccounts } from '../hooks/useLedger';
+import { useUsableAccounts } from '../hooks/useLedger';
 import { useSettings } from '../hooks/useSettings';
 import { PaymentMethod } from '../api/invoices';
 import { useAuth } from '../context/AuthContext';
@@ -56,7 +56,7 @@ export const InvoiceView: React.FC = () => {
   const [notes, setNotes] = useState('');
   const [dueAt] = useState(() => todayLocalStr());
 
-  const { data: cashAccounts } = useCashAccounts();
+  const { data: cashAccounts } = useUsableAccounts('PAYMENT');
 
   const [payAmount, setPayAmount] = useState('');
   const [payMethod, setPayMethod] = useState<PaymentMethod>('cash');

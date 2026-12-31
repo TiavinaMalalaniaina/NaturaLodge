@@ -61,14 +61,19 @@ export const updateAccountSchema = z.object({
   isActive:       z.boolean().optional(),
 });
 
-// Accès trésorerie d'un rôle : la liste complète des comptes visibles + drapeaux source/arrivée.
-// L'absence d'un compte = non visible pour ce rôle. Liste vide = le rôle voit tout (défaut).
+// Accès trésorerie d'un rôle : la liste complète des comptes visibles ou utilisables. L'absence d'un
+// compte = ni visible ni coché. Liste vide = le rôle voit tout (défaut).
 export const roleTreasuryAccessSchema = z.object({
   grants: z.array(z.object({
     accountId:       z.string().min(1),
+    canView:         z.boolean().default(true),
+    canReceivePayments: z.boolean().default(false),
+    canRefund:       z.boolean().default(false),
     canTransferFrom: z.boolean().default(false),
     canTransferTo:   z.boolean().default(false),
     canPayExpenses:  z.boolean().default(false),
+  }).refine(g => g.canView || g.canReceivePayments || g.canRefund || g.canTransferFrom || g.canTransferTo || g.canPayExpenses, {
+    message: 'Au moins un droit doit être accordé sur chaque compte listé.',
   })).default([]),
 });
 
