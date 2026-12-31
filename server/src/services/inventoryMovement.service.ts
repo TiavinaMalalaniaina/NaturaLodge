@@ -117,8 +117,10 @@ export async function record(input: CreateInventoryMovementInput, createdById: s
     if (!item.isActive)        throw new ConflictError('Cet article est désactivé.');
     if (item._count.variants)  throw new BadRequestError('Cet article a des variantes : choisissez la variante concernée.');
 
-    if (expenseId && !(await tx.expense.findUnique({ where: { id: expenseId }, select: { id: true } }))) {
-      throw new NotFoundError('Dépense');
+    if (expenseId) {
+      const expense = await tx.expense.findUnique({ where: { id: expenseId }, select: { voidedAt: true } });
+      if (!expense)         throw new NotFoundError('Dépense');
+      if (expense.voidedAt) throw new ConflictError('Cette dépense est annulée.');
     }
     if (bookingId && !(await tx.booking.findUnique({ where: { id: bookingId }, select: { id: true } }))) {
       throw new NotFoundError('Réservation');

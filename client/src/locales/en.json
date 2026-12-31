@@ -607,7 +607,16 @@
     "empty": "No expenses recorded",
     "manageCategories": "Categories",
     "paidFrom": "Paid from",
-    "approvedBy": "Approved by"
+    "approvedBy": "Approved by",
+    "void": "Void expense",
+    "voided": "Voided",
+    "voidReason": "Reason",
+    "voidReasonPlaceholder": "e.g. wrong amount, duplicate entry…",
+    "voidEffect": "The money goes back to “{{account}}”, dated today. The expense stays visible, marked “Voided”. This cannot be undone.",
+    "voidStock": "Stock does not change: if a purchase was recorded in the inventory, correct it separately.",
+    "voidClosing": "If this cash account has been closed since, check that the difference has not already corrected this mistake; otherwise the money would be counted twice.",
+    "voidConfirm": "Confirm voiding",
+    "voidBack": "Back"
   },
   "expenseCategories": {
     "title": "Expense categories",
@@ -794,6 +803,7 @@
       "expense_category_create": "Expense category created",
       "expense_category_update": "Expense category updated",
       "expense_create": "Expense recorded",
+      "expense_void": "Expense voided",
       "account_create": "Account created",
       "account_update": "Account updated",
       "ledger_transfer": "Transfer between accounts",
@@ -1594,6 +1604,7 @@
       "REFUND": "Refunds",
       "PAYMENT_VOID": "Voided payments",
       "EXPENSE": "Expenses",
+      "EXPENSE_VOID": "Voided expenses",
       "TRANSFER_IN": "Transfers in",
       "TRANSFER_OUT": "Transfers out",
       "CONTRIBUTION": "Contributions",

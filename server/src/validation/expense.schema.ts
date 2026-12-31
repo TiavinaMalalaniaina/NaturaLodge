@@ -16,6 +16,8 @@ export const createExpenseSchema = z.object({
   incurredAt:  z.string().datetime().optional(),
 });
 
+export const voidExpenseSchema = z.object({ reason: z.string().trim().min(3).max(300) });
+
 export const createExpenseCategorySchema = z.object({
   name:      z.string().min(1).max(80),
   accountId: z.string().min(1),

@@ -38,7 +38,7 @@ Dans cette configuration, **GERANT** assure les opérations d’accueil ; **MANA
 | Effectuer un départ avec impayé ou modifier après départ | Non | Oui | Oui | Non |
 | Clôturer un séjour terminé et payé | Non | Oui | Oui | Non |
 | Consulter les soldes de trésorerie | Selon comptes autorisés | Tous les comptes | Tous les comptes | Non |
-| Enregistrer dépenses, virements et apports | Non | Oui | Oui | Non |
+| Enregistrer ou annuler une dépense, enregistrer virements et apports | Non | Oui | Oui | Non |
 | Consulter rapports et KPI | Non | Oui | Oui | Non |
 | Consulter le personnel | Non | Oui | Oui | Non |
 | Créer un compte personnel ou attribuer un rôle | Non | Non | Oui | Non |
@@ -489,6 +489,17 @@ Utilisez **Imprimer** pour ouvrir la boîte d’impression du navigateur. Vous p
 5. Enregistrez, puis vérifiez la ligne dans la liste et le mouvement de trésorerie correspondant.
 
 Utilisez les filtres de catégorie et de période pour retrouver une opération.
+
+### Annuler une dépense
+
+Une dépense enregistrée ne se modifie pas : annulez-la, puis ressaisissez-la si besoin.
+
+1. Dans **Dépenses**, cliquez sur l’icône **Annuler la dépense** de la ligne concernée.
+2. Saisissez le motif, puis confirmez. L’annulation est définitive.
+
+La dépense reste dans la liste, marquée « Annulée », et ne compte plus dans les totaux. L’argent est remis dans le compte qui avait payé, à la date du jour. Le stock ne change pas : corrigez-le à part si un achat avait été saisi dans l’inventaire.
+
+Si la caisse a été clôturée après la saisie, vérifiez d’abord que l’écart de clôture n’a pas déjà corrigé l’erreur : l’argent serait alors compté deux fois.
 
 ### Gérer les catégories
 

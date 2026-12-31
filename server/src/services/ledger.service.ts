@@ -499,7 +499,7 @@ export async function getSummary(params: SummaryParams) {
 
   const expenseTotals = await prisma.expense.groupBy({
     by:    ['categoryId'],
-    where: hasDateFilter ? { incurredAt: dateFilter } : {},
+    where: { voidedAt: null, ...(hasDateFilter ? { incurredAt: dateFilter } : {}) },
     _sum:  { amount: true },
   });
   const categories = await prisma.expenseCategory.findMany({

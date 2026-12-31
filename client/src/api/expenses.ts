@@ -13,6 +13,9 @@ export interface Expense {
   incurredAt:  string;
   paidFrom:    { id: string; code: string; name: string };
   approvedBy:  { id: string; name: string; role: string } | null;
+  voidedAt:    string | null;
+  voidedBy:    { id: string; name: string } | null;
+  voidReason:  string | null;
 }
 
 function normalizeExpense(raw: Expense): Expense {
@@ -54,6 +57,11 @@ export interface CreateExpensePayload {
 
 export const createExpense = async (payload: CreateExpensePayload): Promise<Expense> => {
   const { data } = await api.post<Expense>('/expenses', payload);
+  return normalizeExpense(data);
+};
+
+export const voidExpense = async (id: string, reason: string): Promise<Expense> => {
+  const { data } = await api.post<Expense>(`/expenses/${id}/void`, { reason });
   return normalizeExpense(data);
 };
 

@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
-  fetchExpenses, createExpense, fetchExpenseCategories, createExpenseCategory, updateExpenseCategory,
+  fetchExpenses, createExpense, voidExpense, fetchExpenseCategories, createExpenseCategory, updateExpenseCategory,
   UpdateExpenseCategoryPayload,
 } from '../api/expenses';
 import { CASH_ACCOUNTS_KEY } from './useLedger';
@@ -23,6 +23,18 @@ export function useCreateExpense() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: EXPENSES_KEY });
       qc.invalidateQueries({ queryKey: CASH_ACCOUNTS_KEY });
+    },
+  });
+}
+
+export function useVoidExpense() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason: string }) => voidExpense(id, reason),
+    onSuccess: () => {
+      for (const queryKey of [EXPENSES_KEY, ['ledger'], ['cash-closings'], ['daily-overview'], ['kpi']]) {
+        qc.invalidateQueries({ queryKey });
+      }
     },
   });
 }

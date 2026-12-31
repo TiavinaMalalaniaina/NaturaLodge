@@ -36,7 +36,8 @@ model User {
   updatedAt         DateTime      @updatedAt
   bookingNotes      BookingNote[]
   journalEntries    JournalEntry[]
-  approvedExpenses  Expense[]
+  approvedExpenses  Expense[]     @relation("ExpenseApprovedBy")
+  voidedExpenses    Expense[]     @relation("ExpenseVoidedBy")
   auditLogs         AuditLog[]
 
   @@index([roleId])
@@ -644,6 +645,7 @@ enum JournalSource {
   PAYMENT
   PAYMENT_VOID
   EXPENSE
+  EXPENSE_VOID
   TRANSFER
   CONTRIBUTION
   MANUAL
@@ -672,8 +674,13 @@ model Expense {
   description  String
   paidFrom     LedgerAccount   @relation(fields: [paidFromId], references: [id])
   paidFromId   String
-  approvedBy   User?           @relation(fields: [approvedById], references: [id])
+  approvedBy   User?           @relation("ExpenseApprovedBy", fields: [approvedById], references: [id])
   approvedById String?
+  // Annulée : la ligne reste, son écriture est contre-passée (EXPENSE_VOID), et elle sort des totaux.
+  voidedAt     DateTime?
+  voidedBy     User?           @relation("ExpenseVoidedBy", fields: [voidedById], references: [id])
+  voidedById   String?
+  voidReason   String?
   incurredAt   DateTime        @default(now())
   createdAt    DateTime        @default(now())
   updatedAt    DateTime        @updatedAt

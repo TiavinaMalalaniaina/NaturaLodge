@@ -321,6 +321,9 @@ Conception dans `docs/conception/CAISSES.md` ; `cashClosing.service.ts`, pages `
 - Un compte qui a déjà servi ne se supprime pas, il se désactive (les clés étrangères en `SET NULL` effaceraient l'auteur de ses saisies).
 - Mot de passe provisoire généré côté client, affiché une seule fois, à changer à la connexion suivante (`isFirstLogin`).
 
+### Annulation d'une dépense
+`expense.service.ts: voidExpense` (`expenses.void`) : une dépense ne se modifie ni ne se supprime. L'annulation contre-passe les lignes de l'écriture d'origine (`EXPENSE_VOID`, datée du jour) et renseigne `voidedAt`. Tout nouveau total calculé depuis la table `Expense` doit filtrer `voidedAt: null`.
+
 ### État du jour
 `dailyOverview.service.ts`, page `DailyOverview.tsx` (`/daily`) : réservations, trésorerie et dépenses d'une journée (heure d'Antananarivo). Une seule route sans `can` : chaque partie vérifie sa propre permission et vaut `null` sans elle ; comptes et dépenses suivent `lib/treasuryAccess.ts`. Toute nouvelle partie doit faire de même.
 
