@@ -189,6 +189,7 @@ Toutes les routes sont protégées par `authenticate`. La plupart nécessitent e
 /api/cash-closings # Clôtures de caisse : ouverture, comptage, soumission, validation, rapport journalier
 /api/daily-overview # Réservations, trésorerie et dépenses d'une journée, selon les permissions du rôle
 /api/tasks       # Tâches du personnel : mes tâches, liste, cycle de vie, commentaires
+/api/task-templates # Tâches récurrentes : modèles, pause, reprise
 /api/settings    # GET (tout le personnel) / PATCH (`settings.manage`, ADMIN) : réglages de l'hôtel
 ```
 
@@ -338,6 +339,17 @@ Conception dans `docs/conception/TACHES_LOT1.md` ; `task.service.ts`, pages `Tas
 - `tasks.view` est donnée par la migration à **tous** les rôles présents en base (rôle du maintenancier créé hors du seed). Un rôle créé ensuite la reçoit dans l'écran Permissions.
 - Employés sans téléphone : tâche attribuée au rôle, terminée par la gérante. `completedBy` est l'auteur de la saisie ; l'attribution ne change pas.
 - « En retard » est calculé (`lib/taskDue.ts`, heure d'Antananarivo), jamais enregistré.
+
+### Ménage des chambres
+Conception dans `docs/conception/TACHES_LOT3.md` ; `task.service.ts`, page `Housekeeping.tsx` (`/housekeeping`).
+- Une chambre est « à nettoyer » **si et seulement si** elle a une tâche `kind = CLEANING` ouverte. Pas de statut de propreté enregistré : ne pas en ajouter un, il se désynchroniserait. `Room.status` n'en dépend pas, et une chambre à nettoyer reste réservable.
+- `requestCleaning` au check-out, et quand un client installé quitte une chambre (réassignation, retrait) ; `cancelBookingCleaning` quand le départ est annulé. Au plus une tâche ouverte par chambre : toujours verrouiller `Room` avant `Task`.
+- Équipe : `HotelSettings.cleaningRoleId` (Paramètres). Non réglée, la tâche est créée non attribuée : un réglage ne doit jamais bloquer un départ.
+
+### Tâches récurrentes
+`taskTemplate.service.ts`, pages `TaskTemplates.tsx` (`/tasks/recurring`) et `TaskTemplateForm.tsx`, permission `tasks.manage_templates`.
+- `generateDueTasks` (planificateur, chaque minute) ne crée que la tâche **du jour**, en heure d'Antananarivo : verrou sur `TaskTemplate` et contrainte unique (`templateId`, `occurrenceDate`). Une occurrence précédente encore `TODO` est annulée (`superseded`).
+- Modifier, suspendre ou supprimer un modèle ne change pas les tâches créées ; la liste de contrôle est copiée dans `TaskChecklistItem`. Cocher un point n'écrit pas de `TaskEvent` (auteur et heure sur le point).
 
 ---
 

@@ -1,4 +1,6 @@
 import { z } from 'zod';
+
+export const roomCleaningSchema = z.object({ status: z.enum(['DIRTY', 'CLEAN']) });
 import { RoomStatus } from '@prisma/client';
 
 export const roomFeatureSchema = z.object({

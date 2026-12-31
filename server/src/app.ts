@@ -17,6 +17,7 @@ import { expensesRouter } from './routes/expenses';
 import { inventoryRouter } from './routes/inventory';
 import { cashClosingsRouter } from './routes/cashClosings';
 import { tasksRouter } from './routes/tasks';
+import { taskTemplatesRouter } from './routes/taskTemplates';
 import { dailyOverviewRouter } from './routes/dailyOverview';
 import { auditLogsRouter } from './routes/auditLogs';
 import { permissionsRouter } from './routes/permissions';
@@ -76,6 +77,7 @@ app.use('/api/settings', settingsRouter);
 app.use('/api/inventory', inventoryRouter);
 app.use('/api/cash-closings', cashClosingsRouter);
 app.use('/api/tasks', tasksRouter);
+app.use('/api/task-templates', taskTemplatesRouter);
 app.use('/api/daily-overview', dailyOverviewRouter);
 
 app.use((_req, res) => res.status(404).json({ error: 'Route introuvable' }));

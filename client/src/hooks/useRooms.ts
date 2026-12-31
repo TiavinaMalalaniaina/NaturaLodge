@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   fetchRooms, fetchRoom, fetchAvailableRooms, createRoom, updateRoom,
   fetchRoomFeatures, createRoomFeature, deleteRoomFeature,
-  setRoomStatus,
+  setRoomStatus, fetchCleaningRooms, setRoomCleaning,
   RoomPayload, RoomsParams, // RoomPayload now only has number/roomTypeId/images/rateOverride
 } from '../api/rooms';
 import { ROOM_TYPES_KEY } from './useRoomTypes';
@@ -34,6 +34,21 @@ export function useAvailableRooms(arrival: string, departure: string, excludeBoo
 
 export function useRoomFeatures() {
   return useQuery({ queryKey: FEATURES_KEY, queryFn: fetchRoomFeatures });
+}
+
+export function useCleaningRooms() {
+  return useQuery({ queryKey: [...ROOMS_KEY, 'cleaning'], queryFn: fetchCleaningRooms, refetchInterval: 60_000, refetchOnWindowFocus: true });
+}
+
+export function useSetRoomCleaning() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: setRoomCleaning,
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ROOMS_KEY });
+      qc.invalidateQueries({ queryKey: ['tasks'] });
+    },
+  });
 }
 
 export function useCreateRoom() {

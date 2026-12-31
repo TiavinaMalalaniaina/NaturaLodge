@@ -2,8 +2,9 @@ import { Router, Response } from 'express';
 import { authenticate, AuthRequest } from '../middleware/auth';
 import { can } from '../middleware/can';
 import { asyncHandler } from '../middleware/asyncHandler';
-import { roomSchema, roomFeatureSchema } from '../validation/room.schema';
+import { roomSchema, roomFeatureSchema, roomCleaningSchema } from '../validation/room.schema';
 import * as roomService from '../services/room.service';
+import * as taskService from '../services/task.service';
 
 export const roomsRouter = Router();
 roomsRouter.use(authenticate);
@@ -36,6 +37,19 @@ roomsRouter.get('/available', can('rooms.view'), asyncHandler(async (req: AuthRe
   if (dep <= arr) { res.status(400).json({ error: "La date de départ doit être après l'arrivée" }); return; }
 
   res.json(await roomService.listAvailable(arr, dep, excludeBookingId ? String(excludeBookingId) : undefined));
+}));
+
+// ─── Ménage ───────────────────────────────────────────────────────
+
+roomsRouter.get('/cleaning', can('rooms.view'), asyncHandler(async (_req: AuthRequest, res: Response): Promise<void> => {
+  res.json(await taskService.cleaningBoard());
+}));
+
+roomsRouter.put('/:id/cleaning', can('rooms.update_cleaning'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  const parsed = roomCleaningSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
+  await taskService.setRoomCleaning(req.params.id, parsed.data.status, req.user!.id);
+  res.status(204).send();
 }));
 
 // ─── Rooms CRUD ───────────────────────────────────────────────────

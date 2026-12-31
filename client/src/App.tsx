@@ -46,6 +46,10 @@ const TreasuryAccess        = lazy(() => import('./pages/TreasuryAccess').then(m
 const Tasks                 = lazy(() => import('./pages/Tasks').then(m => ({ default: m.Tasks })));
 const TaskDetail            = lazy(() => import('./pages/TaskDetail').then(m => ({ default: m.TaskDetail })));
 const NewTask               = lazy(() => import('./pages/TaskForm').then(m => ({ default: m.NewTask })));
+const TaskTemplates         = lazy(() => import('./pages/TaskTemplates').then(m => ({ default: m.TaskTemplates })));
+const NewTaskTemplate       = lazy(() => import('./pages/TaskTemplateForm').then(m => ({ default: m.NewTaskTemplate })));
+const EditTaskTemplate      = lazy(() => import('./pages/TaskTemplateForm').then(m => ({ default: m.EditTaskTemplate })));
+const Housekeeping          = lazy(() => import('./pages/Housekeeping').then(m => ({ default: m.Housekeeping })));
 const EditTask              = lazy(() => import('./pages/TaskForm').then(m => ({ default: m.EditTask })));
 const ResetPassword        = lazy(() => import('./pages/ResetPassword').then(m => ({ default: m.ResetPassword })));
 
@@ -73,6 +77,12 @@ const App: React.FC = () => {
                     <Route path="tasks/new" element={<NewTask />} />
                     <Route path="tasks/:id/edit" element={<EditTask />} />
                   </Route>
+                  <Route element={<ProtectedRoute permission="tasks.manage_templates" />}>
+                    <Route path="tasks/recurring" element={<TaskTemplates />} />
+                    <Route path="tasks/recurring/new" element={<NewTaskTemplate />} />
+                    <Route path="tasks/recurring/:id" element={<EditTaskTemplate />} />
+                  </Route>
+                  <Route element={<ProtectedRoute permission="rooms.view" />}><Route path="housekeeping" element={<Housekeeping />} /></Route>
                   <Route path="reservations" element={<Reservations />} />
                   <Route element={<ProtectedRoute permission="bookings.create" />}>
                     <Route path="reservations/new" element={<NewReservation />} />

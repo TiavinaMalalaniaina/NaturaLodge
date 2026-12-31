@@ -1,5 +1,5 @@
 import React from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, Repeat } from 'lucide-react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../lib/utils';
@@ -21,12 +21,20 @@ export const Tasks: React.FC = () => {
     <div className="space-y-6 pb-12">
       <div className="flex flex-wrap justify-between items-end gap-4">
         <h2 className="font-display italic text-3xl md:text-4xl text-primary leading-none">{canViewAll ? t('tasks.title') : t('tasks.mine')}</h2>
+        <div className="flex flex-wrap gap-2">
+        {can('tasks.manage_templates') && (
+          <Link to="/tasks/recurring"
+            className="flex items-center gap-2 px-5 min-h-11 bg-white border border-stone-200 text-on-surface rounded-xl text-[10px] font-bold uppercase tracking-widest hover:border-primary/30 transition-colors">
+            <Repeat className="w-4 h-4" /> {t('taskTemplates.title')}
+          </Link>
+        )}
         {can('tasks.manage') && (
           <Link to="/tasks/new"
             className="flex items-center gap-2 px-5 min-h-11 bg-zinc-900 text-white rounded-xl text-[10px] font-bold uppercase tracking-widest hover:bg-black transition-colors">
             <Plus className="w-4 h-4" /> {t('tasks.new')}
           </Link>
         )}
+        </div>
       </div>
 
       {canViewAll && (

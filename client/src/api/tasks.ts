@@ -26,6 +26,8 @@ export interface Task {
   completedBy:  Ref | null;
   completedAt:  string | null;
   createdAt:    string;
+  kind:         'GENERAL' | 'CLEANING';
+  templateId:   string | null;
   actions:      TaskAction[];
 }
 
@@ -34,11 +36,13 @@ export interface TaskEvent {
   type:      TaskEventType;
   author:    Ref | null;
   comment:   string;
-  details:   { from?: string | null; to?: string | null; fields?: string[]; onBehalf?: boolean } | null;
+  details:   { from?: string | null; to?: string | null; fields?: string[]; onBehalf?: boolean; auto?: 'checkout' | 'template' | 'superseded' | 'checkout_reverted' } | null;
   createdAt: string;
 }
 
-export interface TaskDetail extends Task { events: TaskEvent[] }
+export interface TaskChecklistItem { id: string; label: string; doneAt: string | null; doneBy: Ref | null }
+
+export interface TaskDetail extends Task { events: TaskEvent[]; checklist: TaskChecklistItem[] }
 
 export interface MyTasks { today: string; open: Task[]; doneToday: Task[] }
 
@@ -89,6 +93,7 @@ const normalize = (raw: Raw<Task>): Task => ({
 
 const normalizeDetail = (raw: RawDetail): TaskDetail => ({
   ...normalize(raw),
+  checklist: raw.checklist,
   events: raw.events.map(e => ({ ...e, type: e.type.toLowerCase() as TaskEventType })),
 });
 
@@ -132,6 +137,9 @@ export interface TaskActionArgs {
 
 export const runTaskAction = async ({ id, action, body }: TaskActionArgs): Promise<TaskDetail> =>
   normalizeDetail((await api.post<RawDetail>(`/tasks/${id}/${action}`, body ?? {})).data);
+
+export const checkTaskItem = async ({ id, itemId, done }: { id: string; itemId: string; done: boolean }): Promise<TaskDetail> =>
+  normalizeDetail((await api.put<RawDetail>(`/tasks/${id}/checklist/${itemId}`, { done })).data);
 
 export const assignTasks = async (payload: { ids: string[]; assignment: TaskAssignment | null }): Promise<{ assigned: string[]; skipped: string[] }> =>
   (await api.post<{ assigned: string[]; skipped: string[] }>('/tasks/assign', payload)).data;

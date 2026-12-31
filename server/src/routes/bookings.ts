@@ -44,7 +44,7 @@ bookingsRouter.patch('/:id/close', can('bookings.close'), asyncHandler(async (re
 bookingsRouter.patch('/:id/reassign', can('bookings.reassign'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
   const parsed = reassignSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
-  res.json(await bookingService.reassign(req.params.id, parsed.data, req.user!.role));
+  res.json(await bookingService.reassign(req.params.id, parsed.data, req.user!.role, req.user!.id));
 }));
 
 // POST /bookings/:id/rooms  ── ajouter une chambre à une réservation existante
@@ -56,7 +56,7 @@ bookingsRouter.post('/:id/rooms', can('bookings.manage_rooms'), asyncHandler(asy
 
 // DELETE /bookings/:id/rooms/:roomId  ── retirer une chambre d'une réservation
 bookingsRouter.delete('/:id/rooms/:roomId', can('bookings.manage_rooms'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
-  res.json(await bookingService.removeRoom(req.params.id, req.params.roomId, req.user!.role));
+  res.json(await bookingService.removeRoom(req.params.id, req.params.roomId, req.user!.role, req.user!.id));
 }));
 
 // POST /bookings/:id/rooms/:roomId/extras  ── ajouter un supplément à une chambre de la réservation

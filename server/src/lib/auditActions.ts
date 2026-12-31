@@ -5,7 +5,7 @@
 
 export type AuditRefType =
   | 'booking' | 'bookingNote' | 'invoice' | 'invoiceItem' | 'payment' | 'guest' | 'guestNote'
-  | 'room' | 'roomType' | 'roomFeature' | 'extra' | 'user' | 'role' | 'permission' | 'task'
+  | 'room' | 'roomType' | 'roomFeature' | 'extra' | 'user' | 'role' | 'permission' | 'task' | 'taskTemplate'
   | 'account' | 'expense' | 'expenseCategory' | 'inventoryItem' | 'inventoryCategory'
   | 'inventoryCount' | 'cashClosing' | 'websiteRequest';
 
@@ -83,6 +83,7 @@ const RULES: Rule[] = [
 
   rule('POST /rooms/features',         'room_feature_create', 'roomFeature'),
   rule('DELETE /rooms/features/:id',   'room_feature_delete', 'roomFeature'),
+  rule('PUT /rooms/:id/cleaning',      'room_cleaning', 'room', byValue('status', { DIRTY: 'room_cleaning_request', CLEAN: 'room_cleaning_done' })),
   rule('POST /rooms',                  'room_create', 'room'),
   rule('PATCH /rooms/:id',             'room_update', 'room'),
   rule('DELETE /rooms/:id',            'room_delete', 'room'),
@@ -135,6 +136,13 @@ const RULES: Rule[] = [
   rule('POST /tasks/:id/reopen',   'task_reopen', 'task'),
   rule('POST /tasks/:id/cancel',   'task_cancel', 'task'),
   rule('POST /tasks/:id/comments', 'task_comment', 'task'),
+  rule('PUT /tasks/:id/checklist/:checklistItemId', 'task_check_item', 'task', byValue('done', { true: 'task_check_item', false: 'task_uncheck_item' })),
+
+  rule('POST /task-templates',            'task_template_create', 'taskTemplate'),
+  rule('PATCH /task-templates/:id',       'task_template_update', 'taskTemplate'),
+  rule('POST /task-templates/:id/pause',  'task_template_pause', 'taskTemplate'),
+  rule('POST /task-templates/:id/resume', 'task_template_resume', 'taskTemplate'),
+  rule('DELETE /task-templates/:id',      'task_template_delete', 'taskTemplate'),
 
   rule('POST /staff',                     'staff_create', 'user'),
   rule('PATCH /staff/:id',                'staff_update', 'user', {

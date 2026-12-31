@@ -36,6 +36,7 @@ const LOADERS: Record<AuditRefType, Loader> = {
   permission:        async ids => (await prisma.permission.findMany({ where: { id: { in: ids } }, select: { id: true, description: true } })).map(p => ({ id: p.id, label: p.description })),
   expense:           async ids => (await prisma.expense.findMany({ where: { id: { in: ids } }, select: { id: true, description: true } })).map(e => ({ id: e.id, label: e.description })),
   task:              async ids => (await prisma.task.findMany({ where: { id: { in: ids } }, select: { id: true, title: true } })).map(t => ({ id: t.id, label: t.title })),
+  taskTemplate:      async ids => (await prisma.taskTemplate.findMany({ where: { id: { in: ids } }, select: { id: true, title: true } })).map(t => ({ id: t.id, label: t.title })),
   guest:             async ids => named(await prisma.guest.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })),
   roomType:          async ids => named(await prisma.roomType.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })),
   extra:             async ids => named(await prisma.extra.findMany({ where: { id: { in: ids } }, select: { id: true, name: true } })),

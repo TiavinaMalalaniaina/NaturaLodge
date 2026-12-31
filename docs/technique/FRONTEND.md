@@ -63,6 +63,8 @@ client/src/
 | `/expenses` | `Expenses` | `expenses.view` |
 | `/inventory`, `/inventory/counts/:id` | `Inventory`, `InventoryCount` | `inventory.view`, `inventory.count` |
 | `/tasks`, `/tasks/:id` | `Tasks`, `TaskDetail` | `tasks.view` |
+| `/tasks/recurring`, `/tasks/recurring/new`, `/tasks/recurring/:id` | `TaskTemplates`, `TaskTemplateForm.tsx` | `tasks.manage_templates` |
+| `/housekeeping` | `Housekeeping` | `rooms.view` |
 | `/tasks/new`, `/tasks/:id/edit` | `NewTask`, `EditTask` (`TaskForm.tsx`) | `tasks.manage` |
 | `/treasury` | `Treasury` | `ledger.view_cash_accounts` |
 | `/treasury/closings`, `/treasury/closings/:id` | `CashClosings`, `CashClosing` | `cash.count` |

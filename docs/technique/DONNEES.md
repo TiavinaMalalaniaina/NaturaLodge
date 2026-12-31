@@ -54,7 +54,7 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 | `BookingRoom` | Chambre d'une réservation, avec ses propres dates et le tarif figé (`roomRate`). Unique par (`bookingId`, `roomId`). Index (`roomId`, `arrival`, `departure`) pour la détection de conflits |
 | `Extra`, `BookingRoomExtra` | Suppléments (lit d'appoint…) et leur affectation à une chambre réservée. Tarification `ExtraPricing` |
 | `BookingNote` | Notes de réservation |
-| `HotelSettings` | Ligne unique `id = "default"` : `defaultTaxRate`. Ligne absente = valeurs par défaut |
+| `HotelSettings` | Ligne unique `id = "default"` : `defaultTaxRate`, `cleaningRoleId` (équipe de ménage). Ligne absente = valeurs par défaut |
 | `KpiOccupancyTarget` | Objectif d'occupation mensuel |
 
 ### Facturation et comptabilité
@@ -97,6 +97,8 @@ CashClosing ─< CashClosingDeclaredLine, CashClosing >─ LedgerAccount (caisse
 | --- | --- |
 | `Task` | Tâche. Attribuée à une personne (`assigneeId`), à un rôle (`assignedRoleId`) ou à personne ; les deux ensemble quand un membre du rôle l'a prise. `completedById` : auteur de la saisie |
 | `TaskEvent` | Historique immuable, commentaires compris |
+| `TaskTemplate` | Tâche récurrente. `Task` porte `templateId` et `occurrenceDate`, uniques ensemble |
+| `TaskChecklistItem` | Point à cocher d'une tâche, copié du modèle à la création |
 
 ## Énumérations clés
 

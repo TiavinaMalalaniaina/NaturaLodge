@@ -3,7 +3,7 @@ import { authenticate, AuthRequest } from '../middleware/auth';
 import { can } from '../middleware/can';
 import { asyncHandler } from '../middleware/asyncHandler';
 import {
-  assignTasksSchema, cancelTaskSchema, commentTaskSchema, completeTaskSchema, completeTasksSchema,
+  assignTasksSchema, cancelTaskSchema, checkItemSchema, commentTaskSchema, completeTaskSchema, completeTasksSchema,
   createTaskSchema, createTasksSchema, taskListQuerySchema, updateTaskSchema,
 } from '../validation/task.schema';
 import * as taskService from '../services/task.service';
@@ -86,6 +86,12 @@ tasksRouter.post('/:id/cancel', can('tasks.manage'), asyncHandler(async (req: Au
   const parsed = cancelTaskSchema.safeParse(req.body);
   if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
   res.json(await taskService.cancel(req.params.id, parsed.data.reason, req.user!.id));
+}));
+
+tasksRouter.put('/:id/checklist/:checklistItemId', can('tasks.view'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {
+  const parsed = checkItemSchema.safeParse(req.body);
+  if (!parsed.success) { res.status(400).json({ error: parsed.error.flatten() }); return; }
+  res.json(await taskService.checkItem(req.params.id, req.params.checklistItemId, parsed.data.done, req.user!.id));
 }));
 
 tasksRouter.post('/:id/comments', can('tasks.view'), asyncHandler(async (req: AuthRequest, res: Response): Promise<void> => {

@@ -4,7 +4,7 @@ import { HOTEL_TIME_ZONE, businessDateOf, fromDbDate, toDbDate } from './busines
 export const OPEN_TASK_STATUSES: TaskStatus[] = ['TODO', 'IN_PROGRESS'];
 
 // Heure locale de l'hôtel, « HH:mm » : se compare comme une chaîne.
-function localTimeOf(instant: Date): string {
+export function localTimeOf(instant: Date): string {
   return new Intl.DateTimeFormat('en-GB', {
     timeZone: HOTEL_TIME_ZONE, hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
   }).format(instant);

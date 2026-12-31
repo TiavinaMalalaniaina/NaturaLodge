@@ -46,7 +46,7 @@ export const TaskDue: React.FC<{ task: Task; today: string }> = ({ task, today }
   );
 };
 
-export const TaskAssigneeLabel: React.FC<{ task: Task }> = ({ task }) => {
+export const TaskAssigneeLabel: React.FC<{ task: Pick<Task, 'assignee' | 'assignedRole'> }> = ({ task }) => {
   const { t } = useTranslation();
   if (task.assignee) {
     return <>{task.assignee.name}{!task.assignee.isActive && <span className="text-amber-700"> ({t('tasks.inactive')})</span>}</>;

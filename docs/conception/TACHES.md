@@ -21,9 +21,9 @@ messages ou de mémoire :
 
 ### Hors périmètre
 
-- **Pour l'instant : ménage des chambres** (état de propreté, tâche créée au check-out) **et
-  maintenance** (signalement de panne, photos, chambre hors service). Ils pourront s'ajouter
-  ensuite sur la même base.
+- **Pour l'instant : maintenance** (signalement de panne, photos, chambre hors service). Elle pourra
+  s'ajouter ensuite sur la même base. Le ménage des chambres a été ajouté avec le lot 3
+  ([TACHES_LOT3.md](TACHES_LOT3.md)).
 - Planning du personnel : horaires, congés, pointage.
 - Évaluation individuelle ou classement des employés.
 - Demandes saisies directement par les clients (site ou QR code en chambre).

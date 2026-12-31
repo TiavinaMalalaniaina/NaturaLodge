@@ -10,6 +10,7 @@ interface ApiRoom {
   description: string; area: number; bedType: string;
   capacity: number; view: string;
   features: { id: string; label: string; iconName: string }[];
+  needsCleaning?: boolean;
 }
 
 const STATUS_MAP: Record<string, Room['status']> = {
@@ -33,6 +34,7 @@ export function normalizeRoom(r: ApiRoom): Room {
     images:       r.images,
     description:  r.description ?? '',
     features:     r.features.map(f => f.id),
+    needsCleaning: r.needsCleaning ?? false,
   };
 }
 
@@ -90,6 +92,37 @@ export const fetchAvailableRooms = async (
     params: { arrival, departure, ...(excludeBookingId ? { excludeBookingId } : {}) },
   });
   return data.map(normalizeRoom);
+};
+
+// ─── Ménage ──────────────────────────────────────────────────────
+
+export interface CleaningRoom {
+  id:             string;
+  number:         string;
+  type:           string;
+  status:         Room['status'];
+  /** Ménage demandé ; null = chambre propre. */
+  task:           { id: string; status: 'todo' | 'in_progress'; urgent: boolean; assignee: string | null } | null;
+  arrivalToday:   boolean;
+  departureToday: boolean;
+}
+
+type ApiCleaningRoom = Omit<CleaningRoom, 'status' | 'task'> & {
+  status: string;
+  task:   { id: string; status: string; priority: string; assignee: string | null } | null;
+};
+
+export const fetchCleaningRooms = async (): Promise<CleaningRoom[]> => {
+  const { data } = await api.get<ApiCleaningRoom[]>('/rooms/cleaning');
+  return data.map(r => ({
+    ...r,
+    status: STATUS_MAP[r.status] ?? 'available',
+    task:   r.task && { id: r.task.id, status: r.task.status === 'IN_PROGRESS' ? 'in_progress' : 'todo', urgent: r.task.priority === 'URGENT', assignee: r.task.assignee },
+  }));
+};
+
+export const setRoomCleaning = async ({ id, clean }: { id: string; clean: boolean }): Promise<void> => {
+  await api.put(`/rooms/${id}/cleaning`, { status: clean ? 'CLEAN' : 'DIRTY' });
 };
 
 // ─── Features ────────────────────────────────────────────────────

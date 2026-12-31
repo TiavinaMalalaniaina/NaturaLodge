@@ -15,7 +15,7 @@ import { TABLE_HEAD_ROW, TABLE_WRAPPER, TD, TH, ViewToggle, useStoredView } from
 
 const ICONS: Record<string, LucideIcon> = {
   auth: KeyRound, bookings: CalendarDays, guests: UserRound, rooms: BedDouble, 'room-types': BedDouble,
-  invoices: Receipt, expenses: Wallet, ledger: Wallet, 'cash-closings': Wallet, inventory: Boxes, tasks: ListTodo,
+  invoices: Receipt, expenses: Wallet, ledger: Wallet, 'cash-closings': Wallet, inventory: Boxes, tasks: ListTodo, 'task-templates': ListTodo,
   staff: Users, roles: BadgeCheck, permissions: BadgeCheck, public: Globe, 'website-requests': Globe,
 };
 

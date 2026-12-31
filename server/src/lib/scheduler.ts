@@ -4,6 +4,7 @@ import { expireRequests } from '../services/websiteRequest.service';
 import { processOutbox } from '../services/websiteEmail.service';
 import { purgeOldEvents } from '../services/websiteEvent.service';
 import { processPendingPushes } from '../services/staffPush.service';
+import { generateDueTasks } from '../services/taskTemplate.service';
 import { purgeExpiredProofs } from '../services/websiteProof.service';
 
 async function markArrivalsOccupied(): Promise<void> {
@@ -44,6 +45,7 @@ export function startScheduler(): void {
   const expire = async () => {
     if (expiring) return;
     expiring = true;
+    try { await generateDueTasks(); } catch (error) { console.error('[Recurring tasks]', error); }
     try { await expireRequests(); } catch (error) { console.error('[Website requests]', error); }
     try { await processOutbox(); } catch (error) { console.error('[Website emails]', error); }
     try { await purgeOldEvents(); } catch (error) { console.error('[Website events]', error); }
